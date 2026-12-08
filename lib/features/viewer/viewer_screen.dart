@@ -1,5 +1,5 @@
 // V1 몰입 보기 화면(명세 §7 V1, W2). 맥락(ViewerContext)이 내용을 공급하고 이 화면이 넘기기·Hero·위 줄·슬롯을 그린다.
-// - 바탕 검정(viewerBg), 사진이 상태 표시줄 밑까지. 글자 배율 상한 1.6.
+// - 바탕 검정(viewerBg), 사진이 상태 표시줄 밑까지 — 상태 표시줄은 밝은 글자(StatusBarRegion.viewer, 라우트 틀의 base 영역 안에서만). 글자 배율 상한 1.6.
 // - 세로 넘기기 PageView: Springs.page 스냅(튐 없음), 끝에서 더 넘기면 고무줄 0.35배.
 // - 위 줄(y = 위 안전 영역 + 14, 높이 44): ← 44 · topCenter · topTrailing(88×44, 늘 잡혀 있음) / 그 아래 topExtra 40(있을 때) / 그 아래 오프라인 띠.
 //   토스트는 그 아래에서 내려온다(ToastAnchor fromTop).
@@ -17,6 +17,7 @@ import '../../data/poll/poll_scope.dart';
 import '../../ui/icons/tripin_icon.dart';
 import '../../ui/motion/motion.dart';
 import '../../ui/reel/session_image.dart';
+import '../../ui/theme/theme.dart' show StatusBarRegion;
 import '../../ui/theme/tokens.dart';
 import '../../ui/theme/tripin_colors.dart';
 import '../../ui/widgets/icon_btn.dart';
@@ -278,50 +279,53 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> with TickerProvider
       ),
     );
 
-    return PollScope(
-      resKey: ctx.kind == ViewerKind.readonly ? null : ctx.pollKey,
-      every: ctx.pollEvery,
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.6,
-        child: ToastAnchor(
-          bottom: toastTop,
-          fromTop: true,
-          child: ColoredBox(
-            color: c.viewerBg,
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (e) => _pointer(e, true),
-              onPointerUp: (e) => _pointer(e, false),
-              onPointerCancel: (e) => _pointer(e, false),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: _onScroll,
-                      child: PageView.builder(
-                        controller: _pages,
-                        scrollDirection: Axis.vertical,
-                        physics: const ReelPagePhysics(),
-                        onPageChanged: _onPageChanged,
-                        itemCount: _count,
-                        itemBuilder: (context, i) {
-                          if (i >= items.length) return end ?? const SizedBox.shrink();
-                          return ViewerPage(
-                            key: ValueKey(items[i].key),
-                            ctx: ctx,
-                            item: items[i],
-                            index: i,
-                            total: items.length,
-                            active: i == _index,
-                            controls: this,
-                            chrome: chromeOpacity,
-                          );
-                        },
+    // 상태 표시줄: 바탕이 언제나 검정 → 밝은 글자(라우트 틀의 base 영역 안에서만 덮어씀 — theme.dart StatusBarRegion)
+    return StatusBarRegion.viewer(
+      child: PollScope(
+        resKey: ctx.kind == ViewerKind.readonly ? null : ctx.pollKey,
+        every: ctx.pollEvery,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.6,
+          child: ToastAnchor(
+            bottom: toastTop,
+            fromTop: true,
+            child: ColoredBox(
+              color: c.viewerBg,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (e) => _pointer(e, true),
+                onPointerUp: (e) => _pointer(e, false),
+                onPointerCancel: (e) => _pointer(e, false),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _onScroll,
+                        child: PageView.builder(
+                          controller: _pages,
+                          scrollDirection: Axis.vertical,
+                          physics: const ReelPagePhysics(),
+                          onPageChanged: _onPageChanged,
+                          itemCount: _count,
+                          itemBuilder: (context, i) {
+                            if (i >= items.length) return end ?? const SizedBox.shrink();
+                            return ViewerPage(
+                              key: ValueKey(items[i].key),
+                              ctx: ctx,
+                              item: items[i],
+                              index: i,
+                              total: items.length,
+                              active: i == _index,
+                              controls: this,
+                              chrome: chromeOpacity,
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned.fill(child: top),
-                ],
+                    Positioned.fill(child: top),
+                  ],
+                ),
               ),
             ),
           ),
