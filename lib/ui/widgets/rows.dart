@@ -1,4 +1,5 @@
 // 행(명세 §6.1 ListRow·InfoRow·MenuRow·SoonRow·SectionHeader)과 일본어 글자(§3.3 JaText).
+// RowGroup = 소제목 + 줄 묶음 — 안의 준비 중 줄이 모두 숨으면 소제목까지 빠진다(MaybeShown).
 import 'package:flutter/widgets.dart';
 import 'package:path_drawing/path_drawing.dart';
 
@@ -145,13 +146,53 @@ class MenuRow extends StatelessWidget {
   }
 }
 
+/// 스스로 숨을 수 있는 줄(준비 중 줄). 묶음(RowGroup·설정 묶음·메뉴 머리)이 이것으로 '안의 줄이 모두 숨음'을 안다.
+abstract interface class MaybeShown {
+  /// 지금 그려지는지
+  bool get shown;
+}
+
+/// 줄 목록 중 하나라도 그려지는지(숨을 수 없는 줄은 늘 그려짐)
+bool anyShown(Iterable<Object> rows) => rows.any((r) => r is! MaybeShown || r.shown);
+
+/// 소제목 + 줄 묶음. 안의 줄이 모두 숨으면(준비 중 숨김 빌드) 소제목·묶음 여백까지 자리째 빠진다.
+/// 줄 하나만 숨으면 그 줄만 빠진다(SoonRow가 스스로).
+class RowGroup extends StatelessWidget {
+  const RowGroup({super.key, this.header, required this.children, this.padding = EdgeInsets.zero});
+
+  /// 소제목(묶음이 보일 때만)
+  final Widget? header;
+  final List<Widget> children;
+
+  /// 묶음 바깥 여백(묶음이 보일 때만)
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isNotEmpty && !anyShown(children)) return const SizedBox.shrink();
+    return Padding(
+      padding: padding,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [?header, ...children],
+      ),
+    );
+  }
+}
+
 /// 준비 중 줄: 52, 아이콘 22 text3, 글자 body2 text2, 오른쪽 micro '준비 중'. 누를 수 없음(반응·햅틱 0).
-class SoonRow extends StatelessWidget {
+/// soonShown(id)가 false(준비 중 숨김 빌드)면 자리째 그리지 않는다 — 부른 쪽이 감싸지 않는다.
+class SoonRow extends StatelessWidget implements MaybeShown {
   const SoonRow(this.id, {super.key});
   final SoonId id;
 
   @override
+  bool get shown => soonShown(id);
+
+  @override
   Widget build(BuildContext context) {
+    if (!shown) return const SizedBox.shrink();
     final c = TripinColors.of(context);
     final t = TripinText.of(context);
     final item = kSoon[id]!;

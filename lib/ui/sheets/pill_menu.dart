@@ -27,10 +27,13 @@ class MenuAction extends MenuEntry {
   final bool danger;
 }
 
-/// 준비 중 줄(누를 수 없음)
-class MenuSoon extends MenuEntry {
+/// 준비 중 줄(누를 수 없음). soonShown(id)가 false(준비 중 숨김 빌드)면 줄째 빠진다 — 메뉴를 만드는 쪽이 감싸지 않는다.
+class MenuSoon extends MenuEntry implements MaybeShown {
   const MenuSoon(this.id);
   final SoonId id;
+
+  @override
+  bool get shown => soonShown(id);
 }
 
 /// 묶음 머리(56)
@@ -43,9 +46,28 @@ class MenuHeader extends MenuEntry {
 const double kMenuRowH = 52;
 const double kMenuHeaderH = 56;
 
+/// 실제로 그리는 줄: 숨은 준비 중 줄을 빼고, 그 때문에 아래 줄이 하나도 남지 않은 머리(다음 머리나 끝까지)도 뺀다.
+/// (처음부터 아래 줄이 없는 머리는 부른 쪽이 정한 모양이라 그대로 둔다.)
+/// MenuList·menuHeightOf가 같은 목록을 쓴다(높이 계산과 그림이 어긋나지 않게).
+List<MenuEntry> shownMenuEntries(List<MenuEntry> entries) {
+  final out = <MenuEntry>[];
+  for (var i = 0; i < entries.length; i++) {
+    final e = entries[i];
+    if (e is MenuHeader) {
+      final end = entries.indexWhere((x) => x is MenuHeader, i + 1);
+      final group = entries.sublist(i + 1, end < 0 ? entries.length : end);
+      if (group.isNotEmpty && !anyShown(group)) continue;
+    } else if (e is MaybeShown && !(e as MaybeShown).shown) {
+      continue;
+    }
+    out.add(e);
+  }
+  return out;
+}
+
 double menuHeightOf(List<MenuEntry> entries, {bool header = false}) {
   var h = header ? kMenuHeaderH : 0.0;
-  for (final e in entries) {
+  for (final e in shownMenuEntries(entries)) {
     h += e is MenuHeader ? kMenuHeaderH : kMenuRowH;
   }
   return h;
@@ -74,7 +96,7 @@ class MenuList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (header != null) SizedBox(height: kMenuHeaderH, child: header),
-            for (final e in entries)
+            for (final e in shownMenuEntries(entries))
               switch (e) {
                 MenuAction() => MenuRow(e.icon, e.label, danger: e.danger, onTap: () => onPicked(e)),
                 MenuSoon() => SoonRow(e.id),
@@ -100,7 +122,9 @@ class MenuList extends StatelessWidget {
 }
 
 /// ⋯ 메뉴를 연다(루트 Navigator). 고른 MenuAction의 onTap은 메뉴가 닫힌 뒤 불린다.
+/// 그릴 줄이 하나도 없으면(모두 숨은 준비 중 줄) 열지 않는다.
 Future<void> showPillMenu(BuildContext context, {required List<MenuEntry> entries, Widget? header}) {
+  if (header == null && shownMenuEntries(entries).isEmpty) return Future.value();
   final nav = Navigator.of(context, rootNavigator: true);
   final c = TripinColors.of(context);
   return nav.push<void>(_PillMenuRoute(entries: entries, header: header, backdrop: c.backdrop));

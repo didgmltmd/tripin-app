@@ -1,7 +1,18 @@
-// '준비 중' 줄 목록(웹 lib/features.ts SOON 그대로 + 앱 3줄, 명세 §1.4). 누를 수 없고 반응·햅틱 없음.
+// '준비 중' 줄 목록(웹 lib/features.ts SOON 그대로 + 앱 줄, 명세 §1.4). 누를 수 없고 반응·햅틱 없음.
+// 보임 여부는 soonShown(id) 한 곳에서 정한다 — SoonRow·MenuSoon이 스스로 숨고, 묶음(RowGroup·메뉴 머리·설정 묶음)은
+// 안의 줄이 모두 숨으면 소제목까지 자리째 뺀다. 화면 쪽에서 `if (kShowSoon)`로 감싸지 않는다(검사: soon_hidden_test).
+import 'package:flutter/foundation.dart';
 
-/// 스토어 제출 빌드에서 끌지는 O17로 주인이 정한다. false면 SoonRow·MenuSoon을 자리째 그리지 않는다(시트 높이는 그대로).
+/// 스토어 제출 빌드에서 끌지는 O17로 주인이 정한다. false면 '준비 중' 줄과, 그 줄만 있던 묶음의 소제목까지 그리지 않는다.
 const kShowSoon = bool.fromEnvironment('TRIPIN_SHOW_SOON', defaultValue: true);
+
+/// 시험이 '준비 중' 보임을 바꿔 끼운다(null이면 빌드 상수 kShowSoon).
+@visibleForTesting
+bool? debugShowSoon;
+
+/// 이 '준비 중' 줄을 그리는지. 지금은 빌드 상수 하나로 정하고, 서버 기능 표(로드맵 — GET /session features)가 생기면
+/// 줄마다 여기서 가른다. SoonRow·MenuSoon·묶음 소제목이 모두 이것만 본다.
+bool soonShown(SoonId id) => debugShowSoon ?? kShowSoon;
 
 enum SoonId {
   kakaoLogin('kakao-login'),
@@ -22,13 +33,17 @@ enum SoonId {
   // 앱에서 더한 줄
   kakaoLink('kakao-link'),
   googleLink('google-link'),
-  accountDelete('account-delete');
+  accountDelete('account-delete'),
+  dataExport('data-export');
 
   const SoonId(this.wire);
 
   /// 웹 글자('kakao-login')
   final String wire;
 }
+
+/// 앱에서 더한 줄(웹 SOON 표에 없음)
+const Set<SoonId> kAppOnlySoon = {SoonId.kakaoLink, SoonId.googleLink, SoonId.accountDelete, SoonId.dataExport};
 
 /// 줄 하나: 글자 + 회색 아이콘(아이콘 이름 또는 공급자 마크 'kakao'·'google').
 typedef SoonItem = ({String label, String icon});
@@ -40,7 +55,7 @@ const Map<SoonId, SoonItem> kSoon = {
   // 장소 더하기 시트(저장 방법)
   SoonId.googleMapsImport: (label: '구글맵 저장 목록 가져오기', icon: 'download'),
   SoonId.screenshotSave: (label: '스크린샷 자동 저장', icon: 'image'),
-  // 계정 시트
+  // 설정 '알림'
   SoonId.notifications: (label: '알림 설정', icon: 'bell'),
   // 저장 맥락 ⋯ 메뉴
   SoonId.saveDelete: (label: '저장 삭제', icon: 'trash'),
@@ -59,11 +74,13 @@ const Map<SoonId, SoonItem> kSoon = {
   SoonId.autoChecklist: (label: '일정에 맞춰 준비물 채우기', icon: 'list-checks'),
   // 함께하는 사람 시트
   SoonId.kakaoShare: (label: '카카오톡으로 보내기', icon: 'message'),
-  // 앱: 계정 시트 공급자 연결 줄(서버 키가 있을 때만 줄이 보임)
+  // 앱: 설정 '로그인 수단'(그 공급자로 아직 가입하지 않았을 때)
   SoonId.kakaoLink: (label: '카카오 계정 연결', icon: 'kakao'),
   SoonId.googleLink: (label: 'Google 계정 연결', icon: 'google'),
-  // 앱: 계정 시트 맨 아래(§12-3 API가 생기면 2단 확인 흐름으로 바꿈)
+  // 앱: 설정 맨 아래(백엔드 계정 삭제 API가 생기면 2단 확인 흐름 — features/settings/account_delete.dart)
   SoonId.accountDelete: (label: '계정 삭제', icon: 'trash'),
+  // 앱: 설정 '내 데이터'(백엔드 내보내기 API가 생기면 바꿈)
+  SoonId.dataExport: (label: '내 데이터 내보내기', icon: 'download'),
 };
 
 /// SoonRow 맨 끝 표식 글자.

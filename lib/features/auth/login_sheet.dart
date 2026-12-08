@@ -200,15 +200,18 @@ class _LoginBody extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: T.s5),
           child: NicknameField(form: form, onSubmit: onSubmit),
         ),
-        const SizedBox(height: T.s6),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: T.s5),
-          child: Text(kOtherWaysText, style: t.caption.copyWith(color: c.text2)),
+        // '다른 방법' 묶음: 안의 준비 중 줄이 모두 숨으면(숨김 빌드) 소제목·위 여백까지 빠진다
+        RowGroup(
+          padding: const EdgeInsets.only(top: T.s6),
+          header: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: T.s5),
+            child: Text(kOtherWaysText, style: t.caption.copyWith(color: c.text2)),
+          ),
+          children: const [
+            SoonRow(SoonId.kakaoLogin),
+            SoonRow(SoonId.googleLogin),
+          ],
         ),
-        if (kShowSoon) ...[
-          const SoonRow(SoonId.kakaoLogin),
-          const SoonRow(SoonId.googleLogin),
-        ],
       ],
     );
   }
