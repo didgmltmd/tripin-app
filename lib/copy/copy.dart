@@ -17,6 +17,24 @@ const kLongPressCopyText = '길게 눌러 복사해 주세요';
 const kInstaOpenFailText = '인스타를 열지 못했어요';
 const kMapOpenFailText = '지도를 열지 못했어요';
 
+/// 웹 페이지(앱 안 브라우저 — 개인정보처리방침·OSM 저작권 안내)를 못 열었을 때(앱에서 새로 생김)
+const kPageOpenFailText = '페이지를 열지 못했어요';
+
+/// 지도 저작권 표기(OSMF 표기 지침). 지도 왼쪽 아래 표기와 설정 '지도 데이터' 값이 같은 글자.
+const kOsmAttribution = '© OpenStreetMap';
+
+/// 지도 저작권 표기를 VoiceOver가 읽는 이름(누르면 저작권 안내)
+const kOsmAttributionSemantics = '지도 데이터 © OpenStreetMap 기여자, 저작권 안내 열기';
+
+/// OpenStreetMap 저작권·라이선스 안내(ODbL). 지도 표기와 설정 '지도 데이터'가 같은 주소를 앱 안 브라우저로 연다.
+const kOsmCopyrightUrl = 'https://www.openstreetmap.org/copyright';
+
+/// 지도: 받은 뒤 일부 타일이 실패했을 때 위 알약 글자(앱에서 새로 생김)
+const kMapPartialFailText = '일부 지도를 불러오지 못했어요';
+
+/// 지도: 모든 핀이 들어오게 맞추는 버튼(앱에서 새로 생김)
+const kMapFitAllLabel = '전체 보기';
+
 /// ErrorView inline(웹 ui/status.tsx ErrorView).
 const kErrorInlineOfflineTitle = '인터넷 연결이 끊겼어요';
 const kErrorInlineFallbackTitle = '잠시 문제가 생겼어요';

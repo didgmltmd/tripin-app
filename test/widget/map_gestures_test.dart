@@ -10,8 +10,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' show InteractiveFlag, MapCamera, TileCoordinates, TileLayer;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tripin/copy/copy.dart' show kMapPartialFailText, kOsmAttribution, kOsmCopyrightUrl;
 import 'package:tripin/data/models/models.dart';
 import 'package:tripin/platform/launcher.dart' show debugOpenExternal;
+import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 import 'package:tripin/ui/graphics/pins.dart';
 import 'package:tripin/ui/map/map_float.dart';
 import 'package:tripin/ui/map/paper_map.dart';
@@ -271,17 +273,17 @@ void main() {
     expect(taps, isEmpty);
   });
 
-  testWidgets("'© OpenStreetMap'을 누르면 저작권 안내(openstreetmap.org/copyright)", (tester) async {
-    final opened = <Uri>[];
-    debugOpenExternal = (uri) async {
-      opened.add(uri);
+  testWidgets("'© OpenStreetMap'을 누르면 저작권 안내(openstreetmap.org/copyright) — 설정 '지도 데이터'와 같은 앱 안 브라우저", (tester) async {
+    final opened = <(Uri, LaunchMode)>[];
+    debugOpenExternal = (uri, mode) async {
+      opened.add((uri, mode));
       return true;
     };
     addTearDown(() => debugOpenExternal = null);
     await _pump(tester);
-    await tester.tap(find.text('© OpenStreetMap'));
+    await tester.tap(find.text(kOsmAttribution));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(opened, [Uri.parse(kOsmCopyrightUrl)]);
+    expect(opened, [(Uri.parse(kOsmCopyrightUrl), LaunchMode.inAppBrowserView)]);
   });
 
   testWidgets('타일 일부 실패: 지도를 덮지 않고 위 알약(지도는 그대로 끌림) → 누르면 실패한 칸만 다시 받아 알약이 사라짐', (tester) async {

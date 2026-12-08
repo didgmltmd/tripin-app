@@ -1,20 +1,19 @@
 // 설정 줄의 동작(표 settings_spec.dart가 이름으로 가리킨다). 모두 (context) → Future, 햅틱은 결과가 있는 곳(복사)에만.
 // - 인스타 연결 → /connect · 인스타 연결 해제 → 확인 시트(봇에 '연결 해제' DM 안내) → 말 복사(light) + 인스타 DM 열기
 //   (앱 안 해제 API는 아직 없음 — 백엔드 bot.ts의 '연결 해제' DM이 지금 동작하는 유일한 길. 돌아오면 앱이 세션을 다시 확인해 카드가 바뀐다)
-// - 문의 DM · 개인정보처리방침·OSM 저작권(앱 안 브라우저) · 오픈소스 라이선스(showLicensePage) · 로그아웃(A4) · 그래픽 확인(디버그)
+// - 문의 DM · 개인정보처리방침·OSM 저작권(앱 안 브라우저 — platform/launcher.dart openWebPage) · 오픈소스 라이선스(showLicensePage) · 로그아웃(A4) · 그래픽 확인(디버그)
 import 'package:flutter/material.dart' show showLicensePage;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../copy/copy.dart' show kOsmCopyrightUrl;
 import '../../data/providers.dart';
 import '../../platform/haptics.dart';
 import '../../platform/launcher.dart';
 import '../../ui/sheets/confirm_sheet.dart';
-import '../../ui/widgets/toast.dart';
 import '../auth/sign_out.dart';
 import '../place/open_link.dart' show cleanAccount, dmUrl;
 import 'settings_copy.dart';
@@ -86,25 +85,3 @@ Future<String> appVersionText() async {
 
 /// 이미 읽은 버전(아직이면 kVersionFallback) — 첫 그림용
 String get appVersionNow => _version ?? kVersionFallback;
-
-// ---------- 웹 페이지 ----------
-
-/// 시험에서 웹 페이지 열기를 가로챈다(null이면 진짜로 연다). true/false = 열림 여부.
-@visibleForTesting
-Future<bool> Function(Uri uri)? debugOpenWebPage;
-
-/// 웹 페이지를 앱 안 브라우저(iOS SFSafariViewController)로 연다. 못 열면 토스트 '페이지를 열지 못했어요'.
-Future<bool> openWebPage(String url) async {
-  final uri = Uri.tryParse(url);
-  var ok = false;
-  if (uri != null) {
-    try {
-      final hook = debugOpenWebPage;
-      ok = hook != null ? await hook(uri) : await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-    } on Object {
-      ok = false;
-    }
-  }
-  if (!ok) toast(kPageOpenFail, tone: ToastTone.error);
-  return ok;
-}

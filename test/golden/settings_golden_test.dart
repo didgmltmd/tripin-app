@@ -6,7 +6,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tripin/copy/soon.dart';
 import 'package:tripin/features/settings/profile_card.dart';
 import 'package:tripin/features/settings/settings_copy.dart' show kSettingsAvatarLabel;
@@ -33,7 +32,6 @@ void main() {
   setUp(() {
     useQuietFrames();
     debugResetSettingsStamps();
-    SharedPreferences.setMockInitialValues({});
   });
   tearDown(() => debugShowSoon = null);
 

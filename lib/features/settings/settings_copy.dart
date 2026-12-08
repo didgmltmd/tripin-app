@@ -67,8 +67,7 @@ const kVersionFallback = 'v0.1.0 (1)';
 // ---------- 약관·정보 ----------
 const kPrivacyLabel = '개인정보처리방침';
 const kLicensesLabel = '오픈소스 라이선스';
-const kMapData = '지도 데이터';
-const kMapDataValue = '© OpenStreetMap';
+const kMapData = '지도 데이터'; // 값은 지도 표기와 같은 글자(copy/copy.dart kOsmAttribution)
 
 // ---------- 계정 ----------
 const kSettingsSignOut = '로그아웃';
@@ -84,14 +83,9 @@ String deleteNickSub(String nickname) => '지금 닉네임: $nickname';
 const kDeleteConfirm = '계정 삭제';
 const kDeleteNickMismatch = '닉네임이 맞지 않아요';
 
-// ---------- 링크 ----------
-const kPageOpenFail = '페이지를 열지 못했어요';
-
+// ---------- 링크(못 열었을 때 문구·OSM 저작권 주소는 지도와 함께 쓰므로 copy/copy.dart) ----------
 /// 트리핀 인스타 계정(문의 DM — 서비스 계정을 서버가 알려 주지 않을 때도 이 계정)
 const kTripinInstagram = 'tripin.kr';
 
 /// 개인정보처리방침(공개 저장소 PRIVACY.md — 로드맵 0절 7)
 const kPrivacyUrl = 'https://github.com/didgmltmd/tripin-app/blob/main/PRIVACY.md';
-
-/// OpenStreetMap 저작권·라이선스(OSMF 표기 지침 — 지도 위 표기는 누를 수 없어 여기서 링크)
-const kOsmCopyrightUrl = 'https://www.openstreetmap.org/copyright';

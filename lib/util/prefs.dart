@@ -156,6 +156,16 @@ class Prefs {
   set connectCode(ConnectCodeMemo? m) =>
       unawaited(m == null ? _store.remove(kConnectCode) : _store.setString(kConnectCode, jsonEncode(m.toJson())));
 
+  /// 이 기기의 켬/끔 설정(키 'tripin.settings.<이름>' — 표는 features/settings/device_settings.dart DeviceToggle, 서버로 보내지 않음).
+  /// '1'/'0'으로 저장한다. 저장된 값이 없거나 알아볼 수 없으면 fallback. 로그아웃해도 지우지 않는다(기기 설정).
+  bool setting(String key, {required bool fallback}) => switch (_store.getString(key)) {
+        '1' => true,
+        '0' => false,
+        _ => fallback,
+      };
+
+  void setSetting(String key, bool on) => unawaited(_store.setString(key, on ? '1' : '0'));
+
   /// 로그아웃 때 지울 것: 여행마다 탭·마지막 사용자 id·연결 코드(명세 §4.10).
   Future<void> clearOnSignOut() async {
     for (final k in _store.keys.where((k) => k.startsWith(kTripTabPrefix)).toList()) {

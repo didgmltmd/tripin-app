@@ -25,9 +25,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../config/env.dart';
-import '../../copy/copy.dart' show kMapLoadFailText, kRetryLabel;
+import '../../copy/copy.dart'
+    show kMapFitAllLabel, kMapLoadFailText, kMapPartialFailText, kOsmAttribution, kOsmAttributionSemantics, kOsmCopyrightUrl, kRetryLabel;
 import '../../data/models/plan.dart' show LatLngLite;
-import '../../platform/launcher.dart' show openExternal;
+import '../../platform/launcher.dart' show openWebPage;
 import '../graphics/fly_pin.dart' show PinHolds;
 import '../graphics/pins.dart' show PinKind, pinHeadFromTip;
 import '../icons/tripin_icon.dart';
@@ -58,15 +59,6 @@ const int kPaperMapFlags = InteractiveFlag.drag |
     InteractiveFlag.pinchZoom |
     InteractiveFlag.doubleTapZoom |
     InteractiveFlag.doubleTapDragZoom;
-
-/// OSM 저작권·라이선스 안내(ODbL)
-const kOsmCopyrightUrl = 'https://www.openstreetmap.org/copyright';
-
-/// 받은 뒤 일부 타일이 실패했을 때 알약 글자
-const kMapPartialFailText = '일부 지도를 불러오지 못했어요';
-
-/// 모든 핀이 들어오게 맞추는 버튼
-const kMapFitAllLabel = '전체 보기';
 
 /// [전체 보기] 버튼 키(시험)
 const kMapFitAllKey = ValueKey('map-fit-all');
@@ -673,7 +665,6 @@ class _PaperMapState extends State<PaperMap> with TickerProviderStateMixin {
 /// 저작권 표기 보이는 상자 키(시험)
 const kMapAttributionKey = ValueKey('map-attribution');
 
-const _kOsmLabel = '© OpenStreetMap';
 // 저작권 표기: 글자 배율 상한(법적 표기라 크게 키우지 않음) · 상자 안쪽 여백 · 누름 자리(보이는 상자 둘레)
 const _kAttrMaxScale = 1.15;
 const _kAttrPad = EdgeInsets.symmetric(horizontal: 4, vertical: 1);
@@ -738,7 +729,7 @@ class _BottomChrome extends StatelessWidget {
     final c = TripinColors.of(context);
     final t = TripinText.of(context);
     final scaler = MediaQuery.textScalerOf(context);
-    final osm = _textSize(context, _kOsmLabel, t.caption, _kAttrMaxScale);
+    final osm = _textSize(context, kOsmAttribution, t.caption, _kAttrMaxScale);
     final fit = fitAll ? _textSize(context, kMapFitAllLabel, t.captionStrong, _kFitMaxScale) : null;
     return LayoutBuilder(
       builder: (context, box) {
@@ -817,7 +808,7 @@ class _Attribution extends StatelessWidget {
         child: _squeezed(
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: _kAttrMaxScale,
-            child: Text(_kOsmLabel, style: t.caption.copyWith(color: c.text2), maxLines: 1),
+            child: Text(kOsmAttribution, style: t.caption.copyWith(color: c.text2), maxLines: 1),
           ),
           squeeze,
         ),
@@ -825,8 +816,9 @@ class _Attribution extends StatelessWidget {
     );
     if (!live) return IgnorePointer(child: ExcludeSemantics(child: label));
     return Pressable(
-      onTap: () => unawaited(openExternal(kOsmCopyrightUrl, map: true)),
-      semanticsLabel: '지도 데이터 © OpenStreetMap 기여자, 저작권 안내 열기',
+      // 설정 '지도 데이터'와 같은 주소·같은 열기(앱 안 브라우저, 못 열면 '페이지를 열지 못했어요')
+      onTap: () => unawaited(openWebPage(kOsmCopyrightUrl)),
+      semanticsLabel: kOsmAttributionSemantics,
       child: ExcludeSemantics(child: label),
     );
   }

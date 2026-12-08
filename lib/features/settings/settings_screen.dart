@@ -33,17 +33,12 @@ import 'settings_spec.dart';
 const kSettingsPath = '/settings';
 
 /// 아바타를 누름 → 설정 전체 화면. 로그아웃 상태거나 이미 설정이 맨 위면 아무것도 하지 않는다.
-/// 기기 설정값을 먼저 읽어(로컬 — 거의 즉시, 길어도 300ms) 첫 그림부터 저장된 스위치 값이 보이게 한다.
+/// 기기 설정값은 Prefs에서 동기로 읽으므로(device_settings.dart) 기다리지 않고 바로 연다 — 첫 그림부터 저장된 스위치 값.
 Future<void> openSettings(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   if (container.read(sessionProvider).user == null) return;
   final router = GoRouter.of(context);
   if (router.state.matchedLocation == kSettingsPath) return;
-  try {
-    await container.read(deviceSettingsProvider.notifier).loaded.timeout(const Duration(milliseconds: 300));
-  } on TimeoutException {
-    // 기본값으로 먼저 그리고, 다 읽히면 그 자리에서 바뀜
-  }
   await router.push<void>(kSettingsPath);
 }
 
@@ -165,7 +160,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           leading: RowIcon(icon),
           label: label,
           value: toggles[toggle] ?? toggle.defaultValue,
-          onChanged: (on) => unawaited(ref.read(deviceSettingsProvider.notifier).set(toggle, on)),
+          onChanged: (on) => ref.read(deviceSettingsProvider.notifier).set(toggle, on),
         ),
       SettingsActionItem(:final icon, :final label, :final run, :final trailing, :final value, :final danger) => SettingsRow(
           leading: RowIcon(icon),

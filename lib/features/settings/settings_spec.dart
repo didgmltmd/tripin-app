@@ -18,6 +18,7 @@
 // 늘 그려지는 묶음(프로필)에 둔다 — 준비 중 줄만 있는 묶음에 두면 스토어 빌드(TRIPIN_SHOW_SOON=false)에서 함께 사라진다.
 import 'package:flutter/foundation.dart';
 
+import '../../copy/copy.dart' show kOsmAttribution;
 import '../../copy/soon.dart';
 import '../../data/session_controller.dart' show SessionState;
 import '../../ui/icons/tripin_icon.dart';
@@ -165,7 +166,7 @@ String? _dataNote(SettingsEnv e) => kUsageReportNote;
 bool _dark(SettingsEnv e) => e.dark;
 bool _reduceMotion(SettingsEnv e) => e.reduceMotion;
 String _supportValue(SettingsEnv e) => '@$kTripinInstagram';
-String _mapDataValue(SettingsEnv e) => kMapDataValue;
+String _mapDataValue(SettingsEnv e) => kOsmAttribution;
 
 /// 설정 화면 전체(위에서 아래 순서 그대로)
 const List<SettingsSection> kSettingsSpec = [

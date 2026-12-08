@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tripin/copy/copy.dart' show kMapFitAllLabel;
 import 'package:tripin/features/trip/trip_map_screen.dart';
 import 'package:tripin/ui/map/paper_map.dart';
 import 'package:tripin/ui/map/pin_hit_layer.dart';
