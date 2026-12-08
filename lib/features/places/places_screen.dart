@@ -141,6 +141,13 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> with TickerProvider
       _mapFade.value = _view == PlacesView.map ? 1 : 0;
       _title.value = _view == PlacesView.map ? 0 : 1;
     }
+    // 지도 보기에서 거르기가 바뀌면(칩·'조건에 맞는 장소가 없어요'의 [전체 보기]) 새 핀 전체에 한 번 맞춘다 — 새 점이 그려진 뒤.
+    // 목록 → 지도 전환(SM6)은 그 연출이 맞추므로 건드리지 않는다.
+    if (_view == PlacesView.map && !_sm6 && _mapFilterOf(old.filter) != _mapFilterOf(widget.filter)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _view == PlacesView.map && !_sm6) _map.fit();
+      });
+    }
   }
 
   @override
@@ -167,10 +174,12 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> with TickerProvider
   PlacesFilter get _urlFilter => PlacesFilter.parse(widget.filter) ?? PlacesFilter.all;
 
   /// 지도 보기는 '지도에 없는 곳'을 그릴 수 없어 '전체'(웹 §8.4)
-  PlacesFilter _filterFor(PlacesView v) {
-    final f = _urlFilter;
-    return v == PlacesView.map && f.kind == PlacesFilterKind.offmap ? PlacesFilter.all : f;
+  static PlacesFilter _mapFilterOf(String? raw) {
+    final f = PlacesFilter.parse(raw) ?? PlacesFilter.all;
+    return f.kind == PlacesFilterKind.offmap ? PlacesFilter.all : f;
   }
+
+  PlacesFilter _filterFor(PlacesView v) => v == PlacesView.map ? _mapFilterOf(widget.filter) : _urlFilter;
 
   @override
   PlacesFilter get filter => _filterFor(_view);

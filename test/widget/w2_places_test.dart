@@ -403,6 +403,27 @@ void main() {
       expect(carousel.position.pixels, greaterThan(px0));
     });
 
+    testWidgets('지도 보기에서 거르기 칩을 바꾸면 새 핀 전체에 한 번 맞춤(옮겨 둔 카메라가 남아 [전체 보기]가 뜨지 않음)', (tester) async {
+      await _places(tester, view: 'map', api: FakeApi.fromFixtures(saves: 'api/hand/saves_unassigned.json'));
+      await _decodeMap(tester);
+      final ctl = tester.widget<PaperMap>(find.byType(PaperMap)).controller!;
+      double fitAll() => tester.widget<AnimatedOpacity>(find.ancestor(of: find.byKey(kMapFitAllKey), matching: find.byType(AnimatedOpacity)).first).opacity;
+      await tester.dragFrom(_blankMap(tester), const Offset(0, -200));
+      await settle(tester);
+      expect(fitAll(), 1, reason: '손으로 옮겨 전체 맞춤에서 벗어남');
+      final moved = ctl.center!;
+      await tester.tap(find.descendant(of: find.byKey(kPlacesChipsKey), matching: find.text('안 담은 곳')));
+      await settle(tester);
+      expect(fitAll(), 0, reason: '거른 핀 전체에 맞춰졌으니 [전체 보기]가 필요 없음');
+      expect(ctl.center!.latitude, isNot(closeTo(moved.latitude, 1e-4)), reason: '카메라가 새 핀으로 옮겨감');
+      // 다시 '전체'로: 이번에도 한 번 맞춤(핀 하나에 맞춘 카메라에서 다섯 핀 전체로)
+      final one = ctl.center!;
+      await tester.tap(find.descendant(of: find.byKey(kPlacesChipsKey), matching: find.text('전체')));
+      await settle(tester);
+      expect(fitAll(), 0);
+      expect(ctl.center!.latitude, isNot(closeTo(one.latitude, 1e-4)));
+    });
+
     testWidgets('빈 지도를 누르면 고른 핀이 풀림(다시 누르면 몰입 보기가 아니라 다시 고름)', (tester) async {
       await _places(tester, view: 'map');
       await _decodeMap(tester);
