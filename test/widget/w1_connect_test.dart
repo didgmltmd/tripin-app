@@ -30,7 +30,9 @@ void main() {
     final app = await pumpApp(tester);
     await app.push('/connect');
     expect(find.text('다른 인스타 계정을 연결해요'), findsOneWidget);
-    expect(findText('트리핀 인스타 계정에 아래 코드를 DM으로 보내면 바로 연결돼요'), findsOneWidget);
+    // 서비스 계정을 모름 → 코드를 DM으로 보내는 길만(보조 줄 없음) — 지금 동작·#85 뒤 동작 둘 다에 맞는 글
+    expect(findText('트리핀 인스타 계정에 아래 코드를 DM으로 보내고, 안내대로 하면 연결돼요'), findsOneWidget);
+    expect(findText(kConnectGuideFallback), findsNothing);
     expect(find.text('지금 @jiwoo.trip이 연결돼 있어요'), findsOneWidget);
     expect(find.text('TRIP-'), findsOneWidget);
     expect(find.byType(CodeCells), findsOneWidget);
@@ -145,7 +147,9 @@ void main() {
     await app.push('/connect');
     expect(app.api.calls.where((c) => c.method == 'POST' && c.path == '/connect-code'), isEmpty);
     expect(tester.widget<CodeCells>(find.byType(CodeCells)).chars, ['7', 'K', '2', 'Q']);
-    expect(findText('@tripin.app에게 아래 코드를 DM으로 보내면 바로 연결돼요'), findsOneWidget);
+    // 서비스 계정을 앎 → [DM 보내러 가기] 안내 + '안 열리면' 보조 줄(지금: ref 링크로 바로 연결 · #85 뒤: DM의 [연결하기])
+    expect(findText("'DM 보내러 가기'를 누르면 인스타가 열려요. @tripin.app의 안내대로 하면 연결돼요"), findsOneWidget);
+    expect(findText('안 열리면 아래 코드를 DM으로 보내도 돼요'), findsOneWidget);
     expect(find.text('DM 보내러 가기'), findsOneWidget);
     // 두 버튼 높이 같음(보조는 내용 폭, 주는 남은 폭)
     final copy = tester.getRect(find.ancestor(of: find.text('코드 복사'), matching: find.byType(TButton)).first);

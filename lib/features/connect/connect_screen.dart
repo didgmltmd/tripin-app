@@ -1,7 +1,10 @@
 // F4 인스타 연결(명세 §7 F4 — 웹 screens/connect.tsx 문구·규칙). coveredCupertinoPage, 탭바 없음.
 //  47  (←) TopBar(뒤로) — 오프라인 띠는 이 줄 아래
 //  111 제목 title1('인스타 계정을 연결해요' / 들어올 때 연결이 있으면 '다른 인스타 계정을 연결해요')
-//  153 보조 body2 text2('{accountTo} 아래 코드를 DM으로 보내면 바로 연결돼요') · 181 '지금 {@아이디}이 연결돼 있어요'(연결 있을 때만)
+//  153 안내 body2 text2(copy/connect_copy.dart): 계정을 알면 "'DM 보내러 가기'를 누르면 인스타가 열려요. @계정의 안내대로 하면 연결돼요"
+//      + 아래 caption '안 열리면 아래 코드를 DM으로 보내도 돼요', 모르면 '{accountTo} 아래 코드를 DM으로 보내고, 안내대로 하면 연결돼요' 한 줄
+//      — 지금(ig.me ?ref= 링크로 바로 연결)과 백엔드 #85 뒤(DM의 [연결하기]를 눌러야 연결) 둘 다에 맞음.
+//      · '지금 {@아이디}이 연결돼 있어요'(연결 있을 때만)
 //  223 'TRIP-' captionStrong text2 · 245 코드 칸 4(76) · 337 남은 시간 ProgressRoute + 'm:ss 남음' · 377 점 세 개 + '연결을 기다리고 있어요'
 //  바닥 CtaBar: 계정을 알면 [코드 복사](보조) + [DM 보내러 가기](주), 모르면 [코드 복사] 하나. from=start면 아래 '나중에 할게요'(44).
 // 코드 재사용(웹 그대로, 저장소만 prefs tripin.connectCode): 같은 사용자 + 남은 시간 60초 넘음 + 그리기 전에 상태 한 번 확인해 pending일 때만.
@@ -20,6 +23,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../copy/connect_copy.dart';
 import '../../copy/copy.dart';
 import '../../data/api/api_client.dart';
 import '../../data/api/endpoints.dart';
@@ -51,6 +55,8 @@ import '../done/done_scene.dart';
 import '../entry/timeline.dart';
 import 'code_cells.dart';
 
+export '../../copy/connect_copy.dart';
+
 /// 서버 연결 코드 유효 시간(백엔드 CONNECT_CODE_TTL 10분) — 남은 시간 막대의 전체 길이
 const int kConnectTtlMs = 10 * 60 * 1000;
 
@@ -65,12 +71,9 @@ const String kConnectInvalid = '다른 곳에서 새 코드를 받았어요';
 const String kConnectIssueFail = '코드를 만들지 못했어요';
 const String kConnectCopied = '코드를 복사했어요';
 const String kConnectCopy = '코드 복사';
-const String kConnectDm = 'DM 보내러 가기';
 const String kConnectRenew = '새 코드 받기';
 const String kConnectLater = '나중에 할게요';
 const String kConnectPrefix = 'TRIP-';
-
-String connectSub(String? account) => '${accountTo(account)} 아래 코드를 DM으로 보내면 바로 연결돼요';
 
 /// '지금 @jiwoo.trip이 연결돼 있어요'(여럿이면 ' 외 n개')
 String? connectLinkedLine(List<String?> usernames) {
@@ -409,6 +412,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     final code = _code;
     final off = _phase != ConnectPhase.pending;
     final account = code != null ? code.account : s.account;
+    // 서비스 계정을 앎 = 서버가 ig.me 링크를 줌 → [DM 보내러 가기](주) + 그 안내
+    final dmReady = account != null && account.isNotEmpty;
     final linked = connectLinkedLine(_initialLinks);
     final chars = code == null ? const <String>[] : code.code.replaceFirst(RegExp('^TRIP-', caseSensitive: false), '').split('').take(4).toList();
     // 남은 시간(서버 TTL 10분을 넘겨 보이지 않게)
@@ -543,7 +548,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     final List<Widget> buttons;
     if (off) {
       buttons = [TButton(kConnectRenew, full: true, onPressed: _renew)];
-    } else if (account != null && account.isNotEmpty) {
+    } else if (dmReady) {
       buttons = [
         ctaRow(
           secondary: TButton(kConnectCopy, tone: TButtonTone.secondary, icon: TI.copy, onPressed: code == null ? null : _copy),
@@ -584,7 +589,15 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
                       child: Text(_initialLinks.isNotEmpty ? kConnectTitleMore : kConnectTitle, style: t.title1.copyWith(color: c.text1)),
                     ),
                     const SizedBox(height: 10),
-                    Text(TripinText.keepAll(connectSub(account)), style: t.body2.copyWith(color: c.text2)),
+                    // 안내(지금 동작·#85 뒤 동작 둘 다에 맞는 글 — copy/connect_copy.dart). [DM 보내러 가기]가 있을 때만 '안 열리면' 보조 줄
+                    Text(
+                      TripinText.keepAll(dmReady ? connectGuide(account) : connectGuideCodeOnly(account)),
+                      style: t.body2.copyWith(color: c.text2),
+                    ),
+                    if (dmReady) ...[
+                      const SizedBox(height: 6),
+                      Text(TripinText.keepAll(kConnectGuideFallback), style: t.caption.copyWith(color: c.text2)),
+                    ],
                     if (linked != null) ...[const SizedBox(height: 6), Text(linked, style: t.caption.copyWith(color: c.text2))],
                     const SizedBox(height: 20),
                     // 'TRIP-'은 칸 줄 왼쪽 끝에 맞춤(칸 줄은 가운데)
