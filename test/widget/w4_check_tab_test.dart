@@ -222,10 +222,44 @@ void main() {
     expect(find.descendant(of: find.byType(CheckAdder).first, matching: find.byType(EditableText)), findsOneWidget, reason: '열린 채 다음 입력');
     expect(rec, [Haptic.selection]);
     await tester.enterText(find.descendant(of: find.byType(CheckAdder).first, matching: find.byType(EditableText)), '선크림');
-    FocusManager.instance.primaryFocus?.unfocus();
+    // 바깥 누름(누를 것이 없는 섹션 안내 글)
+    await tester.tap(find.text('나만 보여요'));
     await settle(tester);
     expect(find.text('선크림'), findsOneWidget);
     expect(find.descendant(of: find.byType(CheckAdder).first, matching: find.byType(EditableText)), findsNothing);
+    expect(app.api.calls.where((c) => c.method == 'POST' && c.path == '/trips/1/checklist'), hasLength(2));
+  });
+
+  testWidgets('항목 추가: 누름·[완료]가 아닌 포커스 잃음(라우트·탭 바뀜 등)은 저장하지 않고 덜 쓴 글을 칸에 남김 → 다시 누르면 이어 씀', (tester) async {
+    final app = await openTripTab(tester, 'check');
+    await w4Show(tester, find.text('항목 추가').first);
+    await tester.tap(find.text('항목 추가').first);
+    await tester.pump();
+    Finder field() => find.descendant(of: find.byType(CheckAdder).first, matching: find.byType(EditableText));
+    await tester.enterText(field(), '선크');
+    await tester.pump();
+    // 누름이 아닌 포커스 잃음(라우트 바뀜이 푸는 것과 같은 길)
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    int posts() => app.api.calls.where((c) => c.method == 'POST' && c.path == '/trips/1/checklist').length;
+    expect(posts(), 0, reason: '덜 쓴 글이 함께 챙길 것(일행에게 보임)으로 저장되면 안 됨');
+    expect(field(), findsOneWidget, reason: '칸은 열린 채 글을 남김');
+    expect(tester.widget<EditableText>(field()).controller.text, '선크');
+    expect(tester.widget<EditableText>(field()).focusNode.hasFocus, isFalse);
+    // 다시 눌러 이어 쓰고 [완료] → 저장
+    await tester.tap(field());
+    await tester.pump();
+    expect(tester.widget<EditableText>(field()).focusNode.hasFocus, isTrue);
+    await tester.enterText(field(), '선크림');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(posts(), 1);
+    expect(find.text('선크림'), findsOneWidget);
+    // 빈 칸으로 포커스를 잃으면 닫힘
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    expect(field(), findsNothing);
+    expect(posts(), 1);
   });
 
   testWidgets('알약 +(준비물 추가) → \'함께 챙길 것\' 끝 입력칸이 열림', (tester) async {

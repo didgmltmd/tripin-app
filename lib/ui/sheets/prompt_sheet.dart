@@ -1,6 +1,7 @@
 // PromptSheet(명세 §5.4): 떠 있는 한 장, 키보드와 함께 한 번에 올라옴(시트 아래 끝 = 키보드 위 − 8), 입력 자동 포커스.
 // - 높이 = 내용(제목·보조·입력·경고·바닥 버튼 — 고정 구성), 상한은 키보드 규칙(§5.4 — 넘치면 본문만 스크롤, 바닥 버튼은 시트 아래 끝).
-// - onSubmit을 주면 [저장]이 loading → 끝난 뒤 닫힘(§7.0). onSubmit이 던지면 열린 채로:
+// - onSubmit을 주면 [저장]이 loading → 끝난 뒤 닫힘(§7.0). 저장 중에는 입력 글자만 잠그고 키보드는 내리지 않는다(TField locked —
+//   키보드 [완료]로 제출해도 같음, submitKeepsKeyboard). onSubmit이 던지면 열린 채로(키보드도 그대로):
 //   badRequest(400)는 입력칸 오류(서버 문구가 한글이면 그 글자, 아니면 errorText) + 흔들림 + error 햅틱(TField가 냄),
 //   그 밖은 토스트 + error 햅틱. 조용한 오류는 아무것도 안 함.
 // - [저장]은 앞뒤 공백을 뺀 값이 비었거나 처음 값과 같으면 꺼짐. 돌려주는 값은 앞뒤 공백을 뺀 글자.
@@ -165,7 +166,9 @@ class _PromptSheetBodyState extends State<PromptSheetBody> {
                     max: widget.max,
                     error: _error,
                     autofocus: widget.autofocus,
-                    enabled: !_busy,
+                    // 저장 중: 글자만 잠그고 키보드는 그대로, 키보드 [완료]도 포커스를 지킴(실패하면 키보드가 남음 — field.dart)
+                    locked: _busy,
+                    submitKeepsKeyboard: true,
                     action: TextInputAction.done,
                     onSubmitted: (_) => _save(),
                   ),

@@ -219,7 +219,7 @@ class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingO
 
   /// 입력칸이 열려 있으면 키보드 위 16에 오게(ensureVisible 대신 직접 — 위 바·키보드를 둘 다 본다)
   void _keepAdderVisible() {
-    final key = _sharedAdder.currentState?.isOpen == true ? _sharedAdder : (_personalAdder.currentState?.isOpen == true ? _personalAdder : null);
+    final key = _sharedAdder.currentState?.isEditing == true ? _sharedAdder : (_personalAdder.currentState?.isEditing == true ? _personalAdder : null);
     final adder = key?.currentContext;
     if (adder == null) return;
     final rect = globalRectOf(adder);
@@ -298,7 +298,7 @@ class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingO
             key: _sharedAdder,
             label: shared.add,
             onSubmit: (v) => _add(v, 'shared'),
-            onOpenChanged: (on) => setState(() => _editing = on),
+            onEditingChanged: (on) => setState(() => _editing = on),
           ),
           const SizedBox(height: T.s4),
           SectionHeader(_kPersonal.title, note: _kPersonal.note),
@@ -307,7 +307,7 @@ class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingO
             key: _personalAdder,
             label: _kPersonal.add,
             onSubmit: (v) => _add(v, 'personal'),
-            onOpenChanged: (on) => setState(() => _editing = on),
+            onEditingChanged: (on) => setState(() => _editing = on),
           ),
           const SizedBox(height: T.s4),
           const SoonRow(SoonId.autoChecklist),

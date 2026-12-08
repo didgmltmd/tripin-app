@@ -7,6 +7,8 @@
 // - 400 → 입력칸 오류(서버 문구가 한글이면 그 글자, 아니면 '닉네임은 1~20자로 입력해 주세요') + 흔들림 + error 햅틱(TField).
 //   그 밖 오류는 입력칸 오류로 errorText(웹과 같음). 조용한 오류는 무시. 가입 성공 → 입력 포커스를 먼저 풂(키보드 닫힘) → success 햅틱,
 //   시트가 user로 닫힘(닉네임 시트도 같은 NicknameForm).
+// - 가입 요청 중([시작하기]·키보드 [이동] 모두): 입력 글자만 잠그고 키보드는 내리지 않는다 — 실패하면 키보드가 그대로 남아 바로 고친다
+//   (시트 높이가 키보드를 따르므로 내렸다 올리면 시트가 출렁인다. TField locked · submitKeepsKeyboard).
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,7 +84,8 @@ class NicknameForm extends ChangeNotifier {
       return null;
     }
     // 성공: 시트를 닫고 다음 화면으로 가기 전에 입력 포커스부터 푼다(키보드가 다음 화면으로 따라가지 않게 —
-    // 입력칸이 다시 켜지며 키보드를 다시 여는 일도 막음. 라우트 바뀜이 한 번 더 풀어 준다 — platform/keyboard.dart)
+    // 라우트 바뀜이 한 번 더 풀어 준다 — platform/keyboard.dart). 요청 중에는 키보드를 내리지 않았다(TField 잠금).
+    // 실기기 TestFlight 빌드 2의 '키보드가 따라옴'은 위젯 시험으로 재현되지 않았다 — 원인 미확인, 진단 기록(KeyboardDiag)으로 확인.
     releaseTextFocus();
     busy = false;
     notifyListeners();
@@ -116,7 +119,9 @@ class NicknameField extends StatelessWidget {
           error: form.error,
           help: newAccountHelp(form.reason, noSocial: form.noSocial) ? kNewAccountNote : null,
           autofocus: autofocus,
-          enabled: !form.busy,
+          // 요청 중: 글자만 잠그고 키보드는 그대로(시트가 출렁이지 않게), 키보드 [이동]도 포커스를 지킴 — field.dart
+          locked: form.busy,
+          submitKeepsKeyboard: true,
           action: TextInputAction.go,
           onChanged: (_) => form.edited(),
           onSubmitted: (_) => onSubmit(),

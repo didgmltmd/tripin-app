@@ -1,7 +1,7 @@
 // TripinApp(MaterialApp.router): 테마 두 벌·한국어·builder(글자 배율 상한 2.0 · OfflineScope · ToastHost · FlightHost).
 // 시작 때 한 번: dataWiringProvider 읽기, 401 다시 로그인 처리기(requireLogin, 닫으면 /onboarding), 사용자 바뀜 → 이미지 캐시 비움,
 // 딥링크 구독, 앱 앞/뒤 → 폴러·세션, 오프라인이 꺼지는 순간 토스트 '다시 연결됐어요'(햅틱 없음).
-// 스크롤 동작은 TripinScrollBehavior(손으로 끌면 키보드 닫힘 — platform/keyboard.dart).
+// 키보드 규칙은 platform/keyboard.dart 한 곳(스크롤 끌기는 키보드를 닫지 않음 — Flutter 기본 manual).
 // 오프라인 띠는 builder가 아니라 지금 화면의 위 바 아래에 붙는다(§7 G — OfflineBand).
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -13,7 +13,6 @@ import '../data/api/api_client.dart';
 import '../data/offline.dart';
 import '../data/providers.dart';
 import '../features/auth/require_login.dart';
-import '../platform/keyboard.dart';
 import '../ui/graphics/flight_host.dart';
 import '../ui/reel/session_image.dart';
 import '../ui/theme/theme.dart';
@@ -111,8 +110,6 @@ class _TripinAppState extends ConsumerState<TripinApp> {
         theme: tripinLight,
         darkTheme: tripinDark,
         themeMode: widget.themeMode,
-        // 손으로 목록을 끌면 키보드를 닫는다(모든 스크롤 — platform/keyboard.dart)
-        scrollBehavior: const TripinScrollBehavior(),
         locale: const Locale('ko', 'KR'),
         supportedLocales: const [Locale('ko', 'KR')],
         localizationsDelegates: const [

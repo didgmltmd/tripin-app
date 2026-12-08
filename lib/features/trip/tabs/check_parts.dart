@@ -641,17 +641,22 @@ class _DashedPill extends CustomPainter {
 // '+ 항목 추가' 52
 // ---------------------------------------------------------------------------
 
-/// '+ 항목 추가' 줄 52 와 같은 자리 입력칸 52(키보드). [완료] = 저장하고 비운 채 열어 둠(이어 적기) · 값이 있는 채 바깥 누름 = 저장하고 닫음 ·
-/// 빈 값 = 닫음. 저장은 selection. 실패하면 입력을 되살리고(닫혔으면 다시 열어) 토스트 + error(부른 쪽).
+/// '+ 항목 추가' 줄 52 와 같은 자리 입력칸 52(키보드). 저장(서버 — 함께 챙길 것은 일행에게 보임)은 사용자가 끝냈다고 알린 때만:
+/// [완료] = 저장하고 비운 채 열어 둠(이어 적기) · 값이 있는 채 바깥 '누름' = 저장하고 닫음 · 빈 값 = 닫음.
+/// 그 밖에 포커스를 잃으면(라우트 바뀜·탭 바뀜·시스템이 키보드를 닫음 등) 저장하지 않는다 — 덜 쓴 글은 칸에 남겨 두고(열린 채, 키보드만
+/// 내려감) 다시 누르면 이어 쓴다. 빈 칸이면 닫는다. 바깥에서 시작한 끌기(목록 스크롤)는 누름이 아니라 포커스도 그대로다(platform/keyboard.dart).
+/// 저장은 selection. 실패하면 입력을 되살리고(닫혔으면 다시 열어) 토스트 + error(부른 쪽).
 class CheckAdder extends StatefulWidget {
-  const CheckAdder({super.key, required this.label, required this.onSubmit, this.onOpenChanged});
+  const CheckAdder({super.key, required this.label, required this.onSubmit, this.onEditingChanged});
 
   /// 입력칸 이름('함께 챙길 것 추가' · '내 준비물 추가')
   final String label;
 
   /// 저장 — 실패하면 false
   final Future<bool> Function(String title) onSubmit;
-  final ValueChanged<bool>? onOpenChanged;
+
+  /// 입력 중(열려 있고 포커스가 있음 — 키보드가 올라옴)이 바뀜. 부른 쪽이 칸을 키보드 위에 두고 본문 끝 여백을 키보드만큼 늘린다.
+  final ValueChanged<bool>? onEditingChanged;
 
   @override
   State<CheckAdder> createState() => CheckAdderState();
@@ -661,8 +666,12 @@ class CheckAdderState extends State<CheckAdder> {
   final TextEditingController _ctl = TextEditingController();
   final FocusNode _focus = FocusNode();
   bool _open = false;
+  bool _editing = false;
 
   bool get isOpen => _open;
+
+  /// 열려 있고 포커스가 있음(키보드가 올라옴)
+  bool get isEditing => _editing;
 
   @override
   void initState() {
@@ -681,22 +690,41 @@ class CheckAdderState extends State<CheckAdder> {
     super.dispose();
   }
 
-  /// 입력칸을 연다(알약 + 도 이것을 부른다)
+  void _setEditing(bool on) {
+    if (_editing == on) return;
+    _editing = on;
+    widget.onEditingChanged?.call(on);
+  }
+
+  /// 입력칸을 연다(알약 + 도 이것을 부른다). 남겨 둔 글이 있으면 그대로 이어 쓴다.
   void open() {
-    if (!_open) {
-      setState(() => _open = true);
-      widget.onOpenChanged?.call(true);
-    }
+    if (!_open) setState(() => _open = true);
     _focus.requestFocus();
   }
 
-  void _onFocus() {
-    if (_focus.hasFocus || !_open) return;
-    // 바깥 누름(포커스 잃음): 값이 있으면 저장하고 닫고, 비었으면 닫음
-    final v = _ctl.text.trim();
+  void _close() {
+    if (!_open) return;
     setState(() => _open = false);
-    widget.onOpenChanged?.call(false);
+    _setEditing(false);
+  }
+
+  void _onFocus() {
+    if (!_open) return;
+    if (_focus.hasFocus) {
+      _setEditing(true);
+      return;
+    }
+    // 바깥 누름·[완료]가 아닌 포커스 잃음: 저장하지 않는다. 빈 칸이면 닫고, 글이 있으면 칸에 남겨 둔다(키보드만 내려감).
+    _setEditing(false);
+    if (_ctl.text.trim().isEmpty) _close();
+  }
+
+  /// 바깥 누름(끌기 제외): 값이 있으면 저장하고 닫고, 비었으면 닫음
+  void _tappedOutside() {
+    final v = _ctl.text.trim();
     _ctl.clear();
+    _close();
+    _focus.unfocus();
     if (v.isNotEmpty) unawaited(_save(v, keepOpen: false));
   }
 
@@ -709,14 +737,15 @@ class CheckAdderState extends State<CheckAdder> {
     if (!keepOpen) open();
   }
 
+  /// 키보드 [완료](포커스는 지킴 — AppEditableText keepFocusOnSubmit): 값이 있으면 저장하고 비운 채 열어 둠, 비었으면 닫음
   void _done() {
     final v = _ctl.text.trim();
     if (v.isEmpty) {
       _focus.unfocus();
+      _close();
       return;
     }
     _ctl.clear();
-    _focus.requestFocus();
     unawaited(_save(v, keepOpen: true));
   }
 
@@ -768,12 +797,14 @@ class CheckAdderState extends State<CheckAdder> {
                       children: [
                         if (_ctl.text.isEmpty)
                           IgnorePointer(child: ExcludeSemantics(child: Text('예) 우산', style: t.body1.copyWith(color: c.text3)))),
-                        // 바깥 누름 = 포커스 잃음(공용 입력이 손가락 누름에서도 푼다) → _onFocus가 저장하고 닫음
+                        // 바깥 누름(끌기 제외) = 저장하고 닫음. [완료]는 포커스를 지키고 이어 적기
                         AppEditableText(
                           controller: _ctl,
                           focusNode: _focus,
                           max: 60,
+                          keepFocusOnSubmit: true,
                           onSubmitted: (_) => _done(),
+                          onTapOutside: _tappedOutside,
                         ),
                       ],
                     ),
