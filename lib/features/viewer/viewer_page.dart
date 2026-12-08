@@ -40,7 +40,7 @@ import 'viewer_rail.dart';
 /// 재생 원 줄 위 끝(x 24, 원 32)
 double playTop(BuildContext context) => ReelFull.playTop(context);
 
-/// 캡션 시트(fraction 0.6, 원문 그대로)
+/// 캡션 시트(fraction 0.6, 원문 그대로 — 일본어가 섞일 수 있어 일본어 글꼴, §3.3)
 Future<void> showCaptionSheet(BuildContext context, Save save) => showAppSheet<void>(
       context,
       title: '캡션',
@@ -50,7 +50,7 @@ Future<void> showCaptionSheet(BuildContext context, Save save) => showAppSheet<v
         final t = TripinText.of(context);
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: T.gutter),
-          child: Text(save.caption ?? '', style: t.body2.copyWith(color: c.text1)),
+          child: Text(save.caption ?? '', style: TripinText.ja(t.body2.copyWith(color: c.text1))),
         );
       },
     );
