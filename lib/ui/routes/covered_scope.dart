@@ -7,12 +7,15 @@
 // - covered면 아래 내용을 TickerMode(enabled: false) + Visibility(visible: false, maintainState·Animation·Size)로 감싼다
 //   → 그리기·누름·의미 정보·틱은 끄고 배치는 남긴다. 두 위젯은 늘 같은 자리에 두고 값만 바꾼다(넣고 빼면 아래 상태가 다시 만들어짐).
 // - 정적 CoveredScope.isCovered(context)(의존 등록 — PollScope·AmbientLoop가 씀)와 CoveredScope.onUncovered(context, cb).
+// - 상태 표시줄 글자색의 바탕 영역(StatusBarRegion.base — 테마 따라)도 여기서 화면마다 한 번 둔다. 몰입 보기처럼 안쪽에서 밝은 글자로
+//   덮어쓴 화면을 나오면 아래 화면의 이 영역이 되돌린다. 덮인 화면은 그리지 않으므로 그 영역도 보이지 않는다(theme.dart).
 // - 불투명 라우트(Cupertino) 아래는 Flutter가 어차피 offstage로 만든다 — 거기서도 해가 없다.
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../app/shell.dart' show ChromeScope, PillAction;
+import '../theme/theme.dart' show StatusBarRegion;
 
 /// 덮는 라우트 기록: 아래 라우트 → 그 위를 덮는 라우트의 animation.
 /// (CoverRouteMixin을 쓰는 라우트가 didChangePrevious에서 적는다.)
@@ -210,7 +213,7 @@ class _CoveredScopeState extends State<CoveredScope> {
           maintainState: true,
           maintainAnimation: true,
           maintainSize: true,
-          child: widget.child,
+          child: StatusBarRegion.base(child: widget.child),
         ),
       ),
     );

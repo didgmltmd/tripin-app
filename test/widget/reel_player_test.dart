@@ -691,5 +691,21 @@ void main() {
       await tester.pumpWidget(goldenApp(const StatusBarRegion.viewer(child: SizedBox.expand())));
       expect(ours(), findsNothing, reason: 'base가 없으면 되돌릴 곳이 없어 덮어쓰지 않음');
     });
+
+    testWidgets('앱 전체: 모든 화면 틀(CoveredScope)이 base를 둠 → 장소(라이트) 어두운 글자 · 몰입 보기 밝은 글자 · 나오면 다시 어두운 글자', (tester) async {
+      PaperTileProvider.debugFetch = fakeTile;
+      addTearDown(() => PaperTileProvider.debugFetch = null);
+      final app = await pumpApp(tester, location: '/places?view=list');
+      await app.container.read(sessionProvider.notifier).refresh();
+      await settle(tester);
+      expect(SystemChrome.latestStyle, SystemUiOverlayStyle.dark, reason: '라이트 장소 화면');
+      final saves = app.container.read(cacheProvider).peek<List<Save>>(ResKey.saves)!;
+      unawaited(openViewer(app.branchContext(0), saveViewerContext(filter: null, orderSaveIds: [saves.first.id]), initialIndex: 0));
+      await settle(tester);
+      expect(SystemChrome.latestStyle, SystemUiOverlayStyle.light, reason: '몰입 보기(바탕 검정)');
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(SystemChrome.latestStyle, SystemUiOverlayStyle.dark, reason: '나오면 아래 화면의 base가 되돌림');
+    });
   });
 }
