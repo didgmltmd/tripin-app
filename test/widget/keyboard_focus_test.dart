@@ -4,6 +4,8 @@
 // ② 탭 가지가 바뀌면(주소 이동 포함) 숨은 가지에 입력 포커스가 남지 않음(라우트 바뀜과 같은 규칙)
 // ③ 빈 곳 누름(iOS 손가락): 입력 밖이면 닫힘 · 입력칸의 [지우기]·바닥 행동 줄은 입력 안 · 준비물 칸도 같은 공용 입력
 // ④ 목록을 손으로 끌면 닫힘(앱 ScrollBehavior onDrag)
+// ⑤ 폴러 '입력 중' = 보이는 현재 라우트의 입력칸 + 키보드가 올라와 있음만: 다른 라우트에 남은 포커스·내려간 키보드로는 멈추지 않음
+// ⑥ 앱이 앞으로 돌아오면 즉시 1회는 입력 중이어도 돈다(정기 회차는 계속 건너뜀)
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,6 +23,7 @@ import 'package:tripin/ui/widgets/icon_btn.dart';
 
 import '../support/app_harness.dart';
 import '../support/w4_support.dart';
+import 'w1_helpers.dart';
 
 /// 라우트가 바뀌는 그 순간(관찰자 알림)에 글 입력 포커스가 남아 있었는지 적는다(RouteWatch 다음에 불림)
 class _FocusAtChange extends NavigatorObserver {
@@ -39,12 +42,20 @@ void _keyboard(WidgetTester tester, {required bool up}) {
   addTearDown(tester.view.resetViewInsets);
 }
 
+int _savesGets(AppHarness app) => app.api.calls.where((c) => c.method == 'GET' && c.path == '/saves').length;
+
+/// 4초 폴링 한 바퀴보다 조금 더(작은 걸음으로 — 타이머·애니메이션이 함께 돈다)
+Future<void> _oneRound(WidgetTester tester) => pumpFor(tester, const Duration(milliseconds: 4500), step: const Duration(milliseconds: 100));
+
 /// 장소 화면 위에 입력 시트(자동 포커스)를 연다
 Future<void> _openPrompt(WidgetTester tester, AppHarness app) async {
   unawaited(showPromptSheet(app.rootContext, title: '이름 바꾸기', label: '이름', initial: '우산', max: 60));
   await settle(tester);
   expect(textFocused, isTrue, reason: '입력 시트는 자동 포커스');
 }
+
+FocusNode _promptFocus(WidgetTester tester) =>
+    tester.widget<EditableText>(find.descendant(of: find.byType(PromptSheetBody), matching: find.byType(EditableText))).focusNode;
 
 void main() {
   testWidgets('① 닉네임 시트 입력 → [시작하기] → 연결 화면: 주 포커스가 글 입력이 아니고 키보드 닫힘, 포커스는 시트가 닫히기 전에 풀림', (tester) async {
@@ -181,5 +192,64 @@ void main() {
     await tester.drag(find.byType(EditableText), const Offset(0, -300));
     await tester.pump();
     expect(textFocused, isFalse);
+  });
+
+  group('⑤ 폴러 입력 중 판정(장소 4초 폴링)', () {
+    testWidgets('보이는 입력 시트 + 키보드 올라옴 = 입력 중 → 정기 회차를 건너뜀', (tester) async {
+      final app = await pumpApp(tester, liveTyping: true);
+      await _openPrompt(tester, app);
+      _keyboard(tester, up: true);
+      expect(userIsTyping(), isTrue);
+      final n = _savesGets(app);
+      await _oneRound(tester);
+      expect(_savesGets(app), n);
+    });
+
+    testWidgets('다른 라우트(덮인 시트)에 포커스가 남고 키보드가 올라와 있어도 회차를 건너뛰지 않음', (tester) async {
+      final app = await pumpApp(tester, liveTyping: true);
+      await _openPrompt(tester, app);
+      unawaited(showConfirmSheet(app.rootContext, title: '확인', confirm: '확인'));
+      await settle(tester);
+      // 남은 포커스 흉내: 덮인 입력 시트의 칸에 포커스를 되돌린다(실기기 (a)에서 닉네임 칸에 남았던 것)
+      _promptFocus(tester).requestFocus();
+      await tester.pump();
+      _keyboard(tester, up: true);
+      expect(textFocused, isTrue);
+      expect(userIsTyping(), isFalse, reason: '그 칸의 라우트가 지금 라우트가 아님');
+      final n = _savesGets(app);
+      await _oneRound(tester);
+      expect(_savesGets(app), greaterThan(n), reason: '장소 목록이 실시간으로 바뀌어야 함');
+    });
+
+    testWidgets('지금 라우트의 입력칸이어도 키보드가 내려가 있으면 회차를 건너뛰지 않음', (tester) async {
+      final app = await pumpApp(tester, liveTyping: true);
+      await _openPrompt(tester, app);
+      _keyboard(tester, up: false);
+      expect(textFocused, isTrue);
+      expect(userIsTyping(), isFalse);
+      final n = _savesGets(app);
+      await _oneRound(tester);
+      expect(_savesGets(app), greaterThan(n));
+    });
+  });
+
+  testWidgets('⑥ 앱이 앞으로 돌아오면 즉시 1회는 입력 중이어도 돈다(정기 회차는 계속 건너뜀)', (tester) async {
+    final app = await pumpApp(tester, liveTyping: true);
+    await _openPrompt(tester, app);
+    _keyboard(tester, up: true);
+    expect(userIsTyping(), isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    final n = _savesGets(app);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(_savesGets(app), n + 1, reason: '돌아온 순간 바로 한 번(기다리지 않음)');
+    expect(userIsTyping(), isTrue);
+    await _oneRound(tester);
+    expect(_savesGets(app), n + 1, reason: '그 뒤 정기 회차는 입력 중이라 건너뜀');
   });
 }

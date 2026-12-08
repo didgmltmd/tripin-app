@@ -1,7 +1,10 @@
 // 폴러(웹 lib/poll.ts, 명세 §4.9). 화면이 PollScope로 등록하고, 화면이 사라지면 자동 정리한다.
 // - 같은 키를 두 곳이 등록하면 하나로 합친다(주기는 짧은 쪽, 최소 500ms). 첫 회차는 every 뒤(처음 값은 공급자가 받음).
 // - 멈춤: 앱이 앞에 없음 · 글 입력 중(그 회차만 건너뜀) · 401로 멈춤 · 등록한 화면이 안 보임(when이 false).
-// - 앞으로 올 때·다시 연결될 때 즉시 1회.
+//   글 입력 중 = platform/keyboard.dart userIsTyping(): 지금 보이는 현재 라우트의 입력칸에 포커스가 있고 키보드가 실제로 올라와 있을 때만.
+//   (다른 라우트·숨은 탭에 포커스가 남았거나 키보드가 내려가 있으면 입력 중이 아니다 — 남은 포커스 하나로 장소 목록이 멈추지 않게.)
+// - 앞으로 올 때·다시 연결될 때(·다시 로그인된 뒤) 즉시 1회 — 이 1회는 글 입력 중이어도 돈다(앱 밖에 있던 동안의 변화를 바로 받게).
+//   쓰기 중·세대가 바뀐 응답 버리기는 이 1회에도 그대로.
 // - 응답이 같으면 캐시에 넣지 않는다(applyServerData false). 쓰기 중·세대가 바뀐 응답은 버린다. 그 밖 오류는 조용히 다음 회차.
 // - 401: 모두 멈추고 loginAgain() 한 번 → 로그인되면 다시 켜고 즉시 1회.
 // - 폴링 결과에는 햅틱·큰 연출을 틀지 않는다(화면 몫).
@@ -9,6 +12,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../../platform/keyboard.dart';
 import '../api/api_client.dart';
 import '../cache/resource_cache.dart';
 import '../models/session.dart';
@@ -20,12 +24,10 @@ abstract final class PollEvery {
   static const connect = Duration(seconds: 2);
 }
 
-/// 글 입력 중인지(FocusManager의 주 포커스가 EditableText 안). 바인딩이 없으면 false.
+/// 글 입력 중인지(platform/keyboard.dart userIsTyping — 보이는 현재 라우트의 입력칸 + 키보드가 올라와 있음). 바인딩이 없으면 false.
 bool defaultIsEditing() {
   try {
-    final ctx = FocusManager.instance.primaryFocus?.context;
-    if (ctx == null) return false;
-    return ctx.widget is EditableText || ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+    return userIsTyping();
   } on Object {
     return false;
   }
@@ -88,8 +90,14 @@ class Poller {
   /// 지금 폴러가 맡은 키(다시 연결 때 캐시의 '보이는 키 다시 받기'에서 뺌).
   Set<ResKey> get pollingKeys => _entries.keys.toSet();
 
-  /// 이 회차를 건너뛸지.
-  bool get paused => _halted || !_foreground || _isEditing();
+  /// 이 회차를 건너뛸지(멈춤 · 글 입력 중).
+  bool get paused => _blocked || _isEditing();
+
+  /// 401로 멈춤 · 앱이 뒤에(즉시 1회도 돌지 않는 멈춤)
+  bool get _blocked => _halted || !_foreground;
+
+  /// 이 회차를 건너뛸지. now(앞으로 옴·다시 연결의 즉시 1회)면 글 입력 중이어도 돈다.
+  bool _skip({required bool now}) => _blocked || (!now && _isEditing());
 
   Duration _interval(_Entry e) {
     Duration? ms;
@@ -110,9 +118,9 @@ class Poller {
     });
   }
 
-  Future<void> _tick(_Entry e) async {
+  Future<void> _tick(_Entry e, {bool now = false}) async {
     if (e.running || !identical(_entries[e.key], e)) return;
-    if (paused) return;
+    if (_skip(now: now)) return;
     if (!e.regs.any((r) => r.when())) return;
     e.running = true;
     final gen = cache.writeGen(e.key);
@@ -133,14 +141,14 @@ class Poller {
     }
   }
 
-  /// 등록된 키·과제를 즉시 한 번(앞으로 옴·다시 연결).
+  /// 등록된 키·과제를 즉시 한 번(앞으로 옴·다시 연결·다시 로그인). 글 입력 중이어도 돈다(등록한 화면이 안 보이면 건너뜀).
   void tickAllNow() {
     if (_halted) return;
     for (final e in _entries.values.toList()) {
-      unawaited(_tick(e).whenComplete(() => _schedule(e)));
+      unawaited(_tick(e, now: true).whenComplete(() => _schedule(e)));
     }
     for (final t in _tasks.toList()) {
-      unawaited(_runTask(t));
+      unawaited(_runTask(t, now: true));
     }
   }
 
@@ -227,9 +235,9 @@ class Poller {
     t.timer = Timer(every, () => unawaited(_runTask(t)));
   }
 
-  Future<void> _runTask(_Task t) async {
+  Future<void> _runTask(_Task t, {bool now = false}) async {
     if (!t.alive || t.busy) return;
-    if (paused || !t.when()) return _nextTask(t);
+    if (_skip(now: now) || !t.when()) return _nextTask(t);
     t.busy = true;
     try {
       await t.run(t.cancel);

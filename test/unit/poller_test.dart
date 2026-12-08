@@ -78,6 +78,59 @@ void main() {
     });
   });
 
+  test('앞으로 옴·다시 연결의 즉시 1회는 글 입력 중이어도 돈다(키·과제 모두) — 정기 회차는 계속 건너뜀', () {
+    fakeAsync((fa) {
+      make();
+      var runs = 0;
+      poller.register(ResKey.saves, const Duration(seconds: 4));
+      poller.addTask((c) async => runs += 1, const Duration(seconds: 2));
+      editing = true;
+      fa.elapse(const Duration(seconds: 8));
+      expect(gets('/saves'), 0, reason: '정기 회차는 입력 중이라 건너뜀');
+      expect(runs, 0);
+      // 앱이 뒤로 갔다가 앞으로(입력 중 그대로)
+      poller.setForeground(false);
+      poller.setForeground(true);
+      fa.flushMicrotasks();
+      expect(gets('/saves'), 1, reason: '앞으로 온 즉시 1회');
+      expect(runs, 1, reason: '과제(연결 코드 상태)도 같은 규칙');
+      // 다시 연결(오프라인 → 다시 시도)도 같은 길
+      poller.tickAllNow();
+      fa.flushMicrotasks();
+      expect(gets('/saves'), 2);
+      expect(runs, 2);
+      fa.elapse(const Duration(seconds: 8));
+      expect(gets('/saves'), 2, reason: '즉시 1회 뒤 정기 회차는 다시 건너뜀');
+      expect(runs, 2);
+      // 앱이 뒤에 있으면 즉시 1회도 없음
+      poller.setForeground(false);
+      poller.tickAllNow();
+      fa.flushMicrotasks();
+      expect(gets('/saves'), 2);
+      poller.dispose();
+    });
+  });
+
+  test('즉시 1회도 쓰기 중 응답은 버림(입력 중이어도 규칙 그대로)', () {
+    fakeAsync((fa) {
+      make();
+      cache.load<TripDetail>(ResKey.trip(1));
+      fa.flushMicrotasks();
+      final before = cache.peek<TripDetail>(ResKey.trip(1));
+      poller.register(ResKey.trip(1), PollEvery.trip);
+      editing = true;
+      api.serverTrip(1)['inviteUrl'] = 'changed';
+      final done = cache.beginWrite([ResKey.trip(1)]);
+      poller.setForeground(false);
+      poller.setForeground(true);
+      fa.flushMicrotasks();
+      expect(gets('/trips/1'), greaterThan(1), reason: '즉시 1회는 받음');
+      expect(identical(cache.peek<TripDetail>(ResKey.trip(1)), before), isTrue, reason: '쓰기 중 응답은 버림');
+      done();
+      poller.dispose();
+    });
+  });
+
   test('응답이 같으면 캐시에 넣지 않음(다시 그리기 0), 다르면 넣음 + 받기 알림', () {
     fakeAsync((fa) {
       make();
