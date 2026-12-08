@@ -58,12 +58,34 @@ Widget _app(PaperMapController ctl, {List<MapPoint> points = _pts, List<int>? ta
       reduceMotion: reduceMotion,
     );
 
-Future<PaperMapController> _pump(WidgetTester tester, {List<MapPoint> points = _pts, List<int>? taps, VoidCallback? onMapTap}) async {
+Future<PaperMapController> _pump(WidgetTester tester, {List<MapPoint> points = _pts, List<int>? taps, VoidCallback? onMapTap, double? initialZoom}) async {
   setPhone(tester);
   final ctl = PaperMapController();
-  await tester.pumpWidget(_app(ctl, points: points, taps: taps, onMapTap: onMapTap));
+  await tester.pumpWidget(_app(ctl, points: points, taps: taps, onMapTap: onMapTap, initialZoom: initialZoom));
   await _loadTiles(tester);
   return ctl;
+}
+
+/// 튕겨 관성이 생긴 뒤 손가락을 대고 가만히 있으면 지도가 그 자리에 멈춰 있는지
+Future<void> _expectFlingStopsOnTouch(WidgetTester tester, PaperMapController ctl) async {
+  final start = _blank(tester);
+  final c0 = ctl.center!;
+  await tester.flingFrom(start, const Offset(-160, 0), 1600);
+  await tester.pump();
+  final c1 = ctl.center!;
+  expect(c1.longitude, greaterThan(c0.longitude), reason: '끄는 동안 움직임');
+  await tester.pump(const Duration(milliseconds: 80));
+  final c2 = ctl.center!;
+  expect(c2.longitude, greaterThan(c1.longitude + 1e-5), reason: '손을 뗀 뒤에도 같은 방향으로 더 감(관성)');
+  final g = await tester.startGesture(_blank(tester), pointer: 21);
+  await tester.pump(const Duration(milliseconds: 16));
+  final held = ctl.center!;
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  expect(ctl.center!.longitude, closeTo(held.longitude, 1e-9), reason: '손가락이 닿은 채면 더 흐르지 않음');
+  await g.up();
+  await tester.pumpAndSettle();
 }
 
 Offset _head(PaperMapController ctl, int id) => ctl.pinPoint(id)! + pinHeadFromTip(PinKind.reel, 40);
@@ -144,24 +166,14 @@ void main() {
 
   testWidgets('놓으면 관성으로 더 감 · 관성 중 손가락을 대면 그 자리에서 멈춤', (tester) async {
     final ctl = await _pump(tester);
-    final start = _blank(tester);
-    final c0 = ctl.center!;
-    await tester.flingFrom(start, const Offset(-160, 0), 1600);
-    await tester.pump();
-    final c1 = ctl.center!;
-    expect(c1.longitude, greaterThan(c0.longitude), reason: '끄는 동안 움직임');
-    await tester.pump(const Duration(milliseconds: 80));
-    final c2 = ctl.center!;
-    expect(c2.longitude, greaterThan(c1.longitude + 1e-5), reason: '손을 뗀 뒤에도 같은 방향으로 더 감(관성)');
-    final g = await tester.startGesture(_blank(tester), pointer: 21);
-    await tester.pump(const Duration(milliseconds: 16));
-    final held = ctl.center!;
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(ctl.center!.longitude, closeTo(held.longitude, 1e-9), reason: '손가락이 닿은 채면 더 흐르지 않음');
-    await g.up();
-    await tester.pumpAndSettle();
+    await _expectFlingStopsOnTouch(tester, ctl);
+  });
+
+  testWidgets('관성 중 손가락: 최대 확대 18에서도 손가락을 대면 멈춤(확대 +ε가 잘려 끊기지 않던 것)', (tester) async {
+    final ctl = await _pump(tester, points: const [MapPoint(id: 1, lat: 35.6595, lng: 139.7005, kind: PinKind.reel)], initialZoom: 18);
+    expect(ctl.zoom, 18);
+    await _expectFlingStopsOnTouch(tester, ctl);
+    expect(ctl.zoom, closeTo(18, 1e-6), reason: '끊는 이동은 확대를 바꾸지 않음');
   });
 
   testWidgets('앱이 돌리던 카메라 애니메이션(focus)은 손가락이 닿으면 멈춤', (tester) async {

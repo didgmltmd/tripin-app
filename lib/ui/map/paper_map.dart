@@ -284,13 +284,24 @@ class _PaperMapState extends State<PaperMap> with TickerProviderStateMixin {
   /// 손가락이 닿음: 앱 애니메이션과 flutter_map 관성을 멈춘다(카메라는 사용자 것)
   void _onUserTouch() {
     _move?.stop();
-    if (_inertia && _ready) {
-      _inertia = false;
-      // flutter_map은 MapController 이동이 오면 관성·두 번 눌러 확대 애니메이션을 끊는다(MapControllerImpl._emitMapEvent).
-      // 같은 자리는 이동으로 치지 않으므로, 보이지 않을 만큼 작은 확대 차이로 보낸다.
-      final c = _map.camera;
-      _map.move(c.center, c.zoom + 1e-9);
-    }
+    // 끊는 이동이 실제로 일어났을 때만 관성이 끝난 것으로 친다(못 끊었으면 끝 이벤트가 올 때까지 그대로)
+    if (_inertia && _ready && _interruptMapAnimation()) _inertia = false;
+  }
+
+  /// flutter_map 관성·두 번 눌러 확대 애니메이션을 끊는다. 8.4.0에는 끊는 공개 API가 없어 보이지 않을 만큼 작은 MapController 이동을 보낸다.
+  /// 기대는 flutter_map 8.4.0 동작(map_controller_impl.dart — 버전을 올리면 map_gestures_test '관성 중 손가락' 두 시험이 잡는다):
+  /// - _emitMapEvent(661~664행): source가 mapController인 MapEventMove면 interruptAnimatedMovement로 애니메이션을 멈춘다.
+  /// - moveRaw(171행 clampZoom, 175~178행): 확대를 min~max로 자른 뒤 카메라가 같으면 이동이 아니다(false, 이벤트 없음).
+  ///   그래서 확대만 +ε 하면 최대 확대 18에서 잘려 끊기지 않는다 → 확대는 두고 가운데를 아주 조금 옮긴다
+  ///   (경도 1e-9도 = 확대 18에서 0.001px 미만, 확대 단계가 바뀌지 않아 타일 묶음도 그대로). 그래도 같은 카메라면 확대를 범위 안쪽으로 민다.
+  bool _interruptMapAnimation() {
+    const eps = 1e-9;
+    final c = _map.camera;
+    final lng = c.center.longitude;
+    // 180도 경계를 넘지 않게 0 쪽으로
+    if (_map.move(LatLng(c.center.latitude, lng + (lng > 0 ? -eps : eps)), c.zoom)) return true;
+    final up = c.zoom + eps <= (c.maxZoom ?? double.infinity);
+    return _map.move(c.center, up ? c.zoom + eps : c.zoom - eps);
   }
 
   void _onMapEvent(MapEvent e) {
