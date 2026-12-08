@@ -4,13 +4,18 @@
 // 같은 값을 headers['User-Agent']에도 넣어 flutter_map의 OSM 경고 검사를 통과한다.
 // 받기(TileFetch):
 // - 연결 재사용: 앱 전체가 HttpClient 하나(keep-alive, 호스트당 6)를 쓴다. 타일마다 새 연결을 만들지 않는다.
-// - 화면 밖 타일 취소: flutter_map이 타일 칸을 버리면(cancelLoading) 그 타일을 기다리는 칸 수를 줄이고, 0이 되면 받기를 끊는다
-//   (같은 타일을 두 지도가 함께 기다리면 마지막 칸이 떠날 때까지 끊지 않음). 끊긴 받기는 캐시에서 빼서 새 요청이 붙지 않게 한다.
+// - 화면 밖 타일 취소: flutter_map이 타일 칸을 버리면(cancelLoading) 그 타일을 기다리는 칸 수를 줄이고, 0이 되면 끊는다
+//   (같은 타일을 두 지도가 함께 기다리면 마지막 칸이 떠날 때까지 끊지 않음). 끊으면 이미지 흐름은 바로 빈 그림으로 끝내고 캐시에서 뺀다.
+//   네트워크 쪽은 연결을 부수지 않는다: dart:io HttpClientRequest.abort는 응답 전이면 그 연결을 destroy해서(http_impl.dart abort)
+//   keep-alive 연결을 버리고 새 TLS 연결을 맺게 한다. 그래서
+//   · 연결 자리(호스트당 6)는 TileFetch가 직접 줄 세운다. 자리를 기다리는 동안 끊긴 받기는 연결을 잡지 않고 빠진다.
+//   · 연결을 잡은 받기는 끊지 않고 작은 타일 응답을 끝까지 받아 디스크 캐시에 쓴다(되돌아오면 바로 보임). 결과는 이미지 쪽이 버린다.
 // - 디스크 캐시: OSM 타일 정책대로 7일은 네트워크 없이 쓴다. 7일 지난 칸은 If-Modified-Since로 다시 묻고(304면 그대로),
 //   망이 끊겼으면 받아 둔 칸을 그대로 보인다. 30일 넘게 묻지 않은 칸은 앱을 켠 뒤 한 번 치운다.
 // - 실패한 타일은 ImageCache에 남기지 않는다 → 다시 보이거나 [다시 시도]하면 새로 받는다.
 // 상태(TileHealth): 첫 묶음이 모두 실패 = failed(지도 전체 실패 상자) / 받은 뒤 일부 칸 실패 = partial(지도는 그대로, 작은 알약).
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -194,8 +199,9 @@ class PaperTileProvider extends TileProvider {
   }
 }
 
-class _Cancelled implements Exception {
-  const _Cancelled();
+/// 화면 밖으로 나가 끊긴 타일 받기(실패가 아님 — 오류로 알리지 않는다)
+class TileCancelled implements Exception {
+  const TileCancelled();
 }
 
 /// 받는 중인 타일 하나: 기다리는 칸 수와 끊기 신호
@@ -257,11 +263,12 @@ class PaperTileImage extends ImageProvider<PaperTileImage> {
     final flight = _Flight();
     _flights[this] = flight;
     try {
+      // 끊기면 받기를 기다리지 않고 바로 끝낸다(받기는 연결을 지키며 제 속도로 끝나고 디스크 캐시에 남는다 — TileFetch.get)
       final bytes = await Future.any<Uint8List>([
-        _bytes(flight.abort.future),
-        flight.abort.future.then<Uint8List>((_) => throw const _Cancelled()),
+        _bytes(() => flight.abort.isCompleted),
+        flight.abort.future.then<Uint8List>((_) => throw const TileCancelled()),
       ]);
-      if (flight.abort.isCompleted) throw const _Cancelled();
+      if (flight.abort.isCompleted) throw const TileCancelled();
       final codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
       codec.dispose();
@@ -271,7 +278,7 @@ class PaperTileImage extends ImageProvider<PaperTileImage> {
       final out = rec.endRecording().toImageSync(src.width, src.height);
       src.dispose();
       return ImageInfo(image: out);
-    } on _Cancelled {
+    } on TileCancelled {
       // 기다리는 칸이 없다(캐시에서도 이미 뺐다) — 오류를 알리지 않고 빈 그림으로 끝낸다
       final rec = ui.PictureRecorder();
       ui.Canvas(rec);
@@ -285,10 +292,10 @@ class PaperTileImage extends ImageProvider<PaperTileImage> {
     }
   }
 
-  Future<Uint8List> _bytes(Future<void> abort) {
+  Future<Uint8List> _bytes(bool Function() cancelled) {
     final fake = PaperTileProvider.debugFetch;
     if (fake != null) return fake(url);
-    return TileFetch.get(url, headers, abort: abort);
+    return TileFetch.get(url, headers, cancelled: cancelled);
   }
 
   @override
@@ -314,21 +321,26 @@ abstract final class TileFetch {
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
+  /// 호스트당 연결 수 = 동시에 받는 수
+  static const perHost = 6;
+
   static HttpClient? _client;
   static Future<void>? _swept;
+  static final Map<String, _Gate> _gates = {};
 
   /// 앱 전체가 쓰는 연결 하나(keep-alive)
   static HttpClient get client => _client ??= HttpClient()
     ..connectionTimeout = _connectTimeout
     ..idleTimeout = const Duration(seconds: 30)
-    ..maxConnectionsPerHost = 6;
+    ..maxConnectionsPerHost = perHost;
 
-  /// 시험: 연결·청소 상태를 처음으로
+  /// 시험: 연결·청소·자리 상태를 처음으로
   @visibleForTesting
   static void debugReset() {
     _client?.close(force: true);
     _client = null;
     _swept = null;
+    _gates.clear();
     clock = DateTime.now;
   }
 
@@ -346,7 +358,9 @@ abstract final class TileFetch {
     }
   }
 
-  static Future<Uint8List> get(String url, Map<String, String> headers, {Future<void>? abort}) async {
+  /// 타일 바이트. [cancelled]는 이 받기가 더는 필요 없는지(화면 밖으로 나감)를 그때그때 읽는다:
+  /// 연결을 잡기 전에 끊겼으면 연결을 잡지 않고 [TileCancelled]. 연결을 잡은 뒤에는 끊지 않고 끝까지 받아 디스크 캐시에 쓴다.
+  static Future<Uint8List> get(String url, Map<String, String> headers, {bool Function()? cancelled}) async {
     final file = await fileFor(url);
     Uint8List? stale;
     DateTime? at;
@@ -364,7 +378,7 @@ abstract final class TileFetch {
       }
     }
     try {
-      final body = await _request(url, headers, since: stale == null ? null : at, abort: abort);
+      final body = await _request(url, headers, since: stale == null ? null : at, cancelled: cancelled);
       if (body == null) {
         // 304: 받아 둔 칸이 아직 맞다 → 다시 7일
         unawaited(_touch(file));
@@ -372,7 +386,7 @@ abstract final class TileFetch {
       }
       if (file != null) unawaited(_write(file, body));
       return body;
-    } on _Cancelled {
+    } on TileCancelled {
       rethrow;
     } catch (_) {
       // 망이 끊겨도 받아 둔 칸은 보인다(오래됐어도)
@@ -381,39 +395,36 @@ abstract final class TileFetch {
     }
   }
 
-  /// 본문(304면 null)
-  static Future<Uint8List?> _request(String url, Map<String, String> headers, {DateTime? since, Future<void>? abort}) async {
+  /// 본문(304면 null). 연결 자리를 받은 뒤에만 연결을 잡고, 잡은 연결은 끊지 않는다(시간 초과로 멈춘 연결만 부숨).
+  static Future<Uint8List?> _request(String url, Map<String, String> headers, {DateTime? since, bool Function()? cancelled}) async {
     final uri = Uri.parse(url);
-    var aborted = false;
-    HttpClientRequest? live;
-    unawaited(abort?.then((_) {
-      aborted = true;
-      live?.abort(const _Cancelled());
-    }));
-    final req = await client.getUrl(uri);
-    if (aborted) {
-      req.abort(const _Cancelled());
-      throw const _Cancelled();
+    final gate = _gates.putIfAbsent('${uri.scheme}://${uri.host}:${uri.port}', () => _Gate(perHost));
+    await gate.acquire(cancelled);
+    try {
+      // 자리를 받은 순간 이미 끊겼으면 연결을 잡지 않는다
+      if (cancelled?.call() ?? false) throw const TileCancelled();
+      final req = await client.getUrl(uri);
+      headers.forEach(req.headers.set);
+      if (since != null) req.headers.ifModifiedSince = since;
+      final res = await req.close().timeout(_responseTimeout, onTimeout: () {
+        req.abort();
+        throw TimeoutException('타일 응답 없음', _responseTimeout);
+      });
+      if (res.statusCode == HttpStatus.notModified && since != null) {
+        await res.drain<void>();
+        return null;
+      }
+      if (res.statusCode != HttpStatus.ok) {
+        await res.drain<void>();
+        throw HttpException('타일 ${res.statusCode}', uri: uri);
+      }
+      return await consolidateHttpClientResponseBytes(res).timeout(_bodyTimeout, onTimeout: () {
+        req.abort();
+        throw TimeoutException('타일 본문 멈춤', _bodyTimeout);
+      });
+    } finally {
+      gate.release();
     }
-    live = req;
-    headers.forEach(req.headers.set);
-    if (since != null) req.headers.ifModifiedSince = since;
-    final res = await req.close().timeout(_responseTimeout, onTimeout: () {
-      req.abort();
-      throw TimeoutException('타일 응답 없음', _responseTimeout);
-    });
-    if (res.statusCode == HttpStatus.notModified && since != null) {
-      await res.drain<void>();
-      return null;
-    }
-    if (res.statusCode != HttpStatus.ok) {
-      await res.drain<void>();
-      throw HttpException('타일 ${res.statusCode}', uri: uri);
-    }
-    return consolidateHttpClientResponseBytes(res).timeout(_bodyTimeout, onTimeout: () {
-      req.abort();
-      throw TimeoutException('타일 본문 멈춤', _bodyTimeout);
-    });
   }
 
   // 반쯤 쓴 파일을 읽지 않게: 임시 파일에 쓰고 이름을 바꾼다
@@ -443,5 +454,38 @@ abstract final class TileFetch {
         if (age > keep || (e.path.endsWith('.part') && age > const Duration(hours: 1))) await e.delete();
       }
     } catch (_) {}
+  }
+}
+
+/// 호스트 하나의 연결 자리(연결 수만큼). dart:io 안에서 연결을 기다리면 끊을 수 없고(받은 연결을 abort하면 부서짐),
+/// 여기서 기다리면 끊긴 받기를 연결 없이 뺄 수 있다. 자리가 나면 앞에서부터 넘기되, 그사이 끊긴 받기는 [TileCancelled]로 건너뛴다.
+class _Gate {
+  _Gate(this.size);
+  final int size;
+  int _busy = 0;
+  final Queue<(Completer<void>, bool Function()?)> _waiting = Queue();
+
+  Future<void> acquire(bool Function()? cancelled) {
+    if (cancelled?.call() ?? false) return Future.error(const TileCancelled());
+    if (_busy < size) {
+      _busy++;
+      return Future.value();
+    }
+    final c = Completer<void>();
+    _waiting.add((c, cancelled));
+    return c.future;
+  }
+
+  void release() {
+    while (_waiting.isNotEmpty) {
+      final (c, cancelled) = _waiting.removeFirst();
+      if (cancelled?.call() ?? false) {
+        c.completeError(const TileCancelled());
+        continue;
+      }
+      c.complete(); // 자리를 그대로 넘긴다(_busy 그대로)
+      return;
+    }
+    _busy--;
   }
 }

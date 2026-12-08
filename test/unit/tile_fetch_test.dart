@@ -1,7 +1,8 @@
 // 타일 받기(TileFetch) 단위 시험: 이 컴퓨터 안 HTTP 서버(127.0.0.1)와 임시 폴더로 네트워크 밖에 나가지 않는다.
 // - 연결 재사용(타일마다 새 연결 아님) · User-Agent 그대로
 // - 디스크 캐시: 7일 안은 요청 없음 / 7일 지나면 If-Modified-Since → 304면 받아 둔 칸 + 다시 7일 / 서버 실패면 받아 둔 칸
-// - 끊기: 받는 중에 끊으면 바로 오류(실패 아님 — 공급자가 빈 그림으로 끝냄)
+// - 끊기: 연결을 부수지 않는다 — 보낸 뒤에 끊기면 끝까지 받아 캐시에 쓰고 같은 연결을 다시 씀,
+//   이미 끊겼거나 연결 자리를 기다리는 중에 끊기면 연결을 잡지 않음(TileCancelled). 이미지 쪽은 끊기는 순간 빈 그림으로 끝냄(map_gestures_test).
 // 바인딩을 초기화하지 않는다(flutter_test 바인딩은 HttpClient를 가짜로 바꾼다).
 import 'dart:async';
 import 'dart:io';
@@ -43,7 +44,8 @@ void main() {
   });
 
   tearDown(() async {
-    hold?.complete();
+    final h = hold;
+    if (h != null && !h.isCompleted) h.complete();
     TileFetch.debugReset();
     PaperTileProvider.cacheDir = null;
     await server.close(force: true);
@@ -102,17 +104,58 @@ void main() {
     await expectLater(TileFetch.get(url('/13/1/1.png'), ua), throwsA(isA<HttpException>()));
   });
 
-  test('받는 중에 끊으면 바로 끝난다(응답을 기다리지 않음)', () async {
-    hold = Completer<void>();
-    final abort = Completer<void>();
-    final f = TileFetch.get(url('/13/2/2.png'), ua, abort: abort.future);
-    for (var i = 0; i < 100 && seen.isEmpty; i++) {
+  /// 서버가 n번째 요청까지 받을 때까지(바쁜 PC에서도 넉넉히 5초)
+  Future<void> seenAtLeast(int n) async {
+    for (var i = 0; i < 500 && seen.length < n; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
-    expect(seen, hasLength(1), reason: '요청이 서버에 닿음');
-    final sw = Stopwatch()..start();
-    abort.complete();
-    await expectLater(f, throwsA(anything));
-    expect(sw.elapsedMilliseconds, lessThan(2000));
+    expect(seen.length, greaterThanOrEqualTo(n));
+  }
+
+  test('보낸 뒤에 끊겨도 연결을 부수지 않는다: 끝까지 받아 디스크 캐시에 쓰고, 다음 요청이 같은 연결을 쓴다', () async {
+    final u = url('/13/2/2.png');
+    hold = Completer<void>();
+    var gone = false;
+    final f = TileFetch.get(u, ua, cancelled: () => gone);
+    await seenAtLeast(1);
+    gone = true; // 화면 밖으로 나감
+    hold!.complete();
+    expect(String.fromCharCodes(await f), '/13/2/2.png', reason: '응답을 끝까지 받음(이미지 쪽이 결과를 버림)');
+    final file = (await TileFetch.fileFor(u))!;
+    for (var i = 0; i < 250 && !file.existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(file.existsSync(), isTrue, reason: '다시 보이면 네트워크 없이');
+    PaperTileProvider.cacheDir = null; // 다음 칸은 디스크에 쓰지 않음(임시 폴더를 지울 때 쓰는 중이지 않게)
+    await TileFetch.get(url('/13/3/3.png'), ua);
+    expect(ports, hasLength(1), reason: '끊긴 요청의 연결을 다음 요청이 그대로 씀(dart:io abort는 응답 전이면 연결을 부숨)');
+  });
+
+  test('이미 끊긴 받기는 연결을 잡지 않는다(서버에 닿지 않음) · 연결은 그대로', () async {
+    PaperTileProvider.cacheDir = null;
+    await TileFetch.get(url('/13/0/0.png'), ua);
+    await expectLater(TileFetch.get(url('/13/4/4.png'), ua, cancelled: () => true), throwsA(isA<TileCancelled>()));
+    await TileFetch.get(url('/13/5/5.png'), ua);
+    expect(seen, hasLength(2), reason: '끊긴 받기는 요청을 보내지 않음');
+    expect(ports, hasLength(1));
+  });
+
+  test('연결 자리(호스트당 6)를 기다리는 중에 끊긴 받기는 연결을 잡지 않고 빠진다 · 연결 6개를 그대로 다시 씀', () async {
+    PaperTileProvider.cacheDir = null;
+    hold = Completer<void>();
+    final busy = [for (var i = 0; i < TileFetch.perHost; i++) TileFetch.get(url('/13/$i/9.png'), ua)];
+    await seenAtLeast(TileFetch.perHost);
+    var gone = false;
+    final waiting = TileFetch.get(url('/13/7/9.png'), ua, cancelled: () => gone);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(seen, hasLength(TileFetch.perHost), reason: '일곱 번째는 자리를 기다림');
+    final dropped = expectLater(waiting, throwsA(isA<TileCancelled>()));
+    gone = true;
+    hold!.complete();
+    await Future.wait(busy);
+    await dropped;
+    await TileFetch.get(url('/13/8/9.png'), ua);
+    expect(seen, hasLength(TileFetch.perHost + 1), reason: '끊긴 일곱 번째는 서버에 닿지 않음');
+    expect(ports, hasLength(TileFetch.perHost), reason: '연결을 부수지 않아 새 연결이 생기지 않음');
   });
 }
