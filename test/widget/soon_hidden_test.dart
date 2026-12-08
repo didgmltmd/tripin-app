@@ -2,7 +2,7 @@
 // SoonRow·MenuSoon이 스스로 숨으며, 묶음 안 줄이 모두 숨으면 소제목까지 빠진다(로그인 시트 '다른 방법', 설정 '로그인 수단'·'알림').
 // ① 부품: 모든 SoonId × (SoonRow · MenuSoon · RowGroup 소제목 · 메뉴 머리 · 메뉴 높이)
 // ② 화면: 모든 SoonId가 놓인 화면(_surfaceOf — 새 SoonId는 자리를 정해야 컴파일됨)을 실제로 열어, 보임이면 그 줄이 있고 숨김이면
-//    그 줄·'준비 중' 글자·그 줄만 있던 소제목이 하나도 없음.
+//    그 줄·'준비 중' 글자·그 줄만 있던 소제목이 하나도 없음. 준비 중과 상관없는 안내(_keptOf — 닉네임 계정 경고)는 둘 다에서 남음.
 // 빌드 상수 경로 자체는 `flutter test --dart-define=TRIPIN_SHOW_SOON=false test/widget/soon_hidden_test.dart`로도 돈다
 // (debugShowSoon을 비운 시험이 kShowSoon을 따르는지 확인).
 import 'dart:async';
@@ -50,7 +50,14 @@ _Surface _surfaceOf(SoonId id) => switch (id) {
 /// 그 화면에서 준비 중 줄만 품은 소제목·안내 글(숨김이면 함께 사라져야 함)
 List<String> _headersOf(_Surface s) => switch (s) {
       _Surface.login => [kOtherWaysText],
-      _Surface.settings => [kSectionLogin, kSectionNotify, kLoginNickNote],
+      _Surface.settings => [kSectionLogin, kSectionNotify],
+      _ => const [],
+    };
+
+/// 그 화면에서 준비 중과 상관없이 늘 남아야 하는 글(숨김 빌드에서 묶음과 함께 사라지면 안 됨)
+List<String> _keptOf(_Surface s) => switch (s) {
+      // 닉네임 계정이 설정에서 보는 하나뿐인 계정 잃음 경고
+      _Surface.settings => [kNickAccountNote],
       _ => const [],
     };
 
@@ -176,6 +183,9 @@ void main() {
           expect(find.text(kSoonTag), show ? findsWidgets : findsNothing);
           for (final h in _headersOf(s)) {
             expect(findText(h), show ? findsWidgets : findsNothing, reason: h);
+          }
+          for (final k in _keptOf(s)) {
+            expect(findText(k), findsOneWidget, reason: k);
           }
           expect(tester.takeException(), isNull);
         });

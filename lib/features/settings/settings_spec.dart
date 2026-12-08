@@ -3,9 +3,10 @@
 //
 // | 묶음        | 줄                                                                   | 서버 API가 필요해 준비 중인 것        |
 // | (프로필)    | 머리(닉네임·가입 수단) · 인스타 도장 줄(연결) · 인스타 연결 해제     | (해제는 봇 DM 안내 — 앱 API 없음)     |
+// |             | + 닉네임 계정이면 계정 잃음 경고(안내 글 — 준비 중 숨김과 상관없이 늘) |                                       |
 // | 로그인 수단 | 카카오·Google: 가입했으면 '연결됨', 아니면 준비 중                   | 소셜 연결(백엔드 앱 소셜 로그인)      |
 // | 알림        | 알림 설정                                                            | 푸시·알림 설정 API                    |
-// | 화면        | 다크 모드 · 움직임 줄이기(지금 앱이 가진 것 — 둘 다 기기 설정을 따름) |                                       |
+// | 화면        | 다크 모드 · 동작 줄이기(iPhone 설정을 따르는 값 줄 — 누름 없음)      |                                       |
 // | 내 데이터   | 사용 기록 보내기(기기 설정값, 기본 켬) · 내 데이터 내보내기          | 내보내기 API                          |
 // | 도움·의견   | 인스타 DM으로 문의하기(@tripin.kr) · 버전                            |                                       |
 // | 약관·정보   | 개인정보처리방침 · 오픈소스 라이선스 · 지도 데이터 © OpenStreetMap   |                                       |
@@ -13,6 +14,8 @@
 // | 개발        | 그래픽 확인(디버그 빌드만)                                           |                                       |
 //
 // 보임 규칙: 준비 중 줄은 soonShown(id)로 스스로 숨고, 묶음 안 줄이 모두 숨으면 묶음(소제목·안내 글)까지 빠진다(SettingsSection.shownItems).
+// 그래서 안내 글(note)은 그 묶음 줄을 풀어 쓰는 글만 둔다. 줄과 상관없이 늘 보여야 하는 안내(닉네임 계정 잃음 경고)는
+// 늘 그려지는 묶음(프로필)에 둔다 — 준비 중 줄만 있는 묶음에 두면 스토어 빌드(TRIPIN_SHOW_SOON=false)에서 함께 사라진다.
 import 'package:flutter/foundation.dart';
 
 import '../../copy/soon.dart';
@@ -49,7 +52,7 @@ class SettingsSection {
   final String? title;
   final List<SettingsItem> items;
 
-  /// 카드 아래 안내 글(지금 상태에 따라 없을 수 있음)
+  /// 카드 아래 안내 글(지금 상태에 따라 없을 수 있음). 줄이 모두 숨으면 묶음째 빠지므로 이 묶음 줄을 풀어 쓰는 글만 둔다.
   final String? Function(SettingsEnv env)? note;
 
   /// 지금 그리는 줄(숨은 준비 중 줄·조건이 안 맞는 줄을 뺌). 비면 묶음째 그리지 않는다.
@@ -98,12 +101,15 @@ class SettingsProviderItem extends SettingsItem {
   bool shownIn(SettingsEnv env) => connected(env) || soonShown(soon);
 }
 
-/// 값만 보이는 줄(누름 없음)
-class SettingsValueItem extends SettingsItem {
-  const SettingsValueItem(this.icon, this.label, this.value);
+/// iPhone 설정을 따르는 값 줄(앱 안에서 바꾸지 않음 — 누름 없음). 값 글자는 '켜짐 · iPhone 설정'처럼 지금 값과 정하는 곳을 함께
+/// 보여, 바로 아래 묶음의 진짜 스위치와 헷갈리지 않는다(settings_copy.dart systemValue·systemSemantics).
+class SettingsSystemItem extends SettingsItem {
+  const SettingsSystemItem(this.icon, this.label, this.on);
   final String icon;
   final String label;
-  final String Function(SettingsEnv env) value;
+
+  /// 지금 기기 설정이 켜져 있는지
+  final bool Function(SettingsEnv env) on;
 }
 
 /// 앱 버전 줄(값은 처음 한 번 읽음)
@@ -153,12 +159,11 @@ class SettingsActionItem extends SettingsItem {
 
 bool _hasLinks(SettingsEnv e) => e.session.links.isNotEmpty;
 bool _debugOnly(SettingsEnv e) => kDebugMode;
-String? _loginNote(SettingsEnv e) => hasSocialMethod(e.session.methods) ? null : kLoginNickNote;
+String? _nickAccountNote(SettingsEnv e) => hasSocialMethod(e.session.methods) ? null : kNickAccountNote;
 String? _displayNote(SettingsEnv e) => kDisplayNote;
 String? _dataNote(SettingsEnv e) => kUsageReportNote;
-String _onOff(bool on) => on ? kSettingOn : kSettingOff;
-String _darkValue(SettingsEnv e) => _onOff(e.dark);
-String _motionValue(SettingsEnv e) => _onOff(e.reduceMotion);
+bool _dark(SettingsEnv e) => e.dark;
+bool _reduceMotion(SettingsEnv e) => e.reduceMotion;
 String _supportValue(SettingsEnv e) => '@$kTripinInstagram';
 String _mapDataValue(SettingsEnv e) => kMapDataValue;
 
@@ -171,6 +176,8 @@ const List<SettingsSection> kSettingsSpec = [
       SettingsStampsItem(),
       SettingsActionItem(TI.close, kUnlinkInsta, unlinkInstagram, trailing: SettingsTrailing.none, when: _hasLinks),
     ],
+    // 계정 잃음 경고: 로그인 수단 줄이 모두 준비 중이라 숨는 빌드에서도 남아야 해서 늘 그려지는 이 묶음에 둔다
+    note: _nickAccountNote,
   ),
   SettingsSection(
     SettingsSectionId.login,
@@ -179,7 +186,6 @@ const List<SettingsSection> kSettingsSpec = [
       SettingsProviderItem('kakao', SoonId.kakaoLink),
       SettingsProviderItem('google', SoonId.googleLink),
     ],
-    note: _loginNote,
   ),
   SettingsSection(
     SettingsSectionId.notify,
@@ -190,8 +196,9 @@ const List<SettingsSection> kSettingsSpec = [
     SettingsSectionId.display,
     title: kSectionDisplay,
     items: [
-      SettingsValueItem(TI.image, kDarkMode, _darkValue),
-      SettingsValueItem(TI.pace, kReduceMotion, _motionValue),
+      // 다크 모드 아이콘: 아이콘 세트(웹 icons.tsx 덤프)에 달·해가 없어 지금은 image — 세트에 더하면 바꾼다(주인 확인 대기)
+      SettingsSystemItem(TI.image, kDarkMode, _dark),
+      SettingsSystemItem(TI.pace, kReduceMotion, _reduceMotion),
     ],
     note: _displayNote,
   ),

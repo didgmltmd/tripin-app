@@ -25,16 +25,30 @@ const kSectionHelp = '도움·의견';
 const kSectionAbout = '약관·정보';
 const kSectionDev = '개발';
 
+// ---------- 프로필(계정 보호) ----------
+/// 닉네임 계정(소셜 수단 없음)에게 늘 보이는 계정 잃음 경고. '준비 중' 숨김과 상관없이 프로필 카드 아래에 둔다(settings_spec.dart).
+const kNickAccountNote = '닉네임 계정은 로그아웃하거나 휴대폰을 바꾸면 다시 들어올 수 없어요.';
+
 // ---------- 로그인 수단 ----------
 const kProviderConnected = '연결됨';
-const kLoginNickNote = '닉네임 계정은 로그아웃하거나 휴대폰을 바꾸면 다시 들어올 수 없어요.';
 
-// ---------- 화면 ----------
+// ---------- 화면(iPhone 설정을 따르는 값 — 앱 안에서 바꾸지 않음) ----------
 const kDarkMode = '다크 모드';
-const kReduceMotion = '움직임 줄이기';
+
+/// iOS 설정 이름 그대로(손쉬운 사용 > 동작 > 동작 줄이기) — 따라가는 설정을 찾기 쉽게
+const kReduceMotion = '동작 줄이기';
 const kSettingOn = '켜짐';
 const kSettingOff = '꺼짐';
-const kDisplayNote = '화면 모드와 움직임 줄이기는 iPhone 설정을 따라요.';
+const kSystemSource = 'iPhone 설정';
+
+/// 따라가는 값 글자: '켜짐 · iPhone 설정'(지금 값 + 어디서 정해지는지)
+String systemValue(bool on) => '${on ? kSettingOn : kSettingOff} · $kSystemSource';
+
+/// 따라가는 값 줄을 읽어 주는 글: '다크 모드, 켜짐, iPhone 설정을 따라요'
+String systemSemantics(String label, bool on) => '$label, ${on ? kSettingOn : kSettingOff}, $kSystemSource을 따라요';
+
+/// 바꾸는 곳 안내(iOS 설정 메뉴 이름)
+const kDisplayNote = '$kDarkMode는 $kSystemSource > 디스플레이 및 밝기에서, $kReduceMotion는 손쉬운 사용 > 동작에서 바꿀 수 있어요.';
 
 // ---------- 내 데이터 ----------
 const kUsageReport = '사용 기록 보내기';

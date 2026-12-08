@@ -1,6 +1,7 @@
 // 설정 전체 화면(주인 결정 2026-12-08 — 아바타 → 설정, 계정 시트 폐지): 진입(장소·여행 아바타 → /settings, 알약 숨김, 두 번 눌러도 한 장)
 // · 묶음 순서(표 kSettingsSpec) · 프로필·인스타 카드(도장 처음만 찍힘, 연결 → /connect, 해제 → 봇 DM 안내) · 로그인 수단
-// · 화면 값 · 사용 기록 스위치(기본 켬, 기기 저장, 첫 그림부터 저장값) · 문의 DM · 약관 링크 · 라이선스 · 로그아웃(A4)
+// · 닉네임 계정 경고(준비 중 숨김 빌드에서도 남음) · 화면(iPhone 설정을 따르는 값 줄, 누름 없음)
+// · 사용 기록 스위치(기본 켬, 기기 저장, 첫 그림부터 저장값) · 문의 DM · 약관 링크 · 라이선스 · 로그아웃(A4)
 // · 계정 삭제 2단 확인 자리 · 글자 배율 2.0·다크·움직임 줄이기 · 햅틱(열기 0, 스위치 selection 1, 복사 light 1).
 import 'dart:async';
 
@@ -104,7 +105,11 @@ void main() {
     for (final id in [SoonId.kakaoLink, SoonId.googleLink, SoonId.notifications, SoonId.dataExport, SoonId.accountDelete]) {
       expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == id), findsOneWidget, reason: id.wire);
     }
-    expect(findText(kLoginNickNote), findsOneWidget, reason: '닉네임 계정이면 로그인 수단 안내');
+    // 닉네임 계정 경고는 프로필 카드 바로 아래(로그인 수단 묶음보다 위 — 준비 중 줄과 상관없는 자리)
+    expect(findText(kNickAccountNote), findsOneWidget, reason: '닉네임 계정이면 계정 잃음 경고');
+    final noteY = tester.getTopLeft(findText(kNickAccountNote)).dy;
+    expect(noteY, greaterThan(_y(tester, kUnlinkInsta)));
+    expect(noteY, lessThan(_y(tester, kSectionLogin)));
     expect(find.text(kVersionFallback), findsOneWidget);
     expect(find.text(kGalleryLabel), findsOneWidget, reason: '디버그 빌드만');
     // 줄 높이 고정 52(값이 있는 줄·없는 줄·준비 중 줄이 같음)
@@ -163,19 +168,44 @@ void main() {
     expect(find.text(kProviderConnected), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == SoonId.kakaoLink), findsNothing);
     expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == SoonId.googleLink), findsOneWidget);
-    expect(findText(kLoginNickNote), findsNothing);
+    expect(findText(kNickAccountNote), findsNothing);
   });
 
-  testWidgets('화면: 다크 모드·움직임 줄이기 값은 지금 앱 상태(둘 다 기기 설정을 따름)', (tester) async {
-    setReduceMotion(tester);
-    await _open(tester, themeMode: kDark);
-    Finder value(String label) =>
-        find.descendant(of: find.ancestor(of: find.text(label), matching: find.byType(SettingsRow)), matching: find.text(kSettingOn));
-    expect(value(kDarkMode), findsOneWidget);
-    expect(value(kReduceMotion), findsOneWidget);
-    expect(findText(kDisplayNote), findsOneWidget);
-    expectNoException(tester);
+  testWidgets('닉네임 계정 경고: 준비 중 숨김 빌드에서 로그인 수단 묶음이 빠져도 프로필 카드 아래에 남음', (tester) async {
+    debugShowSoon = false;
+    final app = await _open(tester);
+    expect(find.text(kSectionLogin), findsNothing, reason: '줄이 모두 준비 중이라 묶음째 빠짐');
+    expect(findText(kNickAccountNote), findsOneWidget);
+    expect(tester.getTopLeft(findText(kNickAccountNote)).dy, greaterThan(_y(tester, kUnlinkInsta)));
+    // 소셜 수단이 생기면 경고는 없어짐
+    app.api.serverSession['methods'] = ['kakao'];
+    await app.container.read(sessionProvider.notifier).refresh();
+    await settle(tester);
+    expect(findText(kNickAccountNote), findsNothing);
   });
+
+  for (final on in [true, false]) {
+    testWidgets('화면: 다크 모드·동작 줄이기는 iPhone 설정을 따르는 값 줄(값 = 지금 값 · iPhone 설정, 누름 없음) — ${on ? '켜짐' : '꺼짐'}',
+        (tester) async {
+      if (on) setReduceMotion(tester);
+      await _open(tester, themeMode: on ? kDark : ThemeMode.light);
+      final sem = tester.ensureSemantics();
+      final rec = recordHaptics(tester);
+      for (final label in [kDarkMode, kReduceMotion]) {
+        final row = find.ancestor(of: find.text(label), matching: find.byType(SettingsRow));
+        expect(find.descendant(of: row, matching: find.text(systemValue(on))), findsOneWidget, reason: label);
+        // 버튼이 아님(누름·햅틱 없음) — 읽어 주는 글이 따라간다는 것을 말함
+        expect(tester.getSemantics(row), matchesSemantics(label: systemSemantics(label, on)), reason: label);
+        await tester.tap(row);
+        await settle(tester);
+      }
+      expect(rec, isEmpty);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(findText(kDisplayNote), findsOneWidget);
+      sem.dispose();
+      expectNoException(tester);
+    });
+  }
 
   testWidgets('사용 기록 보내기: 기본 켬 → 누르면 끔(selection 1번) + 기기에 저장', (tester) async {
     final app = await _open(tester);

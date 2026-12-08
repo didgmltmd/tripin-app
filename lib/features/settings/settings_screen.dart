@@ -3,7 +3,8 @@
 //  47  (←) TopBar '설정'(불투명 bg) — 오프라인 띠는 이 바 아래, 본문은 띠만큼 내려감
 //  111 프로필·인스타 카드 → 묶음마다 [소제목 44 · 카드 · 안내 글] (표 settings_spec.dart 순서 그대로)
 //  … 맨 아래 = 아래 안전 영역 + 32
-// 묶음 안 줄이 모두 숨으면(준비 중 숨김 빌드) 소제목·안내 글까지 빠진다. 줄 높이는 52 고정이라 값이 바뀌어도 출렁이지 않는다.
+// 묶음 안 줄이 모두 숨으면(준비 중 숨김 빌드) 소제목·안내 글까지 빠진다(닉네임 계정 경고는 늘 그려지는 프로필 묶음의 안내 글이라 남음).
+// 줄 높이는 52 고정이라 값이 바뀌어도 출렁이지 않는다.
 // 햅틱: 화면 열기·스크롤 없음. 스위치 selection 1번, 연결 해제 복사 light 1번(§8.4).
 import 'dart:async';
 
@@ -131,7 +132,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               value: kProviderConnected,
             )
           : SoonRow(p.soon),
-      SettingsValueItem(:final icon, :final label, :final value) => SettingsRow(leading: RowIcon(icon), label: label, value: value(env)),
+      SettingsSystemItem(:final icon, :final label, :final on) => SettingsRow(
+          leading: RowIcon(icon),
+          label: label,
+          value: systemValue(on(env)),
+          semanticsLabel: systemSemantics(label, on(env)),
+        ),
       SettingsVersionItem(:final icon, :final label) => SettingsRow(leading: RowIcon(icon), label: label, value: _version),
       SettingsToggleItem(:final icon, :final label, :final toggle) => SettingsToggleRow(
           leading: RowIcon(icon),
