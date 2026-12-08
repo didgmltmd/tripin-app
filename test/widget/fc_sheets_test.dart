@@ -37,7 +37,7 @@ void main() {
     expect(find.text('제목'), findsOneWidget);
   });
 
-  testWidgets('AppSheet: fraction 0.6 = 0.6 × maxSheetH(743), 0.92는 화면 끝 판(폭 전체·아래 끝 844)', (tester) async {
+  testWidgets('AppSheet: fraction 0.6 = 0.6 × maxSheetH(743), 0.92는 화면 끝 판(폭 전체·면 아래 끝 844 · 본문은 아래 안전 영역 34 위)', (tester) async {
     final app = await pumpApp(tester);
     await _open(tester, () => showAppSheet<void>(app.rootContext, title: 'a', height: const SheetHeight.fraction(0.6), body: (_) => const SizedBox()));
     final r = tester.getRect(find.byType(AppSheetBody));
@@ -49,8 +49,12 @@ void main() {
     final e = tester.getRect(find.byType(AppSheetBody));
     expect(e.left, 0);
     expect(e.width, 390);
-    expect(e.bottom, 844);
-    expect(e.height, closeTo(0.92 * (844 - 47 - 12), 0.01));
+    // 면(바탕·모서리 자르기)은 화면 끝까지, 본문은 홈 표시줄(아래 안전 영역 34) 위에서 끝난다(2026-12-08 — 버튼이 홈 표시줄과 겹치던 것)
+    final surface = tester.getRect(find.ancestor(of: find.byType(AppSheetBody), matching: find.byType(ClipRRect)).first);
+    expect(surface.bottom, 844);
+    expect(surface.height, closeTo(0.92 * (844 - 47 - 12), 0.01));
+    expect(e.bottom, 844 - 34);
+    expect(e.height, closeTo(0.92 * (844 - 47 - 12) - 34, 0.01));
     await tester.tap(find.byWidgetPredicate((w) => w is TIconButton && w.label == '닫기').last);
     await tester.pumpAndSettle();
     expect(find.byType(AppSheetBody), findsNothing);
