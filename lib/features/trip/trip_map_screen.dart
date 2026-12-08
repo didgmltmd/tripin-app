@@ -2,10 +2,18 @@
 // - 위 바 56(불투명): ← + 제목('{여행 이름} 지도' 또는 '{d}일차 동선') + 부제 caption(날짜). 오프라인 띠는 바 아래.
 // - 전체 모드 = 릴스 핀(들어올 때 차례로 떨어짐) / 그날 모드 = 숙소 + 번호 핀 + 경로(들어올 때 playRoute).
 // - 핀 누름 → 바닥 위 미리보기 카드(raised 반경 20, 높이 96, 옆 16, 아래 끝 = 아래 안전 영역 + 80) → 누르면 그 장소부터 몰입 보기.
-// - 바닥 가운데 [닫기] 알약(120×48, raised + shadow2, 아래 안전 영역 + 16) — 엄지 자리 닫기(G20). 왼쪽 20은 뒤로 가기(Cupertino).
+//   지도 아래 조작 요소가 [닫기] 줄 위로 올라간 기기(SE 375 등)에서는 카드 아래 끝 = 조작 요소 위 + 8(가려지지 않게, 기기마다 고정).
+// - 빈 지도 한 번 누름 → 고른 핀을 풀고 미리보기 카드를 닫음.
+// - 바닥 가운데 [닫기] 알약(120×48, raised + shadow2, 아래 안전 영역 + 16) — 엄지 자리 닫기(G20).
+//   같은 줄 왼쪽에 '© OpenStreetMap', 오른쪽에 [전체 보기](PaperMap 조작 요소, chromeInsets로 닫기 알약 줄에 맞춤).
+//   [닫기] 사각을 chromeAvoid로 넘겨 두 요소가 [닫기]와 겹치지 않게 한다: 옆 남는 폭(틈 8)에 맞춰 글자만 줄이고(12pt까지),
+//   그래도 안 들어가면 [닫기] 줄 위로 올린다(map_chrome.dart). 390 폭은 저작권 글자가 조금 줄고, SE 375 폭은 저작권 표기가 [닫기] 위로 올라감.
+// - 왼쪽 가장자리 20은 iOS 뒤로 가기(CupertinoPageRoute 띠 — 그 띠에서 시작한 가로 끌기만 뒤로 가기가 먼저 받음, iOS 표준).
+//   띠 밖에서 시작한 끌기와 띠 안에서 시작한 세로 끌기·핀치는 지도가 받는다(test/widget/map_r3_test.dart 'R3 가장자리'가 잰다).
 // - 상태(불러오는 중·실패·핀 0개·오프라인)는 PaperMap 부품 안(§6.3).
 // openTripMapFrom: 몰입 보기 [지도]의 SM2(사진이 원으로 접혀 핀이 되어 지도 그 자리로 날아가 꽂힘).
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart' show Scaffold;
 import 'package:flutter/widgets.dart';
@@ -36,6 +44,12 @@ import 'trip_viewer.dart';
 
 /// T2와 같은 문구(웹 map.tsx)
 const kTripMapEmptyLabel = '장소를 찾으면 여기에 핀이 꽂혀요';
+
+/// 바닥 [닫기] 알약 크기
+const _kCloseSize = Size(120, 48);
+
+/// 미리보기 카드 아래 끝(아래 안전 영역에서)
+const double _kCardBottom = 80;
 
 /// R3를 지금 가지 Navigator에 쌓는다. controller를 주면 화면이 그 컨트롤러로 지도를 그린다(SM2가 pinPoint를 잼).
 Future<void> pushTripMap(BuildContext context, int tripId, {int? dayIndex, int? focusTpId, PaperMapController? controller, bool dropFocus = false}) =>
@@ -137,6 +151,9 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   int? _sel;
   bool _played = false;
 
+  /// 지도 아래 조작 요소(저작권 표기·[전체 보기])가 지도 아래 끝에서 차지하는 높이(PaperMap.onChromeExtent)
+  double _chrome = 0;
+
   @override
   void initState() {
     super.initState();
@@ -167,6 +184,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     if (id < 0) return; // 숙소 핀
     setState(() => _sel = _sel == id ? null : id);
     _map.select(_sel);
+  }
+
+  /// 빈 지도 누름: 고른 핀·미리보기 카드를 닫는다
+  void _clear() {
+    if (_sel == null) return;
+    setState(() => _sel = null);
+    _map.select(null);
   }
 
   @override
@@ -210,23 +234,43 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
             right: 0,
             top: top,
             bottom: 0,
-            child: PaperMap(
-              key: ValueKey('trip-map-${widget.dayIndex}'),
-              points: points,
-              route: route,
-              controller: _map,
-              onPinTap: _select,
-              dropOnFirstShow: widget.dayIndex == null && widget.focusTpId == null,
-              emptyLabel: kTripMapEmptyLabel,
-              padding: EdgeInsets.fromLTRB(48, 48, 48, 48 + mq.padding.bottom + 64),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final size = box.biggest;
+                // [닫기] 알약 사각(지도 상자 좌표 — 지도 아래 끝 = 화면 아래 끝)
+                final close = Rect.fromLTWH(
+                  (size.width - _kCloseSize.width) / 2,
+                  size.height - mq.padding.bottom - T.s4 - _kCloseSize.height,
+                  _kCloseSize.width,
+                  _kCloseSize.height,
+                );
+                return PaperMap(
+                  key: ValueKey('trip-map-${widget.dayIndex}'),
+                  points: points,
+                  route: route,
+                  controller: _map,
+                  onPinTap: _select,
+                  onMapTap: _clear,
+                  dropOnFirstShow: widget.dayIndex == null && widget.focusTpId == null,
+                  emptyLabel: kTripMapEmptyLabel,
+                  padding: EdgeInsets.fromLTRB(48, 48, 48, 48 + mq.padding.bottom + 64),
+                  // 조작 요소(저작권 표기·[전체 보기] 36)를 바닥 [닫기] 알약 줄(아래 안전 영역 + 16, 높이 48)의 가운데에 맞춘다:
+                  // 요소 아래 끝 = 여백 + 8 = 안전 영역 + 22 → [전체 보기] 가운데 = 안전 영역 + 40 = [닫기] 가운데
+                  chromeInsets: EdgeInsets.fromLTRB(T.s2, 0, T.s2, mq.padding.bottom + 14),
+                  chromeAvoid: [close],
+                  onChromeExtent: (v) {
+                    if (mounted && v != _chrome) setState(() => _chrome = v);
+                  },
+                );
+              },
             ),
           ),
-          // 미리보기 카드
+          // 미리보기 카드(지도 아래 조작 요소가 [닫기] 위로 올라간 기기에서는 그 위 8)
           if (selected != null)
             Positioned(
               left: T.s4,
               right: T.s4,
-              bottom: mq.padding.bottom + 80,
+              bottom: math.max(mq.padding.bottom + _kCardBottom, _chrome + T.s2),
               child: _PreviewCard(
                 place: selected,
                 onTap: () {
@@ -245,10 +289,10 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
                 onTap: () => unawaited(Navigator.of(context).maybePop()),
                 semanticsLabel: '닫기',
                 child: Container(
-                  width: 120,
-                  height: 48,
+                  width: _kCloseSize.width,
+                  height: _kCloseSize.height,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(24), boxShadow: c.shadow2, border: c.outline),
+                  decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(_kCloseSize.height / 2), boxShadow: c.shadow2, border: c.outline),
                   child: ExcludeSemantics(child: Text('닫기', style: t.body2Strong.copyWith(color: c.text1))),
                 ),
               ),

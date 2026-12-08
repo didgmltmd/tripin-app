@@ -2,7 +2,10 @@
 //  칩 줄 52(머리 줄 바로 아래, 칩마다 raised + shadow1 — '지도에 없는 곳' 칩은 없음) · 상태 알약 줄 40(있을 때만, 지도가 밀리지 않음)
 //  · 캐러셀(ReelCard s 104×185, 왼쪽 20 맞춤 스냅, 사이 10, 아래 끝 = 알약 위 − 12).
 // - 핀 누름: 캐러셀이 그 카드로 굴러옴 + 그 핀 고름(selection). 고른 핀 다시 누름: 몰입 보기(핀 원 사각에서 화면 가득).
-// - 캐러셀 넘기기: 멈춘 맨 왼쪽 카드의 핀으로 지도가 날아감 + 그 핀 튐(어느 핀인지).
+// - 캐러셀 넘기기: 멈춘 맨 왼쪽 카드의 핀을 고름 + 그 핀이 가려졌거나 화면 밖이면 지도가 그 핀으로 옮김(확대는 사용자가 둔 그대로 — panTo).
+// - 빈 지도 한 번 누름: 고른 핀을 풂(캐러셀 테두리도).
+// - 지도 위에 뜬 줄(칩·상태 알약·캐러셀)은 MapFloat로 감싼다: 칩·알약·카드 위만 줄이 받고, 사이 틈·옆 여백은 지도가 받는다.
+// - 지도 조작 요소(저작권 표기·[전체 보기]·일부 실패 알약)는 칩·알약 줄 아래, 캐러셀 위 띠에 둔다(chromeInsets).
 // - 카드 누름 = 몰입 보기(Hero, SM1) · 꾹 = M1 · '지도에 없는 곳 n ›' = 목록 보기 + 그 거르기(SM6 거꾸로).
 // - 찾는 중 → 찾음(SM7): 캐러셀에 보이는 카드면 카드에서 핀이 날아와 지도 제자리에 꽂힘, 아니면 그 핀이 떨어짐.
 // - 토스트 기준선 = 캐러셀 위 − 8.
@@ -18,6 +21,7 @@ import '../../platform/haptics.dart';
 import '../../ui/graphics/fly_pin.dart';
 import '../../ui/graphics/pins.dart';
 import '../../ui/icons/tripin_icon.dart';
+import '../../ui/map/map_float.dart';
 import '../../ui/map/paper_map.dart';
 import '../../ui/motion/motion.dart';
 import '../../ui/reel/reel_card.dart';
@@ -194,11 +198,18 @@ class PlacesMapViewState extends ConsumerState<PlacesMapView> {
       if (i >= 0 && i < located.length) {
         final id = located[i].id;
         setState(() => _current = id);
-        widget.controller.focus(id);
+        widget.controller.panTo(id);
         widget.controller.select(id);
       }
     }
     return false;
+  }
+
+  /// 빈 지도 누름: 고른 핀을 푼다
+  void _clearSelection() {
+    if (_current == null) return;
+    setState(() => _current = null);
+    widget.controller.select(null);
   }
 
   /// SM7: 캐러셀 카드에서 핀이 지도 제자리로
@@ -258,7 +269,10 @@ class PlacesMapViewState extends ConsumerState<PlacesMapView> {
         points: points,
         controller: widget.controller,
         padding: EdgeInsets.fromLTRB(48, chipsTop + 52 + 40 + 16, 48, mq.size.height - cTop + 24),
+        // 조작 요소: 칩·알약 줄 아래부터 캐러셀 위 4까지, 옆은 거터(20)에 맞춤(요소 안쪽 여백 8)
+        chromeInsets: EdgeInsets.fromLTRB(T.gutter - T.s2, chipsTop + 52 + 40, T.gutter - T.s2, mq.size.height - cTop + T.s1),
         onPinTap: _onPin,
+        onMapTap: _clearSelection,
         dropOnFirstShow: widget.dropOnFirstShow,
         emptyLabel: d.visible.isNotEmpty && points.isEmpty ? '장소를 찾으면 여기에 핀이 꽂혀요' : null,
         failExtra: Padding(
@@ -353,19 +367,21 @@ class PlacesMapViewState extends ConsumerState<PlacesMapView> {
       child: Stack(
         children: [
           Positioned.fill(child: map),
-          Positioned(left: 0, right: 0, top: chipsTop, height: 52, child: widget.chips),
+          Positioned(left: 0, right: 0, top: chipsTop, height: 52, child: MapFloat(child: widget.chips)),
           if (pills.isNotEmpty && d.loaded)
             Positioned(
               left: T.gutter,
               right: T.gutter,
               top: chipsTop + 52,
               height: 40,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  primary: false,
-                  child: Row(children: [for (var i = 0; i < pills.length; i++) ...[if (i > 0) const SizedBox(width: T.s2), pills[i]]]),
+              child: MapFloat(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    primary: false,
+                    child: Row(children: [for (var i = 0; i < pills.length; i++) ...[if (i > 0) const SizedBox(width: T.s2), pills[i]]]),
+                  ),
                 ),
               ),
             ),
@@ -398,7 +414,7 @@ class PlacesMapViewState extends ConsumerState<PlacesMapView> {
                 ),
               ),
             ),
-          if (carousel != null) Positioned(left: 0, right: 0, top: cTop, height: T.reelS.height, child: carousel),
+          if (carousel != null) Positioned(left: 0, right: 0, top: cTop, height: T.reelS.height, child: MapFloat(child: carousel)),
           Positioned(left: 0, right: 0, top: chipsTop - OfflineBand.inset(context), child: const OfflineBand()),
         ],
       ),
