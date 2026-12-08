@@ -1,0 +1,238 @@
+// 설정 화면 항목 표(로드맵 2026-12-08 1단계 '설정 9묶음'). 묶음·순서·문구·동작을 여기 데이터로 두고, 화면(settings_screen.dart)은 그대로 그린다.
+// 줄을 더하거나 빼거나 '준비 중'을 실제 기능으로 바꿀 때는 이 표만 고친다(화면마다 땜질하지 않음).
+//
+// | 묶음        | 줄                                                                   | 서버 API가 필요해 준비 중인 것        |
+// | (프로필)    | 머리(닉네임·가입 수단) · 인스타 도장 줄(연결) · 인스타 연결 해제     | (해제는 봇 DM 안내 — 앱 API 없음)     |
+// | 로그인 수단 | 카카오·Google: 가입했으면 '연결됨', 아니면 준비 중                   | 소셜 연결(백엔드 앱 소셜 로그인)      |
+// | 알림        | 알림 설정                                                            | 푸시·알림 설정 API                    |
+// | 화면        | 다크 모드 · 움직임 줄이기(지금 앱이 가진 것 — 둘 다 기기 설정을 따름) |                                       |
+// | 내 데이터   | 사용 기록 보내기(기기 설정값, 기본 켬) · 내 데이터 내보내기          | 내보내기 API                          |
+// | 도움·의견   | 인스타 DM으로 문의하기(@tripin.kr) · 버전                            |                                       |
+// | 약관·정보   | 개인정보처리방침 · 오픈소스 라이선스 · 지도 데이터 © OpenStreetMap   |                                       |
+// | (계정)      | 로그아웃 · 계정 삭제                                                 | 계정 삭제(백엔드 #4 — account_delete) |
+// | 개발        | 그래픽 확인(디버그 빌드만)                                           |                                       |
+//
+// 보임 규칙: 준비 중 줄은 soonShown(id)로 스스로 숨고, 묶음 안 줄이 모두 숨으면 묶음(소제목·안내 글)까지 빠진다(SettingsSection.shownItems).
+import 'package:flutter/foundation.dart';
+
+import '../../copy/soon.dart';
+import '../../data/session_controller.dart' show SessionState;
+import '../../ui/icons/tripin_icon.dart';
+import '../auth/sign_out.dart' show hasSocialMethod;
+import 'device_settings.dart';
+import 'settings_actions.dart';
+import 'settings_copy.dart';
+import 'settings_rows.dart' show SettingsTrailing;
+
+/// 줄이 보이는지·값 글자를 정할 때 보는 지금 상태
+@immutable
+class SettingsEnv {
+  const SettingsEnv({required this.session, this.dark = false, this.reduceMotion = false});
+  final SessionState session;
+
+  /// 앱이 지금 다크로 그려지는지
+  final bool dark;
+
+  /// 기기 '동작 줄이기'가 켜져 있는지
+  final bool reduceMotion;
+}
+
+/// 묶음 이름표
+enum SettingsSectionId { profile, login, notify, display, data, help, about, account, dev }
+
+/// 묶음 하나: 소제목(없으면 이름 없는 카드) · 줄 · 카드 아래 안내 글
+@immutable
+class SettingsSection {
+  const SettingsSection(this.id, {this.title, required this.items, this.note});
+
+  final SettingsSectionId id;
+  final String? title;
+  final List<SettingsItem> items;
+
+  /// 카드 아래 안내 글(지금 상태에 따라 없을 수 있음)
+  final String? Function(SettingsEnv env)? note;
+
+  /// 지금 그리는 줄(숨은 준비 중 줄·조건이 안 맞는 줄을 뺌). 비면 묶음째 그리지 않는다.
+  List<SettingsItem> shownItems(SettingsEnv env) => [for (final i in items) if (i.shownIn(env)) i];
+}
+
+/// 줄 종류
+@immutable
+sealed class SettingsItem {
+  const SettingsItem();
+
+  /// 지금 그리는지
+  bool shownIn(SettingsEnv env) => true;
+}
+
+/// 프로필 머리(아바타·닉네임·가입 수단)
+class SettingsProfileItem extends SettingsItem {
+  const SettingsProfileItem();
+}
+
+/// 인스타 연결 도장 줄(연결된 계정 도장 + 연결 칸)
+class SettingsStampsItem extends SettingsItem {
+  const SettingsStampsItem();
+}
+
+/// 준비 중 줄(SoonRow). 숨김 빌드에서는 줄째 빠진다.
+class SettingsSoonItem extends SettingsItem {
+  const SettingsSoonItem(this.id);
+  final SoonId id;
+
+  @override
+  bool shownIn(SettingsEnv env) => soonShown(id);
+}
+
+/// 로그인 수단 한 공급자: 그 수단으로 가입했으면 '연결됨' 값 줄, 아니면 연결 준비 중 줄(soon)
+class SettingsProviderItem extends SettingsItem {
+  const SettingsProviderItem(this.provider, this.soon);
+
+  /// 'kakao' | 'google'
+  final String provider;
+  final SoonId soon;
+
+  bool connected(SettingsEnv env) => env.session.methods.contains(provider);
+
+  @override
+  bool shownIn(SettingsEnv env) => connected(env) || soonShown(soon);
+}
+
+/// 값만 보이는 줄(누름 없음)
+class SettingsValueItem extends SettingsItem {
+  const SettingsValueItem(this.icon, this.label, this.value);
+  final String icon;
+  final String label;
+  final String Function(SettingsEnv env) value;
+}
+
+/// 앱 버전 줄(값은 처음 한 번 읽음)
+class SettingsVersionItem extends SettingsItem {
+  const SettingsVersionItem(this.icon, this.label);
+  final String icon;
+  final String label;
+}
+
+/// 켬/끔 줄(이 기기 설정값)
+class SettingsToggleItem extends SettingsItem {
+  const SettingsToggleItem(this.icon, this.label, this.toggle);
+  final String icon;
+  final String label;
+  final DeviceToggle toggle;
+}
+
+/// 누르면 동작하는 줄(꺾쇠·바깥 링크·위험)
+class SettingsActionItem extends SettingsItem {
+  const SettingsActionItem(
+    this.icon,
+    this.label,
+    this.run, {
+    this.trailing = SettingsTrailing.chevron,
+    this.value,
+    this.danger = false,
+    this.when,
+  });
+
+  final String icon;
+  final String label;
+  final SettingsRun run;
+  final SettingsTrailing trailing;
+
+  /// 오른쪽 값 글자
+  final String Function(SettingsEnv env)? value;
+  final bool danger;
+
+  /// 이 조건일 때만 그림(없으면 늘)
+  final bool Function(SettingsEnv env)? when;
+
+  @override
+  bool shownIn(SettingsEnv env) => when?.call(env) ?? true;
+}
+
+// ---------- 조건·값 ----------
+
+bool _hasLinks(SettingsEnv e) => e.session.links.isNotEmpty;
+bool _debugOnly(SettingsEnv e) => kDebugMode;
+String? _loginNote(SettingsEnv e) => hasSocialMethod(e.session.methods) ? null : kLoginNickNote;
+String? _displayNote(SettingsEnv e) => kDisplayNote;
+String? _dataNote(SettingsEnv e) => kUsageReportNote;
+String _onOff(bool on) => on ? kSettingOn : kSettingOff;
+String _darkValue(SettingsEnv e) => _onOff(e.dark);
+String _motionValue(SettingsEnv e) => _onOff(e.reduceMotion);
+String _supportValue(SettingsEnv e) => '@$kTripinInstagram';
+String _mapDataValue(SettingsEnv e) => kMapDataValue;
+
+/// 설정 화면 전체(위에서 아래 순서 그대로)
+const List<SettingsSection> kSettingsSpec = [
+  SettingsSection(
+    SettingsSectionId.profile,
+    items: [
+      SettingsProfileItem(),
+      SettingsStampsItem(),
+      SettingsActionItem(TI.close, kUnlinkInsta, unlinkInstagram, trailing: SettingsTrailing.none, when: _hasLinks),
+    ],
+  ),
+  SettingsSection(
+    SettingsSectionId.login,
+    title: kSectionLogin,
+    items: [
+      SettingsProviderItem('kakao', SoonId.kakaoLink),
+      SettingsProviderItem('google', SoonId.googleLink),
+    ],
+    note: _loginNote,
+  ),
+  SettingsSection(
+    SettingsSectionId.notify,
+    title: kSectionNotify,
+    items: [SettingsSoonItem(SoonId.notifications)],
+  ),
+  SettingsSection(
+    SettingsSectionId.display,
+    title: kSectionDisplay,
+    items: [
+      SettingsValueItem(TI.image, kDarkMode, _darkValue),
+      SettingsValueItem(TI.pace, kReduceMotion, _motionValue),
+    ],
+    note: _displayNote,
+  ),
+  SettingsSection(
+    SettingsSectionId.data,
+    title: kSectionData,
+    items: [
+      SettingsToggleItem(TI.send, kUsageReport, DeviceToggle.usageReport),
+      SettingsSoonItem(SoonId.dataExport),
+    ],
+    note: _dataNote,
+  ),
+  SettingsSection(
+    SettingsSectionId.help,
+    title: kSectionHelp,
+    items: [
+      SettingsActionItem(TI.message, kSupportDm, openSupportDm, trailing: SettingsTrailing.external, value: _supportValue),
+      SettingsVersionItem(TI.info, kVersionLabel),
+    ],
+  ),
+  SettingsSection(
+    SettingsSectionId.about,
+    title: kSectionAbout,
+    items: [
+      SettingsActionItem(TI.lock, kPrivacyLabel, openPrivacyPolicy, trailing: SettingsTrailing.external),
+      SettingsActionItem(TI.listChecks, kLicensesLabel, openLicenses),
+      SettingsActionItem(TI.map, kMapData, openOsmCopyright, trailing: SettingsTrailing.external, value: _mapDataValue),
+    ],
+  ),
+  SettingsSection(
+    SettingsSectionId.account,
+    items: [
+      SettingsActionItem(TI.logout, kSettingsSignOut, signOutFromSettings, trailing: SettingsTrailing.none),
+      // 백엔드 #4(계정 삭제 API) 전까지 준비 중. 생기면 이 줄을
+      // SettingsActionItem(TI.trash, kDeleteConfirm, <confirmAccountDelete를 부르는 동작>, danger: true, trailing: SettingsTrailing.none)로 바꾼다.
+      SettingsSoonItem(SoonId.accountDelete),
+    ],
+  ),
+  SettingsSection(
+    SettingsSectionId.dev,
+    title: kSectionDev,
+    items: [SettingsActionItem(TI.image, kGalleryLabel, openGallery, when: _debugOnly)],
+  ),
+];

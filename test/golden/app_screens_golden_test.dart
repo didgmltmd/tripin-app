@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/data/models/models.dart';
 import 'package:tripin/data/providers.dart';
-import 'package:tripin/features/auth/account_sheet.dart';
 import 'package:tripin/features/done/done_route.dart';
 import 'package:tripin/features/place/open_place_face.dart';
 import 'package:tripin/features/trip_new/open_new_trip.dart';
@@ -154,12 +153,5 @@ void main() {
     });
 
     // F4 인스타 연결은 w1_f4_connect_* 골든이 맡는다(앱 묶음 안에서는 앞 시험이 남긴 정적 상태에 따라 말풍선 위치가 달라져 뺌)
-
-    testWidgets('계정 시트 $tag', (tester) async {
-      final app = await _app(tester, '/places?view=list', mode, load: false);
-      unawaited(showAccountSheet(app.branchContext(0)));
-      await settle(tester);
-      await _shot(tester, 'app_account_$tag');
-    });
   }
 }

@@ -1,4 +1,4 @@
-// W1 골든(명세 §10.7): A1 계정 시트 · F2 초대장(내용·불러오는 중·이미 멤버 + SM15 시간축) · F3 옮기기(내용 + 비행 시간축)
+// W1 골든(명세 §10.7): F2 초대장(내용·불러오는 중·이미 멤버 + SM15 시간축) · F3 옮기기(내용 + 비행 시간축)
 // · F4 연결(코드·만료 + SM16 시간축) · D1~D4 완료(끝 모습 + joined 안무 시간축) · SM14 시간축. 라이트·다크, 390×844 배율 3.
 @Tags(['golden'])
 library;
@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/data/models/models.dart';
 import 'package:tripin/data/providers.dart';
-import 'package:tripin/features/auth/account_sheet.dart';
 import 'package:tripin/features/connect/connect_screen.dart';
 import 'package:tripin/features/done/done_route.dart';
 import 'package:tripin/ui/graphics/ticket/boarding_ticket.dart';
@@ -49,14 +48,6 @@ void main() {
   for (final dark in [false, true]) {
     final tag = dark ? 'dark' : 'light';
     final mode = dark ? ThemeMode.dark : ThemeMode.light;
-
-    testWidgets('A1 계정 시트 $tag', (tester) async {
-      debugResetAccountStamps();
-      final app = await pumpApp(tester, themeMode: mode);
-      unawaited(showAccountSheet(app.rootContext));
-      await tester.pumpAndSettle();
-      await _shot(tester, 'w1_a1_account_$tag');
-    });
 
     testWidgets('F2 초대장(새 사용자) + SM15 시간축 $tag', (tester) async {
       final app = await pumpApp(tester, api: await newUserApi(), themeMode: mode);

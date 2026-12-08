@@ -1,0 +1,360 @@
+// 설정 전체 화면(주인 결정 2026-12-08 — 아바타 → 설정, 계정 시트 폐지): 진입(장소·여행 아바타 → /settings, 알약 숨김, 두 번 눌러도 한 장)
+// · 묶음 순서(표 kSettingsSpec) · 프로필·인스타 카드(도장 처음만 찍힘, 연결 → /connect, 해제 → 봇 DM 안내) · 로그인 수단
+// · 화면 값 · 사용 기록 스위치(기본 켬, 기기 저장, 첫 그림부터 저장값) · 문의 DM · 약관 링크 · 라이선스 · 로그아웃(A4)
+// · 계정 삭제 2단 확인 자리 · 글자 배율 2.0·다크·움직임 줄이기 · 햅틱(열기 0, 스위치 selection 1, 복사 light 1).
+import 'dart:async';
+
+import 'package:flutter/material.dart' show LicensePage, ThemeMode;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tripin/app/route_watch.dart';
+import 'package:tripin/app/shell.dart';
+import 'package:tripin/copy/soon.dart';
+import 'package:tripin/data/providers.dart';
+import 'package:tripin/features/auth/sign_out.dart';
+import 'package:tripin/features/connect/connect_screen.dart';
+import 'package:tripin/features/settings/account_delete.dart';
+import 'package:tripin/features/settings/device_settings.dart';
+import 'package:tripin/features/settings/profile_card.dart';
+import 'package:tripin/features/settings/settings_actions.dart';
+import 'package:tripin/features/settings/settings_copy.dart';
+import 'package:tripin/features/settings/settings_rows.dart';
+import 'package:tripin/features/settings/settings_screen.dart';
+import 'package:tripin/features/settings/settings_spec.dart';
+import 'package:tripin/platform/haptics.dart';
+import 'package:tripin/platform/launcher.dart';
+import 'package:tripin/ui/graphics/passport_stamp.dart';
+import 'package:tripin/ui/widgets/rows.dart';
+import 'package:tripin/ui/widgets/toast.dart';
+
+import '../support/app_harness.dart';
+import '../support/golden.dart';
+import 'w1_helpers.dart';
+
+/// 설정 화면 전체가 한 번에 그려지는 키 큰 화면(묶음 순서·아래쪽 줄을 스크롤 없이 잰다)
+const _tall = Size(390, 2600);
+
+/// 장소 탭 아바타를 눌러 설정을 연다
+Future<AppHarness> _open(WidgetTester tester, {Size size = _tall, ThemeMode themeMode = ThemeMode.light}) async {
+  final app = await pumpApp(tester, size: size, themeMode: themeMode);
+  await tester.tap(find.bySemanticsLabel('내 계정'));
+  await settle(tester);
+  return app;
+}
+
+double _y(WidgetTester tester, String text) => tester.getTopLeft(find.text(text).first).dy;
+
+void main() {
+  setUp(() {
+    debugResetSettingsStamps();
+    SharedPreferences.setMockInitialValues({});
+  });
+  tearDown(() {
+    debugOpenWebPage = null;
+    debugOpenExternal = null;
+    debugShowSoon = null;
+  });
+
+  testWidgets('아바타(장소·여행) → /settings 전체 화면, 알약 숨김, 두 번 눌러도 한 장, 뒤로 → 탭', (tester) async {
+    final rec = recordHaptics(tester);
+    final app = await _open(tester, size: kPhone);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(app.location, kSettingsPath);
+    expect(ChromeController.instance.hidden, 1);
+    expect(RouteWatch.root.popups, isEmpty, reason: '시트가 아니라 화면');
+    expect(rec, isEmpty, reason: '화면 열기는 햅틱 없음');
+    // 이미 설정이 맨 위면 다시 열지 않음
+    await openSettings(tester.element(find.byType(SettingsScreen)));
+    await settle(tester);
+    expect(find.byType(SettingsScreen, skipOffstage: false), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(ChromeController.instance.hidden, 0);
+    // 여행 탭 아바타도 같은 화면
+    await app.go('/trips');
+    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await settle(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('묶음 순서 = kSettingsSpec, 프로필·인스타 카드(도장 80, 처음 열 때만 찍힘), 준비 중 줄, 버전', (tester) async {
+    final app = await _open(tester);
+    expect(find.text(kSettingsTitle), findsOneWidget);
+    expect(find.text('지우'), findsWidgets);
+    expect(find.text('닉네임으로 가입했어요'), findsOneWidget);
+    expect(find.text(kProfileInstaLabel), findsOneWidget);
+    expect(find.text('@jiwoo.trip'), findsOneWidget);
+    expect(find.text(kConnectInstaMore), findsOneWidget);
+    expect(find.text(kUnlinkInsta), findsOneWidget);
+    final stamp = tester.widget<PassportStamp>(find.byType(PassportStamp));
+    expect(stamp.size, kProfileStamp);
+    expect(stamp.text, '@jiwoo.trip');
+    expect(stamp.date, linkStampDate(1796352354230));
+    expect(stamp.play, isTrue);
+    // 소제목이 표 순서대로 위에서 아래로
+    final titles = [for (final s in kSettingsSpec) ?s.title];
+    final ys = [for (final t in titles) _y(tester, t)];
+    expect(ys, [...ys]..sort(), reason: titles.join(' → '));
+    expect(_y(tester, kUnlinkInsta), lessThan(_y(tester, kSectionLogin)));
+    expect(_y(tester, kSectionAbout), lessThan(_y(tester, kSettingsSignOut)));
+    // 서버 API가 필요한 줄은 준비 중
+    for (final id in [SoonId.kakaoLink, SoonId.googleLink, SoonId.notifications, SoonId.dataExport, SoonId.accountDelete]) {
+      expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == id), findsOneWidget, reason: id.wire);
+    }
+    expect(findText(kLoginNickNote), findsOneWidget, reason: '닉네임 계정이면 로그인 수단 안내');
+    expect(find.text(kVersionFallback), findsOneWidget);
+    expect(find.text(kGalleryLabel), findsOneWidget, reason: '디버그 빌드만');
+    // 줄 높이 고정 52(값이 있는 줄·없는 줄·준비 중 줄이 같음)
+    for (final label in [kPrivacyLabel, kVersionLabel, kUsageReport, kDarkMode]) {
+      expect(tester.getSize(find.ancestor(of: find.text(label), matching: find.byType(SettingsRow)).first).height, kSettingsRowH, reason: label);
+    }
+    // 두 번째 열기: 도장은 끝 모습
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await settle(tester);
+    expect(tester.widget<PassportStamp>(find.byType(PassportStamp)).play, isFalse);
+    expect(app.location, kSettingsPath);
+  });
+
+  testWidgets('연결이 없으면 점선 원 → /connect, 해제 줄 없음', (tester) async {
+    final api = await newUserApi();
+    await pumpApp(tester, api: api, size: _tall);
+    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await settle(tester);
+    expect(find.byType(PassportStamp), findsNothing);
+    expect(find.text(kUnlinkInsta), findsNothing);
+    await tester.tap(find.text(kConnectInsta));
+    await settle(tester);
+    expect(find.byType(ConnectScreen), findsOneWidget);
+  });
+
+  testWidgets('인스타 연결 해제: 확인 시트(봇 계정·보낼 말) → [DM 보내러 가기] = 복사 light 1번 + 봇 DM 열기', (tester) async {
+    final clip = mockClipboard(tester);
+    final opened = <Uri>[];
+    debugOpenExternal = (u) async {
+      opened.add(u);
+      return true;
+    };
+    await _open(tester);
+    final rec = recordHaptics(tester);
+    await tester.tap(find.text(kUnlinkInsta));
+    await settle(tester);
+    expect(find.text(kUnlinkTitle), findsOneWidget);
+    expect(find.text(unlinkSub(kTripinInstagram)), findsOneWidget);
+    await tester.tap(find.text(kUnlinkGo));
+    await settle(tester);
+    expect(clip.value, kUnlinkCommand);
+    expect(opened.single.toString(), 'https://ig.me/m/$kTripinInstagram');
+    expect(rec, [Haptic.light]);
+    expect(RouteWatch.root.popups, isEmpty, reason: '시트가 닫힘');
+  });
+
+  testWidgets('로그인 수단: 가입한 공급자는 연결됨, 소셜 계정이면 닉네임 안내 없음', (tester) async {
+    final app = await pumpApp(tester, size: _tall);
+    app.api.serverSession['methods'] = ['kakao'];
+    await app.container.read(sessionProvider.notifier).refresh();
+    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await settle(tester);
+    expect(find.text('카카오 계정'), findsWidgets);
+    expect(find.text(kProviderConnected), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == SoonId.kakaoLink), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == SoonId.googleLink), findsOneWidget);
+    expect(findText(kLoginNickNote), findsNothing);
+  });
+
+  testWidgets('화면: 다크 모드·움직임 줄이기 값은 지금 앱 상태(둘 다 기기 설정을 따름)', (tester) async {
+    setReduceMotion(tester);
+    await _open(tester, themeMode: kDark);
+    Finder value(String label) =>
+        find.descendant(of: find.ancestor(of: find.text(label), matching: find.byType(SettingsRow)), matching: find.text(kSettingOn));
+    expect(value(kDarkMode), findsOneWidget);
+    expect(value(kReduceMotion), findsOneWidget);
+    expect(findText(kDisplayNote), findsOneWidget);
+    expectNoException(tester);
+  });
+
+  testWidgets('사용 기록 보내기: 기본 켬 → 누르면 끔(selection 1번) + 기기에 저장', (tester) async {
+    final app = await _open(tester);
+    final sem = tester.ensureSemantics();
+    final rec = recordHaptics(tester);
+    bool on() => tester.widget<SettingsSwitch>(find.byType(SettingsSwitch)).value;
+    expect(on(), isTrue);
+    await tester.tap(find.text(kUsageReport));
+    await settle(tester);
+    expect(on(), isFalse);
+    expect(rec, [Haptic.selection]);
+    expect(app.container.read(deviceSettingsProvider)[DeviceToggle.usageReport], isFalse);
+    expect((await SharedPreferences.getInstance()).getBool(DeviceToggle.usageReport.key), isFalse);
+    expect(
+      tester.getSemantics(find.byType(SettingsToggleRow)),
+      matchesSemantics(label: kUsageReport, hasToggledState: true, isToggled: false, hasTapAction: true),
+    );
+    sem.dispose();
+  });
+
+  testWidgets('사용 기록 보내기: 저장된 끔은 설정 첫 그림부터 끔', (tester) async {
+    SharedPreferences.setMockInitialValues({DeviceToggle.usageReport.key: false});
+    final app = await pumpApp(tester, size: _tall);
+    await tester.tap(find.bySemanticsLabel('내 계정'));
+    // 기기 값 읽기(마이크로태스크) → push → 첫 그림: 화면이 처음 보이는 프레임에 이미 끔
+    for (var i = 0; i < 10 && find.byType(SettingsScreen).evaluate().isEmpty; i++) {
+      await tester.pump();
+    }
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(tester.widget<SettingsSwitch>(find.byType(SettingsSwitch)).value, isFalse);
+    await settle(tester);
+    expect(app.container.read(deviceSettingsProvider.notifier).valueOf(DeviceToggle.usageReport), isFalse);
+  });
+
+  test('기기 설정: 기본값 → 저장값, 읽는 사이 바꾼 값은 늦게 온 저장값이 덮지 않음', () async {
+    final gate = Completer<void>();
+    final store = _SlowStore(gate, {DeviceToggle.usageReport.key: true});
+    final c = ProviderContainer(overrides: [deviceSettingsStoreProvider.overrideWithValue(store)]);
+    addTearDown(c.dispose);
+    final n = c.read(deviceSettingsProvider.notifier);
+    expect(n.valueOf(DeviceToggle.usageReport), isTrue, reason: '기본 켬');
+    await n.set(DeviceToggle.usageReport, false);
+    gate.complete();
+    await n.loaded;
+    expect(n.valueOf(DeviceToggle.usageReport), isFalse);
+    expect(store.values[DeviceToggle.usageReport.key], isFalse);
+    // 새 상자는 저장값(끔)부터
+    final c2 = ProviderContainer(overrides: [deviceSettingsStoreProvider.overrideWithValue(MemoryDeviceSettingsStore(store.values))]);
+    addTearDown(c2.dispose);
+    await c2.read(deviceSettingsProvider.notifier).loaded;
+    expect(c2.read(deviceSettingsProvider)[DeviceToggle.usageReport], isFalse);
+  });
+
+  testWidgets('문의 DM · 개인정보처리방침 · 지도 데이터 링크 · 실패 토스트', (tester) async {
+    final ext = <Uri>[];
+    final web = <Uri>[];
+    debugOpenExternal = (u) async {
+      ext.add(u);
+      return true;
+    };
+    debugOpenWebPage = (u) async {
+      web.add(u);
+      return true;
+    };
+    await _open(tester);
+    expect(find.text('@$kTripinInstagram'), findsOneWidget);
+    await tester.tap(find.text(kSupportDm));
+    await settle(tester);
+    expect(ext.single.toString(), 'https://ig.me/m/$kTripinInstagram');
+    await tester.tap(find.text(kPrivacyLabel));
+    await settle(tester);
+    await tester.tap(find.text(kMapData));
+    await settle(tester);
+    expect(web.map((u) => u.toString()), [kPrivacyUrl, kOsmCopyrightUrl]);
+    expect(find.text(kMapDataValue), findsOneWidget);
+    debugOpenWebPage = (u) async => false;
+    await tester.tap(find.text(kPrivacyLabel));
+    await tester.pump();
+    expect(ToastController.instance.currentText, kPageOpenFail);
+    dismissToast();
+    await settle(tester);
+  });
+
+  testWidgets('오픈소스 라이선스 → Flutter 라이선스 화면(루트), 뒤로 → 설정', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text(kLicensesLabel));
+    await settle(tester);
+    expect(find.byType(LicensePage), findsOneWidget);
+    expect(ChromeController.instance.hidden, 1);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(LicensePage), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('A4: [로그아웃] → 확인 시트(웹 문구) → [로그아웃] → /onboarding, 설정 화면 없어짐', (tester) async {
+    final app = await _open(tester);
+    await tester.tap(find.text(kSettingsSignOut));
+    await settle(tester);
+    expect(find.text(kSignOutTitle), findsOneWidget);
+    expect(find.text(kSignOutSub), findsOneWidget);
+    await tester.tap(find.text(kSignOutConfirm).last);
+    await settle(tester);
+    expect(app.location, '/onboarding');
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(RouteWatch.root.popups, isEmpty);
+  });
+
+  testWidgets('그래픽 확인(디버그) → /dev/gallery', (tester) async {
+    await _open(tester);
+    await tester.tap(find.text(kGalleryLabel));
+    await settle(tester);
+    expect(find.text('그래픽 갤러리'), findsOneWidget);
+  });
+
+  testWidgets('계정 삭제 2단 확인 자리: 확인 → 닉네임이 다르면 입력칸 오류(요청 없음) → 같으면 delete(닉네임)', (tester) async {
+    await _open(tester, size: kPhone);
+    final ctx = tester.element(find.byType(SettingsScreen));
+    final calls = <String>[];
+    final done = confirmAccountDelete(ctx, nickname: '지우', delete: (v) async => calls.add(v));
+    await settle(tester);
+    expect(find.text(kDeleteTitle), findsOneWidget);
+    expect(find.text(kDeleteSub), findsOneWidget);
+    await tester.tap(find.text(kDeleteContinue));
+    await settle(tester);
+    expect(find.text(kDeleteNickTitle), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '지수');
+    await tester.pump();
+    await tester.tap(find.text(kDeleteConfirm));
+    await settle(tester);
+    expect(find.text(kDeleteNickMismatch), findsOneWidget);
+    expect(calls, isEmpty);
+    await tester.enterText(find.byType(EditableText), '지우');
+    await tester.pump();
+    await tester.tap(find.text(kDeleteConfirm));
+    await settle(tester);
+    expect(calls, ['지우']);
+    expect(await done, isTrue);
+  });
+
+  testWidgets('계정 삭제 2단 확인: 첫 단계에서 취소하면 false, 지우지 않음', (tester) async {
+    await _open(tester, size: kPhone);
+    final calls = <String>[];
+    final done = confirmAccountDelete(tester.element(find.byType(SettingsScreen)), nickname: '지우', delete: (v) async => calls.add(v));
+    await settle(tester);
+    await tester.tap(find.text('취소'));
+    await settle(tester);
+    expect(await done, isFalse);
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('가입 수단 caption: 소셜 수단·켜진 공급자(웹 methodCaption)', (tester) async {
+    expect(methodCaption(methods: const [], providers: const {}), '닉네임으로 가입했어요');
+    expect(methodCaption(methods: const ['kakao'], providers: const {}), '카카오 계정');
+    expect(methodCaption(methods: const ['kakao', 'google'], providers: const {}), '카카오 계정 · Google 계정');
+    expect(methodCaption(methods: const [], providers: const {'kakao': true}), '카카오 계정을 연결하면 다른 기기에서도 이어 써요');
+    expect(methodCaption(methods: const [], providers: const {'google': true}), 'Google 계정을 연결하면 다른 기기에서도 이어 써요');
+  });
+
+  testWidgets('글자 배율 2.0 · 다크 · 390 폭: 넘침 없음(맨 아래까지)', (tester) async {
+    setTextScale(tester, 2.0);
+    await _open(tester, size: kPhone, themeMode: kDark);
+    expectNoException(tester);
+    await tester.drag(find.byType(SettingsScreen), const Offset(0, -6000));
+    await settle(tester);
+    expect(find.text(kSettingsSignOut), findsOneWidget);
+    expectNoException(tester);
+  });
+}
+
+/// 읽기가 gate까지 기다리는 저장소(읽기 시작 때 값을 돌려줌 — 늦게 온 낡은 값)
+class _SlowStore extends MemoryDeviceSettingsStore {
+  _SlowStore(this.gate, Map<String, bool> initial) : super(initial);
+  final Completer<void> gate;
+
+  @override
+  Future<bool?> read(String key) async {
+    final v = values[key];
+    await gate.future;
+    return v;
+  }
+}

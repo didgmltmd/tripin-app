@@ -11,6 +11,7 @@
 // | /join · /link   | F2·F3  | 루트      | FlowPage(t) |
 // | /status/:kind   | X      | 루트      | FlowPage |
 // | /done           | D1~D4  | 루트      | DonePage(extra DoneState — 없으면 /places) |
+// | /settings       | 설정   | 루트      | coveredCupertinoPage — 머리 줄 아바타가 연다(openSettings) |
 // | /dev/gallery    | 갤러리 | 루트      | coveredCupertinoPage(디버그 빌드만) |
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -28,6 +29,7 @@ import '../features/join/join_screen.dart';
 import '../features/link/link_screen.dart';
 import '../features/places/howto_sheet.dart';
 import '../features/places/places_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/status/status_screen.dart';
 import '../features/trip/trip_screen.dart';
 import '../features/trip_new/open_new_trip.dart';
@@ -69,6 +71,7 @@ const List<String> kRoutePatterns = [
   '/link',
   '/status/:kind',
   '/done',
+  kSettingsPath,
 ];
 
 /// 라우터를 만든다(앱 시작 때 한 번, 시험마다 새로). initialLink = 차가운 시작 딥링크(S1이 받음).
@@ -196,6 +199,10 @@ GoRouter buildRouter({Uri? initialLink, String initialLocation = '/', List<Navig
         path: '/done',
         pageBuilder: (context, state) =>
             DonePage<void>(key: state.pageKey, name: state.matchedLocation, child: DoneScreen(state: state.extra! as DoneState)),
+      ),
+      GoRoute(
+        path: kSettingsPath,
+        pageBuilder: (context, state) => coveredCupertinoPage<void>(const SettingsScreen(), key: state.pageKey, name: state.matchedLocation),
       ),
       if (kDebugMode)
         GoRoute(
