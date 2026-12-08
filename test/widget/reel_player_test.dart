@@ -1,6 +1,8 @@
 // 릴스 재생 깨짐 고침(로드맵 2절 #4~#6, 2026-12-08) 위젯 시험:
 // - 플레이어 상자: 실측 전 같은 높이 뼈대 → 높이 보고 + 미디어 신호 뒤에 걷음 · 실측이 넘치면 폭을 한 번 줄임 · 바닥 버튼은 움직이지 않음
 //   · 임베드 불가/10초/채널 침묵 처리 · 디버그 '플레이어 진단'
+//   · 높이 환산은 배치 폭(lw) 기준 — 주입 직후 옛 배치(980) 보고는 믿지 않음 · 걷은 뒤에도 높이를 따라감(움직임 줄이기면 바로)
+//   · 걷은 뒤 덮개(RouteLoader)를 트리에서 빼 프레임 요청이 멈춤
 // - 화면 끝 시트(공용 틀): 아래 안전 영역 34를 본문에서 뺌(모든 시트 높이 규칙) · 작은 화면·글자 1.3배
 // - SessionImage 버킷 · Hero 비행 중 사진 받기 횟수(사진 한 장당 버킷 수 이하) · 돌아가는 비행도 몰입 보기 버킷 이상
 // - 캡션 원문 세 곳 = 일본어 글꼴(§3.3) · 상태 표시줄 영역(base 안에서만 몰입 보기 밝은 글자)
@@ -19,6 +21,7 @@ import 'package:tripin/features/viewer/open_viewer.dart';
 import 'package:tripin/features/viewer/player_sheet.dart';
 import 'package:tripin/features/viewer/viewer_context.dart';
 import 'package:tripin/features/viewer/viewer_page.dart' show showCaptionSheet;
+import 'package:tripin/ui/graphics/route_loader.dart';
 import 'package:tripin/ui/map/paper_tile_provider.dart';
 import 'package:tripin/ui/reel/reel_card.dart' show ReelFlight;
 import 'package:tripin/ui/reel/session_image.dart';
@@ -40,13 +43,20 @@ const _iphone15Pad = EdgeInsets.only(top: 59, bottom: 34);
 Save get _save => fixtureSaves().first;
 
 /// 버튼 하나로 시트를 여는 최소 앱
-Future<BuildContext> _host(WidgetTester tester, {Size size = kPhone, EdgeInsets padding = const EdgeInsets.only(top: 47, bottom: 34), double textScale = 1, bool dark = false}) async {
+Future<BuildContext> _host(
+  WidgetTester tester, {
+  Size size = kPhone,
+  EdgeInsets padding = const EdgeInsets.only(top: 47, bottom: 34),
+  double textScale = 1,
+  bool dark = false,
+  bool reduceMotion = false,
+}) async {
   setPhone(tester, size: size, padding: padding);
   late BuildContext ctx;
   await tester.pumpWidget(goldenApp(Builder(builder: (c) {
     ctx = c;
     return const SizedBox.expand();
-  }), textScale: textScale, dark: dark));
+  }), textScale: textScale, dark: dark, reduceMotion: reduceMotion));
   return ctx;
 }
 
@@ -74,8 +84,26 @@ Future<void> _drain(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 9));
 }
 
-String _report({required double vw, required double h, bool media = false, bool noMedia = false, bool vp0 = false, double vw0 = 980}) =>
-    jsonEncode({'vw0': vw0, 'vp0': vp0, 'injected': true, 'vw': vw, 'dpr': 3, 'h': h, 'sh': h, 'media': media, 'noMedia': noMedia, 'loaded': true});
+/// 채널 보고 하나(주입 스크립트 모양). lw = 내용을 잰 배치 폭(clientWidth), lw0 = viewport를 넣기 전 배치 폭(인스타 /embed/ = 980),
+/// vw = innerWidth(진단용 — 기본 lw), stable = 같은 배치 폭으로 두 번 잼.
+String _report({
+  required double lw,
+  required double h,
+  bool media = false,
+  bool noMedia = false,
+  bool vp0 = false,
+  double lw0 = 980,
+  double? vw,
+  double vw0 = 980,
+  bool stable = false,
+}) =>
+    jsonEncode({
+      'vw0': vw0, 'lw0': lw0, 'vp0': vp0, 'injected': true, 'vw': vw ?? lw, 'lw': lw, 'stable': stable, //
+      'dpr': 3, 'h': h, 'sh': h, 'media': media, 'noMedia': noMedia, 'loaded': true,
+    });
+
+/// 플레이어 안 덮개(로딩 RouteLoader)
+Finder get _playerLoader => find.descendant(of: find.byType(PlayerBody), matching: find.byType(RouteLoader));
 
 void main() {
   setUp(() => PlayerBody.debugPretendWebView = true);
@@ -108,7 +136,7 @@ void main() {
       await tester.pump();
       expect(find.text('화면에 맞추는 중'), findsOneWidget);
 
-      p.onEmbedReport(_report(vw: before.width, h: before.height - 30));
+      p.onEmbedReport(_report(lw: before.width, h: before.height - 30));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(p.state, PlayerState.loading, reason: '미디어 load 신호 전에는 포스터를 걷지 않는다');
@@ -116,7 +144,7 @@ void main() {
       expect(_box(tester).height, closeTo(before.height - 30, 0.5));
       expect(_box(tester).top, before.top, reason: '상자 윗변 고정');
 
-      p.onEmbedReport(_report(vw: before.width, h: before.height - 30, media: true));
+      p.onEmbedReport(_report(lw: before.width, h: before.height - 30, media: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(p.state, PlayerState.ok);
@@ -132,18 +160,18 @@ void main() {
       final w0 = _box(tester).width;
       final maxH = p.boxSize.height; // 실측 전 = 예상(가용 안)
       // 바닥이 예상보다 40 더 긴 임베드
-      p.onEmbedReport(_report(vw: w0, h: embedHeightFor(w0) + 40, media: true));
+      p.onEmbedReport(_report(lw: w0, h: embedHeightFor(w0) + 40, media: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final w1 = _box(tester).width;
       expect(w1, lessThan(w0));
       expect(p.state, PlayerState.loading, reason: '새 폭으로 다시 잰 보고 전에는 걷지 않음');
       // 옛 폭으로 온 보고는 버린다
-      p.onEmbedReport(_report(vw: w0, h: embedHeightFor(w0) + 40, media: true));
+      p.onEmbedReport(_report(lw: w0, h: embedHeightFor(w0) + 40, media: true, stable: true));
       await tester.pump();
       expect(p.state, PlayerState.loading);
       final h1 = embedHeightFor(w1) + 40;
-      p.onEmbedReport(_report(vw: w1, h: h1, media: true));
+      p.onEmbedReport(_report(lw: w1, h: h1, media: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(p.state, PlayerState.ok);
@@ -151,16 +179,160 @@ void main() {
       expect(_box(tester).height, closeTo(h1, 1));
     });
 
-    testWidgets('viewport가 안 먹은 문서(innerWidth 980)는 비율로 바꿔 씀', (tester) async {
+    testWidgets('viewport가 안 먹은 문서(배치 폭 980 그대로)는 같은 폭으로 두 번 잰 뒤 비율로 바꿔 씀', (tester) async {
+      final ctx = await _host(tester, size: _iphone15, padding: _iphone15Pad);
+      await _openPlayer(tester, ctx);
+      final p = _player(tester);
+      final before = _box(tester);
+      final w = before.width;
+      // 첫 보고: 배치 폭이 넣기 전과 같고 아직 한 번만 잼 → 높이를 바꾸지 않고 걷지도 않음(뼈대 그대로)
+      p.onEmbedReport(_report(lw: 980, h: 1600, media: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(p.state, PlayerState.loading);
+      expect(_box(tester), before);
+      // 두 번째 측정(stable): 980 폭으로 그린 문서의 내용 높이 1600 → 상자 폭 기준 1600 × w / 980
+      p.onEmbedReport(_report(lw: 980, h: 1600, media: true, stable: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(p.state, PlayerState.ok);
+      expect(_box(tester).height, closeTo(1600 * w / 980, 1));
+    });
+
+    test('보고를 믿는 조건: 같은 배치 폭 두 번(stable) 또는 배치 폭이 넣기 전과 달라짐', () {
+      expect(embedReportTrusted({'lw': 353, 'lw0': 980}), isTrue, reason: 'viewport가 먹은 배치');
+      expect(embedReportTrusted({'lw': 980, 'lw0': 980}), isFalse, reason: '주입 직후 옛 배치일 수 있음');
+      expect(embedReportTrusted({'lw': 980, 'lw0': 980, 'stable': true}), isTrue, reason: 'viewport가 안 먹은 문서(두 번 잼)');
+      expect(embedReportTrusted({'lw': 353, 'lw0': 353}), isFalse, reason: '원래 viewport가 있던 문서 — 두 번째 측정을 기다림');
+      expect(embedReportTrusted({'lw': 353, 'lw0': 353, 'stable': true}), isTrue);
+      expect(embedReportTrusted({'vw': 353, 'lw0': 980, 'stable': true}), isFalse, reason: '배치 폭 없음');
+      expect(embedReportTrusted({'lw': 0, 'stable': true}), isFalse);
+    });
+
+    testWidgets('주입 직후 옛 배치(980) 보고(미디어 준비됨) → 상자 폭 보고: 뼈대가 줄지 않고, 상자 폭 기준 실측 높이로 걷음(innerWidth가 아직 980이어도)', (tester) async {
+      final ctx = await _host(tester, size: _iphone15, padding: _iphone15Pad);
+      await _openPlayer(tester, ctx);
+      final p = _player(tester);
+      final before = _box(tester);
+      final w = before.width;
+      // 상자 폭 w(iPhone 15 시트에선 282 — 자리가 넉넉하면 353)로 잰 실제 임베드 높이
+      final real = embedHeightFor(w) - 20;
+      // ① 메타를 넣었지만 아직 980으로 배치된 채 잰 보고(캐시로 미디어는 이미 load)
+      p.onEmbedReport(_report(lw: 980, h: embedHeightFor(980), media: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(p.state, PlayerState.loading, reason: '옛 배치로 잰 높이로 걷으면 실제의 약 36%로 굳는다');
+      expect(_box(tester), before, reason: '뼈대 높이가 줄었다 커지는 출렁임 없음');
+      // ② 배치는 상자 폭, innerWidth는 아직 980(UI 프로세스 배율 갱신 전) — 배치 폭으로 환산(innerWidth로 하면 w/980 ≈ 29~36%)
+      p.onEmbedReport(_report(lw: w, vw: 980, h: real, media: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(p.state, PlayerState.ok);
+      expect(_box(tester).height, closeTo(real, 0.5), reason: '최종 상자 높이 = 상자 폭 기준 실측');
+      expect(_box(tester).width, w);
+      await _drain(tester);
+    });
+
+    testWidgets('걷은 뒤에도 높이 보고를 따라감: 틀린 값 바로잡기 · 재생으로 임베드 높이가 바뀜 · 바닥 버튼은 그대로', (tester) async {
       final ctx = await _host(tester, size: _iphone15, padding: _iphone15Pad);
       await _openPlayer(tester, ctx);
       final p = _player(tester);
       final w = _box(tester).width;
-      // 980 폭으로 그린 문서의 내용 높이 1600 → 상자 폭 기준 1600 × w / 980
-      p.onEmbedReport(_report(vw: 980, h: 1600, media: true));
+      final button = tester.getRect(find.text('인스타에서 열기'));
+      // viewport가 늦게 먹어 980으로 두 번 잰 보고로 먼저 걷힘(비율 환산)
+      p.onEmbedReport(_report(lw: 980, h: embedHeightFor(980), media: true, stable: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_box(tester).height, closeTo(1600 * w / 980, 1));
+      expect(p.state, PlayerState.ok);
+      expect(_box(tester).height, closeTo(embedHeightFor(980) * w / 980, 1));
+      // 뒤늦게 상자 폭 배치로 다시 잰 보고 → 상자가 따라감
+      final real = embedHeightFor(w) - 80;
+      p.onEmbedReport(_report(lw: w, h: real, media: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_box(tester).height, closeTo(real, 0.5), reason: '걷을 때 값이 틀렸어도 바로잡힘');
+      // 재생을 눌러 임베드가 40 길어짐 → 부드럽게(AnimatedContainer) 따라감
+      p.onEmbedReport(_report(lw: w, h: real + 40, media: true, stable: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final mid = _box(tester).height;
+      expect(mid, greaterThan(real + 0.5));
+      expect(mid, lessThan(real + 40 - 0.5), reason: '움직임 줄이기가 아니면 애니메이션');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_box(tester).height, closeTo(real + 40, 0.5));
+      // 0.5pt 미만 흔들림은 무시
+      p.onEmbedReport(_report(lw: w, h: real + 40.3, media: true, stable: true));
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse, reason: '반올림 차이로 상자를 다시 움직이지 않음');
+      expect(tester.getRect(find.text('인스타에서 열기')), button, reason: '바닥 버튼은 상자 높이와 무관하게 고정');
+      expect(_box(tester).height, lessThanOrEqualTo(p.maxHeight));
+    });
+
+    testWidgets('걷은 뒤 넘치면 폭을 한 번 줄이되 지금 높이를 둔 채 새 폭 보고를 기다림(상한 = 가용 높이)', (tester) async {
+      final ctx = await _host(tester, size: _iphone15, padding: _iphone15Pad);
+      await _openPlayer(tester, ctx);
+      final p = _player(tester);
+      final w0 = _box(tester).width;
+      final real = embedHeightFor(w0) - 80;
+      p.onEmbedReport(_report(lw: w0, h: real, media: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(p.state, PlayerState.ok);
+      // 재생 뒤 머리·바닥이 길어져 가용 높이를 30 넘는 임베드(줄인 폭 = w0 − 24, 최소 240 위)
+      final extra = p.maxHeight - w0 * kEmbedMediaRatio + 30;
+      p.onEmbedReport(_report(lw: w0, h: w0 * kEmbedMediaRatio + extra, media: true, stable: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final w1 = _box(tester).width;
+      expect(w1, closeTo(w0 - 30 / kEmbedMediaRatio, 0.5));
+      expect(_box(tester).height, closeTo(real, 0.5), reason: '새 폭 보고 전에는 지금 높이 그대로(예상 높이로 튀지 않음)');
+      // 새 폭으로 다시 잰 보고 → 다 들어감(웹뷰 안 스크롤 없이 바닥 로고까지)
+      p.onEmbedReport(_report(lw: w1, h: w1 * kEmbedMediaRatio + extra, media: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_box(tester).height, closeTo(w1 * kEmbedMediaRatio + extra, 1));
+      expect(_box(tester).height, lessThanOrEqualTo(p.maxHeight + 0.5));
+    });
+
+    testWidgets('움직임 줄이기: 걷은 뒤 높이 변화가 바로(애니메이션 없음)', (tester) async {
+      final ctx = await _host(tester, size: _iphone15, padding: _iphone15Pad, reduceMotion: true);
+      await _openPlayer(tester, ctx);
+      final p = _player(tester);
+      final w = _box(tester).width;
+      final real = embedHeightFor(w) - 80;
+      p.onEmbedReport(_report(lw: w, h: real, media: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(p.state, PlayerState.ok);
+      p.onEmbedReport(_report(lw: w, h: real + 40, media: true, stable: true));
+      await tester.pump();
+      await tester.pump();
+      expect(_box(tester).height, closeTo(real + 40, 0.5));
+    });
+
+    testWidgets('걷기 페이드가 끝나면 덮개(RouteLoader·얼굴 사진)를 트리에서 빼 프레임 요청이 멈춤', (tester) async {
+      final ctx = await _host(tester, size: _iphone15, padding: _iphone15Pad);
+      await _openPlayer(tester, ctx);
+      final p = _player(tester);
+      expect(_playerLoader, findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isTrue, reason: '로딩 중에는 RouteLoader가 돈다');
+      final w = _box(tester).width;
+      p.onEmbedReport(_report(lw: w, h: embedHeightFor(w) - 30, media: true));
+      await tester.pump();
+      expect(p.state, PlayerState.ok);
+      expect(_playerLoader, findsOneWidget, reason: '200ms 크로스페이드 동안은 남아 있음');
+      expect(
+        tester.widget<TickerMode>(find.ancestor(of: _playerLoader, matching: find.byType(TickerMode)).first).enabled,
+        isFalse,
+        reason: '걷기 시작하면 덮개 틱은 꺼짐',
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
+      expect(_playerLoader, findsNothing);
+      expect(find.descendant(of: find.byType(PlayerBody), matching: find.byType(ReelFlight)), findsNothing);
+      expect(tester.binding.hasScheduledFrame, isFalse, reason: '재생 중 매 프레임 그리기 요청 없음(웹뷰 위 합성·배터리)');
+      expect(find.text('인스타에서 열기'), findsOneWidget);
     });
 
     testWidgets('임베드 불가(문서 끝 + 미디어 없음) → 같은 상자 크기에서 여기서 재생할 수 없어요 + [인스타에서 열기]', (tester) async {
@@ -168,7 +340,7 @@ void main() {
       await _openPlayer(tester, ctx);
       final p = _player(tester);
       final before = _box(tester);
-      p.onEmbedReport(_report(vw: before.width, h: 0, noMedia: true));
+      p.onEmbedReport(_report(lw: before.width, h: 0, noMedia: true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(p.state, PlayerState.failed);
@@ -211,12 +383,13 @@ void main() {
       final ctx = await _host(tester);
       await _openPlayer(tester, ctx);
       final p = _player(tester);
-      p.onEmbedReport(_report(vw: 980, h: 1500, vw0: 980));
+      p.onEmbedReport(_report(lw: 353, vw: 980, h: 1500));
       await tester.pump();
       await tester.longPress(find.text('인스타에서 열기'));
       await tester.pump();
       final text = ToastController.instance.currentText ?? '';
       expect(text, contains('innerWidth 980(주입 전 980)'));
+      expect(text, contains('배치 폭 353(주입 전 980)'));
       expect(text, contains('viewport 원래 없음'));
       expect(text, contains('scrollHeight 1500'));
       expect(text, contains('상자 '));
@@ -235,6 +408,11 @@ void main() {
       expect(js, contains('width=device-width'));
       expect(js, contains('TripinEmbed.postMessage'));
       expect(js, contains('rgb(0,0,0)'));
+      // 높이를 잰 폭 = 배치 폭(clientWidth). 메타를 넣은 직후 첫 보고는 건너뜀(그림 두 번·resize·0.5초 뒤부터)
+      expect(js, contains('d.documentElement.clientWidth'));
+      expect(js, contains('T.lw=cw'));
+      expect(js, contains('hold=true'));
+      expect(js, contains('if(!prep()||hold) return;'));
       for (final banned in ['display:none', 'display = \'none\'', 'visibility', '.remove()', 'removeChild', 'opacity']) {
         expect(js.contains(banned), isFalse, reason: '인스타 표기를 가리는 코드: $banned');
       }

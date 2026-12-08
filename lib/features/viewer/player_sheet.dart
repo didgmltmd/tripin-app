@@ -5,15 +5,23 @@
 //   (웹뷰 안 스크롤 없음, 바닥의 인스타 로고까지 보임). 상자 높이 = min(실측 높이, 가용 높이) — 9:16 고정은 버렸다(명세 §7 V1 원래 뜻).
 // - 웹뷰: 바탕 viewerBg(setBackgroundColor — 흰 화면 번쩍임 없음). 문서가 생기면(onProgress·onPageFinished) 스크립트 [kEmbedProbeJs] 주입:
 //   ① viewport 메타(width=device-width) — 인스타 /embed/에 없어 980px로 그린 뒤 줄여 보이던 것(재생 깨짐 추정 1순위)
-//   ② html·body 바탕 = 상자 바탕 ③ 내용 높이(ResizeObserver) ④ 미디어 load 신호(img.EmbeddedMediaImage·video)를 JS 채널 TripinEmbed로 보고.
+//   ② html·body 바탕 = 상자 바탕 ③ 내용 높이(ResizeObserver)와 그 높이를 잰 배치 폭(documentElement.clientWidth — innerWidth가 아님)
+//   ④ 미디어 load 신호(img.EmbeddedMediaImage·video)를 JS 채널 TripinEmbed로 보고.
 //   인스타 표기(프로필·View more on Instagram·로고)는 가리지 않는다(Meta 약관) — 숨기는 CSS를 넣지 않는다.
+// - 높이 환산 = 내용 높이 × 상자 폭 / 배치 폭. innerWidth(보이는 폭)는 iOS에서 배율이 UI 프로세스에서 비동기로 바뀌어, viewport를 넣은 직후
+//   한동안 '배치는 새 폭, innerWidth는 980'일 수 있다(그대로 쓰면 실제의 약 36% 높이). 그래서 ⓐ 배치 폭으로 환산하고 ⓑ 스크립트는 메타를 넣은
+//   직후 첫 보고를 건너뛰어 resize 또는 그림 두 번(늦어도 0.5초) 뒤부터 보내며 ⓒ 앱은 '같은 배치 폭으로 두 번 잰 보고(stable)' 또는
+//   '배치 폭이 넣기 전(lw0)과 달라진 보고'만 높이로 쓴다(아니면 뼈대 높이를 건드리지 않음 — 로딩 중 출렁임 없음).
 // - 덮개(로딩): 임베드 모양 뼈대 — 머리 띠(막대) · 미디어 4:5(그 저장의 얼굴 + scrim + RouteLoader + 단계 글: 불러오는 중 → 화면에 맞추는 중 → 영상 준비 중) · 바닥 띠(막대).
 //   실측 전 상자 높이 = 예상 임베드 높이(같은 높이의 뼈대). '높이 보고 + 미디어 load 신호'가 모두 온 뒤 200ms 크로스페이드로 걷는다
 //   (onPageFinished가 아님). 채널이 아무 말이 없으면(스크립트가 막힘) 문서 끝 + 4초 뒤 예상 높이로 걷는다.
+//   걷기 시작하면 덮개의 틱(RouteLoader 반복)을 끄고(TickerMode), 다 걷히면 덮개를 트리에서 뺀다 — 웹뷰 위에서 프레임이 쉬지 않고 도는 일 없음.
+// - 걷은 뒤에도 높이 보고를 계속 받아 상자 높이가 따라간다(AnimatedContainer, 움직임 줄이기면 바로·상한 = 가용 높이). 재생으로 임베드 높이가
+//   바뀌거나 걷을 때 값이 틀렸어도 바로잡힌다. 넘치면 폭 줄이기(한 번)도 걷은 뒤에 할 수 있다 — 그땐 지금 높이를 둔 채 새 폭 보고를 기다린다.
 // - 실패: 10초(kPlayerTimeout) 안에 못 그림 · 메인 프레임 오류 · 문서가 끝났는데 미디어가 없음(임베드 불가) · embedUrl 없음 · 웹뷰 없는 플랫폼
 //   = 같은 상자 크기 그대로, 미디어 가운데 글만 '여기서 재생할 수 없어요' + [인스타에서 열기](S secondary)로 크로스페이드(바닥 줄은 숨김, 높이 유지).
 // - 메인 프레임이 다른 주소로 가려 하면 막고 바깥 앱으로 넘김(시트 안에 갇히지 않음). gestureRecognizers 없음 → 세로 끌기는 시트 것.
-// - 디버그 빌드만(kDebugMode): 바닥 줄을 길게 누르면 '플레이어 진단' 토스트(innerWidth·주입 전 innerWidth·viewport 원래 유무·scrollHeight·
+// - 디버그 빌드만(kDebugMode): 바닥 줄을 길게 누르면 '플레이어 진단' 토스트(innerWidth·배치 폭과 각 주입 전 값·viewport 원래 유무·scrollHeight·
 //   내용 높이·상자 크기) + debugPrint, 보고가 올 때마다 debugPrint, setInspectable(true)(맥 Safari 개발자 메뉴). 릴리스에는 들어가지 않는다.
 // - Hero와의 관계(2026-12-08 확인): 플랫폼 뷰(WebViewWidget)는 이 시트(루트 Navigator의 PopupRoute) 안에만 있다. Flutter HeroController는
 //   from·to가 모두 PageRoute일 때만 비행을 시작하고(heroes.dart _maybeStartHeroTransition), Hero 자식(사진 층·릴스 카드)에는 플랫폼 뷰가 없다
@@ -125,6 +133,9 @@ class PlayerBodyState extends State<PlayerBody> {
   bool _anyReport = false;
   bool _pageDone = false;
 
+  /// 걷기 페이드가 끝나 덮개를 트리에서 뺐음(ok에서 다시 로딩으로 가지 않으므로 되돌리지 않는다)
+  bool _coverGone = false;
+
   /// 지금 그리는 상자(보고를 pt로 바꿀 때·진단)
   double _boxW = 0;
   double _boxH = 0;
@@ -142,6 +153,8 @@ class PlayerBodyState extends State<PlayerBody> {
   PlayerStage get stage => _stage;
   @visibleForTesting
   Size get boxSize => Size(_boxW, _boxH);
+  @visibleForTesting
+  double get maxHeight => _maxH;
 
   @override
   void initState() {
@@ -215,10 +228,11 @@ class PlayerBodyState extends State<PlayerBody> {
     });
   }
 
-  /// JS 채널 보고 하나(JSON: vw0·vp0·injected·vw·h·sh·media·noMedia·loaded)
+  /// JS 채널 보고 하나(JSON: vw0·lw0·vp0·injected·vw·lw·stable·h·sh·media·noMedia·loaded).
+  /// 걷은 뒤(ok)에도 받는다 — 상자 높이가 임베드 실제 높이를 따라간다. 실패 뒤에는 받지 않는다.
   @visibleForTesting
   void onEmbedReport(String message) {
-    if (!mounted || _state != PlayerState.loading) return;
+    if (!mounted || _state == PlayerState.failed) return;
     Map<String, Object?> data;
     try {
       final d = jsonDecode(message);
@@ -227,23 +241,24 @@ class PlayerBodyState extends State<PlayerBody> {
     } catch (_) {
       return;
     }
+    final loading = _state == PlayerState.loading;
     _anyReport = true;
     _last = data;
     if (kDebugMode) debugPrint('[플레이어] 보고 $data · 상자 ${_boxW.toStringAsFixed(0)}×${_boxH.toStringAsFixed(0)}');
     if (data['noMedia'] == true) {
-      _fail('문서가 끝났는데 미디어가 없음(임베드 불가)');
+      _fail('문서가 끝났는데 미디어가 없음(임베드 불가)'); // 로딩 중일 때만 — 걷은 뒤에는 아무것도 안 함
       return;
     }
-    final vw = _num(data['vw']);
+    final lw = _num(data['lw']);
     final ch = _num(data['h']);
     var next = _contentH;
     var stage = _stage;
-    if (vw > 0 && ch > 0 && _boxW > 0) {
-      // 폭을 줄인 직후: 새 폭으로 다시 그린 보고만 받는다(viewport가 먹은 문서는 innerWidth = 상자 폭.
+    if (embedReportTrusted(data) && ch > 0 && _boxW > 0) {
+      // 폭을 줄인 직후: 새 폭으로 다시 그린 보고만 받는다(viewport가 먹은 문서는 배치 폭 = 상자 폭.
       // viewport가 안 먹어 980 같은 넓은 폭으로 그린 문서는 비율로 바꿔 쓰므로 기다리지 않음)
-      if (_awaitRelayout && vw < 600 && (vw - _boxW).abs() > 2) return;
+      if (_awaitRelayout && lw < 600 && (lw - _boxW).abs() > 2) return;
       _awaitRelayout = false;
-      final h = ch * _boxW / vw;
+      final h = ch * _boxW / lw;
       if (!_adjusted && h > _maxH + 1) {
         // 한 번만: 머리·바닥 실제 높이를 알았으니 다 들어가는 폭으로 줄인다(웹뷰 안 스크롤 없음, 바닥 로고까지 보임)
         _adjusted = true;
@@ -252,27 +267,36 @@ class PlayerBodyState extends State<PlayerBody> {
         if (nw < _boxW - 1) {
           setState(() {
             _widthOverride = nw;
-            _contentH = null;
+            // 로딩 중이면 새 폭의 예상 높이(뼈대), 걷은 뒤면 지금 높이를 둔 채(빈 띠·잘림 없이) 새 폭 보고를 기다린다
+            if (loading) _contentH = null;
             _awaitRelayout = true;
           });
           return;
         }
       }
       next = h;
-      if (stage == PlayerStage.connecting || stage == PlayerStage.fitting) stage = PlayerStage.media;
+      if (loading && (stage == PlayerStage.connecting || stage == PlayerStage.fitting)) stage = PlayerStage.media;
     }
     final media = _media || data['media'] == true;
-    if (next != _contentH || stage != _stage || media != _media) {
+    // 0.5pt 미만 변화는 무시(문서 높이 반올림이 상자 높이를 매 보고마다 흔들지 않게)
+    final moved = next != null && (_contentH == null || (next - _contentH!).abs() >= 0.5);
+    if (moved || stage != _stage || media != _media) {
       setState(() {
-        _contentH = next;
+        if (moved) _contentH = next;
         _stage = stage;
         _media = media;
       });
     }
-    if (_contentH != null && _media && !_awaitRelayout) _reveal();
+    if (loading && _contentH != null && _media && !_awaitRelayout) _reveal();
   }
 
   static double _num(Object? v) => v is num ? v.toDouble() : 0;
+
+  /// 걷기 페이드가 끝남 — 덮개(RouteLoader·얼굴 사진)를 트리에서 뺀다
+  void _dropCover() {
+    if (!mounted || _state != PlayerState.ok || _coverGone) return;
+    setState(() => _coverGone = true);
+  }
 
   void _reveal() {
     if (!mounted || _state != PlayerState.loading) return;
@@ -351,14 +375,21 @@ class PlayerBodyState extends State<PlayerBody> {
                     fit: StackFit.expand,
                     children: [
                       if (web != null && !failed) WebViewWidget(controller: web, gestureRecognizers: const {}),
-                      IgnorePointer(
-                        ignoring: ok,
-                        child: AnimatedOpacity(
-                          opacity: ok ? 0 : 1,
-                          duration: const Duration(milliseconds: 200),
-                          child: _Cover(save: widget.save, failed: failed, stage: _stage, reel: _reel, reduce: reduce),
+                      if (!_coverGone)
+                        IgnorePointer(
+                          ignoring: ok,
+                          child: AnimatedOpacity(
+                            opacity: ok ? 0 : 1,
+                            duration: const Duration(milliseconds: 200),
+                            onEnd: ok ? _dropCover : null,
+                            // 걷기 시작하면 덮개 안 틱(RouteLoader 반복·단계 글 전환)을 끄고, 페이드가 끝나면 트리에서 뺀다
+                            // (투명해도 남아 있으면 재생 내내 매 프레임 그리기를 요청 — 플랫폼 뷰 위 합성·배터리 비용)
+                            child: TickerMode(
+                              enabled: !ok,
+                              child: _Cover(save: widget.save, failed: failed, stage: _stage, reel: _reel, reduce: reduce),
+                            ),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -384,9 +415,20 @@ String playerDiagnosis(Map<String, Object?> d, Size box, {required bool pageDone
   };
   final head = anyReport ? '' : (pageDone ? '채널 보고 없음 · ' : '문서 전 · ');
   return '$head'
-      'innerWidth ${n(d['vw'])}(주입 전 ${n(d['vw0'])}) · viewport 원래 $vp · '
+      'innerWidth ${n(d['vw'])}(주입 전 ${n(d['vw0'])}) · 배치 폭 ${n(d['lw'])}(주입 전 ${n(d['lw0'])}) · viewport 원래 $vp · '
       'scrollHeight ${n(d['sh'])} · 내용 ${n(d['h'])}\n'
       '상자 ${box.width.round()}×${box.height.round()} · 미디어 ${d['media'] == true ? '준비됨' : '기다림'}';
+}
+
+/// 보고의 높이를 믿고 써도 되는지: 같은 배치 폭으로 두 번 잰 보고(stable)이거나, 배치 폭이 viewport를 넣기 전(lw0)과 달라진 보고.
+/// 넣은 직후의 보고는 아직 옛 배치(980)로 잰 값일 수 있어, 그걸로 상자 높이를 바꾸면 뼈대가 줄었다 커지거나 틀린 높이로 걷힌다.
+/// (원래 viewport가 있던 문서·viewport가 안 먹은 문서는 배치 폭이 안 바뀌므로 두 번째 측정(stable)을 기다린다.)
+@visibleForTesting
+bool embedReportTrusted(Map<String, Object?> d) {
+  final lw = d['lw'], lw0 = d['lw0'];
+  if (lw is! num || lw <= 0) return false;
+  if (d['stable'] == true) return true;
+  return lw0 is num && lw0 > 0 && (lw - lw0).abs() > 2;
 }
 
 /// 상자 바탕(웹뷰 setBackgroundColor·문서 html/body) — 몰입 보기와 같은 검정(viewerBg는 라이트·다크 같은 값)
@@ -397,23 +439,30 @@ String _cssColor(Color c) =>
     'rgb(${(c.r * 255).round()},${(c.g * 255).round()},${(c.b * 255).round()})';
 
 /// 임베드 문서에 넣는 스크립트(여러 번 불려도 한 번만 설치 — 다시 부르면 지금 상태를 다시 보고).
-/// viewport 메타(data-tripin 표시)·바탕색을 넣고, 내용 높이·미디어 신호를 TripinEmbed 채널로 보낸다. 인스타 요소를 숨기거나 바꾸지 않는다.
+/// viewport 메타(data-tripin 표시)·바탕색을 넣고, 내용 높이·배치 폭·미디어 신호를 TripinEmbed 채널로 보낸다. 인스타 요소를 숨기거나 바꾸지 않는다.
+/// - 폭은 배치 폭(documentElement.clientWidth, lw)으로 잰다. innerWidth(vw)는 보이는 폭이라 iOS에서 배율 갱신(UI 프로세스, 비동기)
+///   전까지 옛 값(980)일 수 있다 — 진단용으로만 함께 보낸다.
+/// - 메타를 넣은 직후의 첫 보고는 건너뛰고(hold), resize 또는 그림 두 번(늦어도 0.5초) 뒤부터 보낸다.
+/// - stable = 이번 배치 폭이 바로 전 측정과 같음(앱이 '두 번 잰 폭'을 믿는 데 씀). 250ms 간격 측정이 두 번째 측정을 보장한다.
 String embedProbeScript(Color bg) => _kEmbedProbeJs.replaceAll('%BG%', _cssColor(bg));
 
 const String _kEmbedProbeJs = r'''
 (function(){
 var w=window,d=document;
 if(w.__tripin){w.__tripin.kick();return;}
-var T={vw0:0,vp0:null,injected:false,vw:0,dpr:w.devicePixelRatio||1,h:0,sh:0,media:false,noMedia:false,loaded:false};
-var loadedAt=0,last='',raf=0;
+var T={vw0:0,lw0:0,vp0:null,injected:false,vw:0,lw:0,stable:false,dpr:w.devicePixelRatio||1,h:0,sh:0,media:false,noMedia:false,loaded:false};
+var loadedAt=0,last='',raf=0,hold=false,plw=-1;
+function lw(){return d.documentElement.clientWidth||w.innerWidth;}
+function settle(){if(!hold) return;hold=false;kick();}
 function prep(){
   var hd=d.head||d.getElementsByTagName('head')[0];
   if(!hd||!d.body) return false;
-  if(T.vp0===null){T.vp0=d.querySelectorAll('meta[name="viewport"]').length>0;T.vw0=w.innerWidth;}
+  if(T.vp0===null){T.vp0=d.querySelectorAll('meta[name="viewport"]').length>0;T.vw0=w.innerWidth;T.lw0=lw();}
   if(!d.querySelector('meta[data-tripin]')){
     var m=d.createElement('meta');m.name='viewport';m.setAttribute('data-tripin','1');
     m.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no';
     hd.appendChild(m);T.injected=true;
+    hold=true;w.requestAnimationFrame(function(){w.requestAnimationFrame(settle);});setTimeout(settle,500);
   }
   d.documentElement.style.background='%BG%';d.body.style.background='%BG%';
   return true;
@@ -423,7 +472,7 @@ function media(){
   for(i=0;i<vs.length;i++){if(vs[i].readyState>=2) return 2;}
   var c=[],im=d.querySelectorAll('img.EmbeddedMediaImage');
   for(i=0;i<im.length;i++) c.push(im[i]);
-  if(!c.length){var a=d.images;for(i=0;i<a.length;i++){if(a[i].getBoundingClientRect().width>=w.innerWidth*0.5) c.push(a[i]);}}
+  if(!c.length){var a=d.images,half=lw()*0.5;for(i=0;i<a.length;i++){if(a[i].getBoundingClientRect().width>=half) c.push(a[i]);}}
   if(!c.length&&!vs.length) return 0;
   for(i=0;i<c.length;i++){if(c[i].complete&&c[i].naturalWidth>0) return 2;}
   return 1;
@@ -435,13 +484,15 @@ function height(){
   return Math.ceil(max+w.scrollY+(parseFloat(cs.marginBottom)||0)+(parseFloat(cs.paddingBottom)||0));
 }
 function post(){
-  if(!prep()) return;
-  var mm=media(),since=T.loaded?Date.now()-loadedAt:0;
-  T.vw=w.innerWidth;T.h=height();T.sh=d.documentElement.scrollHeight;
+  if(!prep()||hold) return;
+  var mm=media(),since=T.loaded?Date.now()-loadedAt:0,cw=lw();
+  T.vw=w.innerWidth;T.lw=cw;T.stable=cw===plw;plw=cw;
+  T.h=height();T.sh=d.documentElement.scrollHeight;
   T.media=mm===2||(T.loaded&&since>3000&&mm===1);
   T.noMedia=T.loaded&&since>3000&&mm===0;
   var s=JSON.stringify(T);
   if(s!==last){last=s;try{TripinEmbed.postMessage(s);}catch(x){}}
+  if(!T.stable) setTimeout(kick,120);
 }
 function kick(){if(raf) return;raf=w.requestAnimationFrame(function(){raf=0;post();});}
 w.__tripin={kick:kick,snap:function(){post();return JSON.stringify(T);}};
@@ -449,7 +500,7 @@ function start(){
   if(!prep()){setTimeout(start,50);return;}
   try{var ro=new ResizeObserver(kick);ro.observe(d.documentElement);ro.observe(d.body);}catch(x){}
   d.addEventListener('load',kick,true);d.addEventListener('loadeddata',kick,true);d.addEventListener('error',kick,true);
-  w.addEventListener('resize',kick);
+  w.addEventListener('resize',function(){hold=false;kick();});
   function done(){if(!T.loaded){T.loaded=true;loadedAt=Date.now();}kick();}
   if(d.readyState==='complete') done(); else w.addEventListener('load',done);
   var n=0,iv=setInterval(function(){n++;post();if(n>60) clearInterval(iv);},250);
