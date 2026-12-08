@@ -570,6 +570,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     return PollTask(
       run: _poll,
       every: PollEvery.connect,
+      name: 'connect-code',
       enabled: code != null && _phase == ConnectPhase.pending && !_finished,
       child: Scaffold(
         backgroundColor: c.bg,

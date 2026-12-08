@@ -74,6 +74,7 @@ $f = "C:\Users\PC-1\.puro\envs\stable\flutter\bin\flutter.bat"; Set-Location D:\
 
 - `.github/workflows/app-ios.yml`(서명 없이 빌드 확인)과 `app-ios-testflight.yml`은 **파일만 있습니다**. 맥 러너는 분 단위 비용이 10배라서 주인이 승인(O10)한 뒤에만 손으로 실행합니다.
 - 햅틱 손맛, 120Hz, 웹뷰 재생, 키체인, 유니버설 링크는 TestFlight 실기기에서만 확인할 수 있습니다.
+- 시험 빌드 진단: TestFlight(`TRIPIN_FLAVOR=beta`) 빌드는 설정 > 개발 > **진단**이 보입니다. 폴링 회차(키마다 마지막 회차·건너뛴 이유·받은 건수·마지막 오류)와 키보드·포커스·라우트 기록을 보여 주고 [복사]로 붙여 보냅니다. `--dart-define=TRIPIN_DIAG=true|false`로 켜고 끕니다(스토어 빌드는 끔).
 
 ## 주인 확인 항목(O1~O20) 요약
 

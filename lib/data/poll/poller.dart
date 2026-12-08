@@ -2,17 +2,25 @@
 // - 같은 키를 두 곳이 등록하면 하나로 합친다(주기는 짧은 쪽, 최소 500ms). 첫 회차는 every 뒤(처음 값은 공급자가 받음).
 // - 멈춤: 앱이 앞에 없음 · 글 입력 중(그 회차만 건너뜀) · 401로 멈춤 · 등록한 화면이 안 보임(when이 false).
 //   글 입력 중 = platform/keyboard.dart userIsTyping(): 지금 보이는 현재 라우트의 입력칸에 포커스가 있고 키보드가 실제로 올라와 있을 때만.
-//   (다른 라우트·숨은 탭에 포커스가 남았거나 키보드가 내려가 있으면 입력 중이 아니다 — 남은 포커스 하나로 장소 목록이 멈추지 않게.)
+//   (다른 라우트·숨은 탭에 포커스가 남았거나 키보드가 내려가 있으면 입력 중이 아니다.) 이 판정은 정의를 좁힌 것일 뿐,
+//   실기기 TestFlight 빌드 2의 '장소 목록이 실시간으로 안 바뀜'의 원인으로 확인된 것이 아니다 — 위젯 시험에서 가입 → 연결 화면 뒤
+//   글 입력 포커스는 옛 판정으로도 남지 않았다. 원인은 미확인이라 회차마다 결과를 남긴다(stats · 진단 기록 util/diag_log.dart).
 // - 앞으로 올 때·다시 연결될 때(·다시 로그인된 뒤) 즉시 1회 — 이 1회는 글 입력 중이어도 돈다(앱 밖에 있던 동안의 변화를 바로 받게).
 //   쓰기 중·세대가 바뀐 응답 버리기는 이 1회에도 그대로.
-// - 응답이 같으면 캐시에 넣지 않는다(applyServerData false). 쓰기 중·세대가 바뀐 응답은 버린다. 그 밖 오류는 조용히 다음 회차.
+// - 응답이 같으면 캐시에 넣지 않는다(applyServerData false). 쓰기 중·세대가 바뀐 응답은 버린다. 그 밖 오류는 조용히 다음 회차
+//   (화면에는 조용히 — 대신 stats에 마지막 오류를 남김).
+// - 회차 결과(PollStat — 키·과제마다): 마지막 회차 시각·결과(반영·같음·버림·오류·건너뛴 이유)·마지막 응답 크기(목록이면 개수)·마지막 오류·
+//   결과별 횟수. 결과가 바뀔 때·반영·오류는 진단 기록에도 남긴다(시험 빌드만). 설정 > 개발 > 진단이 보여 준다.
 // - 401: 모두 멈추고 loginAgain() 한 번 → 로그인되면 다시 켜고 즉시 1회.
 // - 폴링 결과에는 햅틱·큰 연출을 틀지 않는다(화면 몫).
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../../copy/diag_copy.dart';
 import '../../platform/keyboard.dart';
+import '../../util/clock.dart';
+import '../../util/diag_log.dart';
 import '../api/api_client.dart';
 import '../cache/resource_cache.dart';
 import '../models/session.dart';
@@ -33,6 +41,61 @@ bool defaultIsEditing() {
   }
 }
 
+/// 폴링 회차 하나의 결과(진단)
+enum PollResult {
+  applied(kPollApplied),
+  same(kPollSame),
+  droppedWriting(kPollDroppedWriting),
+  droppedGen(kPollDroppedGen),
+  error(kPollError),
+
+  /// 과제 회차가 끝남(연결 코드 상태 — 결과는 과제가 스스로 처리)
+  ran(kPollRan),
+  skipHalted(kPollSkipHalted),
+  skipBackground(kPollSkipBackground),
+  skipEditing(kPollSkipEditing),
+  skipHidden(kPollSkipHidden);
+
+  const PollResult(this.label);
+
+  /// 진단 글
+  final String label;
+
+  bool get skipped => name.startsWith('skip');
+}
+
+/// 키·과제 하나의 회차 기록(진단). 키가 풀렸다 다시 등록돼도(화면이 다시 붙음) 이어서 센다.
+class PollStat {
+  PollStat(this.name);
+
+  /// 'saves' · 'trip_3' · 과제 이름
+  final String name;
+
+  /// 마지막 회차 시각(건너뜀 포함)과 결과
+  DateTime? at;
+  PollResult? result;
+
+  /// 마지막으로 서버 응답을 받은 시각과 그 응답 크기(목록이면 개수, 아니면 null)
+  DateTime? fetchedAt;
+  int? size;
+
+  /// 마지막 오류와 그 시각
+  DateTime? errorAt;
+  String? error;
+
+  /// 결과별 횟수
+  final Map<PollResult, int> counts = {};
+}
+
+/// 회차 오류의 진단 글(ApiError는 상태·종류와 해석 실패 문구, 그 밖은 앞 120자)
+String pollErrorText(Object e) {
+  if (e is ApiError) {
+    final parse = e.data['parse'];
+    return 'ApiError ${e.status} ${e.code.name}${parse is String ? ' · $parse' : ''}';
+  }
+  return parseFailureText(e);
+}
+
 class _Reg {
   _Reg(this.every, this.when);
 
@@ -51,8 +114,9 @@ class _Entry {
 }
 
 class _Task {
-  _Task(this.run, this.every, this.when);
+  _Task(this.run, this.every, this.when, this.name);
 
+  final String name;
   final Future<void> Function(CancelToken cancel) run;
   final Duration every;
   final bool Function() when;
@@ -78,8 +142,43 @@ class Poller {
 
   final _entries = <ResKey, _Entry>{};
   final _tasks = <_Task>{};
+  final _stats = <String, PollStat>{};
   bool _halted = false;
   bool _foreground = true;
+
+  /// 키·과제마다 회차 기록(진단 — 처음 등록된 순서)
+  List<PollStat> get stats => List.unmodifiable(_stats.values);
+
+  /// 이 회차의 결과를 남긴다. 결과가 바뀔 때·반영·오류는 진단 기록에도(시험 빌드만).
+  void _note(String name, PollResult r, {Object? data, bool fetched = false, Object? error}) {
+    final s = _stats.putIfAbsent(name, () => PollStat(name));
+    final now = AppClock.now();
+    final changed = s.result != r;
+    s.at = now;
+    s.result = r;
+    s.counts[r] = (s.counts[r] ?? 0) + 1;
+    if (fetched) {
+      s.fetchedAt = now;
+      s.size = data is List ? data.length : (data is Map ? data.length : null);
+    }
+    String? err;
+    if (error != null) {
+      err = pollErrorText(error);
+      s.error = err;
+      s.errorAt = now;
+    }
+    if (DiagLog.enabled && (changed || r == PollResult.applied || r == PollResult.error)) {
+      DiagLog.add('poll', '$name ${r.label}${s.size != null && fetched ? ' ${s.size}건' : ''}${err != null ? ' · $err' : ''}');
+    }
+  }
+
+  /// 건너뛴 이유(건너뛰지 않으면 null). now(즉시 1회)면 입력 중이어도 돈다.
+  PollResult? _skipReason({required bool now}) {
+    if (_halted) return PollResult.skipHalted;
+    if (!_foreground) return PollResult.skipBackground;
+    if (!now && _isEditing()) return PollResult.skipEditing;
+    return null;
+  }
 
   /// 401로 모두 멈췄는지.
   bool get halted => _halted;
@@ -90,14 +189,8 @@ class Poller {
   /// 지금 폴러가 맡은 키(다시 연결 때 캐시의 '보이는 키 다시 받기'에서 뺌).
   Set<ResKey> get pollingKeys => _entries.keys.toSet();
 
-  /// 이 회차를 건너뛸지(멈춤 · 글 입력 중).
-  bool get paused => _blocked || _isEditing();
-
-  /// 401로 멈춤 · 앱이 뒤에(즉시 1회도 돌지 않는 멈춤)
-  bool get _blocked => _halted || !_foreground;
-
-  /// 이 회차를 건너뛸지. now(앞으로 옴·다시 연결의 즉시 1회)면 글 입력 중이어도 돈다.
-  bool _skip({required bool now}) => _blocked || (!now && _isEditing());
+  /// 정기 회차를 건너뛸지(401 멈춤 · 앱이 뒤 · 글 입력 중).
+  bool get paused => _skipReason(now: false) != null;
 
   Duration _interval(_Entry e) {
     Duration? ms;
@@ -120,22 +213,32 @@ class Poller {
 
   Future<void> _tick(_Entry e, {bool now = false}) async {
     if (e.running || !identical(_entries[e.key], e)) return;
-    if (_skip(now: now)) return;
-    if (!e.regs.any((r) => r.when())) return;
+    final name = e.key.diskName;
+    final skip = _skipReason(now: now) ?? (e.regs.any((r) => r.when()) ? null : PollResult.skipHidden);
+    if (skip != null) {
+      _note(name, skip);
+      return;
+    }
     e.running = true;
     final gen = cache.writeGen(e.key);
     try {
       final data = await cache.fetchRaw(e.key, cancel: e.cancel, auth: ApiAuth.none);
       if (!identical(_entries[e.key], e) || _halted) return;
       // 그사이 이 키에 쓰기가 있었으면 낡은 응답이라 버린다(낙관적 값을 덮지 않음). 다음 회차가 맞춘다.
-      if (cache.isWriting(e.key) || cache.writeGen(e.key) != gen) return;
-      cache.applyServerData<Object?>(e.key, data);
+      if (cache.isWriting(e.key) || cache.writeGen(e.key) != gen) {
+        _note(name, cache.isWriting(e.key) ? PollResult.droppedWriting : PollResult.droppedGen, data: data, fetched: true);
+        return;
+      }
+      final changed = cache.applyServerData<Object?>(e.key, data);
+      _note(name, changed ? PollResult.applied : PollResult.same, data: data, fetched: true);
       cache.emitPolled(e.key, data);
     } on ApiError catch (err) {
+      if (err.code != ApiCode.aborted) _note(name, PollResult.error, error: err);
       // 기다리지 않는다: 이 회차가 끝나야(running=false) 로그인 뒤 재개 회차가 바로 돈다.
       if (err.code == ApiCode.unauthorized) unawaited(_halt());
-    } on Object {
-      // 그 밖의 오류는 조용히 다음 회차(오프라인 띠는 ApiClient가 켬)
+    } on Object catch (err) {
+      // 그 밖의 오류는 조용히 다음 회차(오프라인 띠는 ApiClient가 켬) — 진단에는 남긴다
+      _note(name, PollResult.error, error: err);
     } finally {
       e.running = false;
     }
@@ -155,6 +258,7 @@ class Poller {
   Future<void> _halt() async {
     if (_halted) return;
     _halted = true;
+    DiagLog.add('poll', kDiagHalted);
     for (final e in _entries.values) {
       e.timer?.cancel();
       e.timer = null;
@@ -189,6 +293,7 @@ class Poller {
   void setForeground(bool on) {
     if (_foreground == on) return;
     _foreground = on;
+    DiagLog.add('app', on ? kDiagForeground : kDiagBackground);
     if (on) tickAllNow();
   }
 
@@ -213,9 +318,9 @@ class Poller {
 
   /// 캐시 밖 루프(연결 코드 상태 2초)에 같은 규칙: 멈춤 회차 건너뜀, 앞으로 옴·다시 연결 즉시 1회,
   /// 401이면 모든 폴러와 함께 멈추고 다시 로그인 한 번. run이 던지는 그 밖 오류는 조용히 다음 회차.
-  /// run은 CancelToken을 받는다(해제하면 취소). 해제 함수를 돌려준다.
-  VoidCallback addTask(Future<void> Function(CancelToken cancel) run, Duration every, [bool Function()? when]) {
-    final t = _Task(run, every, when ?? () => true);
+  /// run은 CancelToken을 받는다(해제하면 취소). name은 진단 기록의 이름. 해제 함수를 돌려준다.
+  VoidCallback addTask(Future<void> Function(CancelToken cancel) run, Duration every, [bool Function()? when, String name = 'task']) {
+    final t = _Task(run, every, when ?? () => true, name);
     _tasks.add(t);
     _nextTask(t);
     return () {
@@ -237,14 +342,21 @@ class Poller {
 
   Future<void> _runTask(_Task t, {bool now = false}) async {
     if (!t.alive || t.busy) return;
-    if (_skip(now: now) || !t.when()) return _nextTask(t);
+    final skip = _skipReason(now: now) ?? (t.when() ? null : PollResult.skipHidden);
+    if (skip != null) {
+      _note(t.name, skip);
+      return _nextTask(t);
+    }
     t.busy = true;
     try {
       await t.run(t.cancel);
+      _note(t.name, PollResult.ran);
     } on ApiError catch (err) {
+      if (err.code != ApiCode.aborted) _note(t.name, PollResult.error, error: err);
       if (err.code == ApiCode.unauthorized) unawaited(_halt());
-    } on Object {
-      // 조용히 다음 회차
+    } on Object catch (err) {
+      // 조용히 다음 회차(진단에는 남김)
+      _note(t.name, PollResult.error, error: err);
     } finally {
       t.busy = false;
       _nextTask(t);

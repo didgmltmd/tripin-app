@@ -11,7 +11,7 @@
 // | 도움·의견   | 인스타 DM으로 문의하기(@tripin.kr) · 버전                            |                                       |
 // | 약관·정보   | 개인정보처리방침 · 오픈소스 라이선스 · 지도 데이터 © OpenStreetMap   |                                       |
 // | (계정)      | 로그아웃 · 계정 삭제                                                 | 계정 삭제(백엔드 #4 — account_delete) |
-// | 개발        | 그래픽 확인(디버그 빌드만)                                           |                                       |
+// | 개발        | 그래픽 확인(디버그 빌드만) · 진단(시험 빌드만 — Env.diagnostics)     |                                       |
 //
 // 보임 규칙: 준비 중 줄은 soonShown(id)로 스스로 숨고, 묶음 안 줄이 모두 숨으면 묶음(소제목·안내 글)까지 빠진다(SettingsSection.shownItems).
 // 그래서 안내 글(note)은 그 묶음 줄을 풀어 쓰는 글만 둔다. 줄과 상관없이 늘 보여야 하는 안내(닉네임 계정 잃음 경고)는
@@ -19,11 +19,14 @@
 import 'package:flutter/foundation.dart';
 
 import '../../copy/copy.dart' show kOsmAttribution;
+import '../../copy/diag_copy.dart' show kDiagLabel;
 import '../../copy/soon.dart';
 import '../../data/session_controller.dart' show SessionState;
 import '../../ui/icons/tripin_icon.dart';
 import '../auth/sign_out.dart' show hasSocialMethod;
+import '../../util/diag_log.dart';
 import 'device_settings.dart';
+import 'diagnostics_sheet.dart';
 import 'settings_actions.dart';
 import 'settings_copy.dart';
 import 'settings_rows.dart' show SettingsTrailing;
@@ -160,6 +163,7 @@ class SettingsActionItem extends SettingsItem {
 
 bool _hasLinks(SettingsEnv e) => e.session.links.isNotEmpty;
 bool _debugOnly(SettingsEnv e) => kDebugMode;
+bool _diagOnly(SettingsEnv e) => DiagLog.enabled;
 String? _nickAccountNote(SettingsEnv e) => hasSocialMethod(e.session.methods) ? null : kNickAccountNote;
 String? _displayNote(SettingsEnv e) => kDisplayNote;
 String? _dataNote(SettingsEnv e) => kUsageReportNote;
@@ -241,6 +245,10 @@ const List<SettingsSection> kSettingsSpec = [
   SettingsSection(
     SettingsSectionId.dev,
     title: kSectionDev,
-    items: [SettingsActionItem(TI.image, kGalleryLabel, openGallery, when: _debugOnly)],
+    items: [
+      SettingsActionItem(TI.image, kGalleryLabel, openGallery, when: _debugOnly),
+      // 시험 빌드(TestFlight) 진단: 폴링 회차·키보드·라우트 기록을 보고 복사(features/settings/diagnostics_sheet.dart)
+      SettingsActionItem(TI.info, kDiagLabel, openDiagnostics, when: _diagOnly),
+    ],
   ),
 ];

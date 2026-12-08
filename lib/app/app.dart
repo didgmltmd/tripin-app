@@ -2,6 +2,7 @@
 // 시작 때 한 번: dataWiringProvider 읽기, 401 다시 로그인 처리기(requireLogin, 닫으면 /onboarding), 사용자 바뀜 → 이미지 캐시 비움,
 // 딥링크 구독, 앱 앞/뒤 → 폴러·세션, 오프라인이 꺼지는 순간 토스트 '다시 연결됐어요'(햅틱 없음).
 // 키보드 규칙은 platform/keyboard.dart 한 곳(스크롤 끌기는 키보드를 닫지 않음 — Flutter 기본 manual).
+// 시험 빌드 진단(Env.diagnostics — TestFlight): 키보드·포커스·라우트 기록(KeyboardDiag)을 켠다(util/diag_log.dart).
 // 오프라인 띠는 builder가 아니라 지금 화면의 위 바 아래에 붙는다(§7 G — OfflineBand).
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -13,6 +14,7 @@ import '../data/api/api_client.dart';
 import '../data/offline.dart';
 import '../data/providers.dart';
 import '../features/auth/require_login.dart';
+import '../platform/keyboard_diag.dart';
 import '../ui/graphics/flight_host.dart';
 import '../ui/reel/session_image.dart';
 import '../ui/theme/theme.dart';
@@ -20,6 +22,7 @@ import '../ui/theme/tripin_colors.dart';
 import '../ui/theme/tripin_text.dart';
 import '../ui/widgets/offline_band.dart';
 import '../ui/widgets/toast.dart';
+import '../util/diag_log.dart';
 import 'deep_links.dart';
 import 'lifecycle.dart';
 import 'route_watch.dart';
@@ -84,6 +87,7 @@ class _TripinAppState extends ConsumerState<TripinApp> {
     DeepLinks.instance.sheetContext = AppNav.sheetContext;
     DeepLinks.instance.attach(router: _router, container: container, initial: widget.initialLink, stream: widget.linkStream);
     _life = LifecycleBridge(container);
+    KeyboardDiag.install(where: () => diagPath(_router.routerDelegate.currentConfiguration.uri));
   }
 
   void _onOffline() {
@@ -96,6 +100,7 @@ class _TripinAppState extends ConsumerState<TripinApp> {
   void dispose() {
     _offline.removeListener(_onOffline);
     _life?.dispose();
+    KeyboardDiag.uninstall();
     DeepLinks.instance.detach();
     _api?.setLoginHandler(null);
     if (widget.router == null) _router.dispose();

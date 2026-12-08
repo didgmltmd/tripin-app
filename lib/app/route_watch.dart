@@ -5,6 +5,7 @@
 //   `RouteWatch.keepFlights()`를 불러 그 한 번(이 프레임과 다음 프레임)만 점프를 막는다.
 // - 루트 PopupRoute 목록(popups): 로그아웃·딥링크·F1 완료가 열린 시트·메뉴를 모두 닫을 때 씀.
 // - 키보드(platform/keyboard.dart): 바뀔 때마다 글 입력 포커스를 푼다(라우트가 바뀌면 키보드가 따라가지 않게 — 앱의 모든 Navigator가 이 관찰자를 씀).
+//   시험 빌드는 바뀌는 순간(풀기 전)의 주소·포커스·키보드를 진단 기록에 남긴다(platform/keyboard_diag.dart).
 // 라우터를 만들 때(buildRouter) RouteWatch.reset()으로 새 관찰자를 만든다(시험마다 앱을 새로 띄워도 목록이 섞이지 않게).
 import 'dart:async';
 
@@ -12,6 +13,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../platform/keyboard.dart';
+import '../platform/keyboard_diag.dart';
 import '../ui/graphics/flight_host.dart';
 
 class RouteWatch extends NavigatorObserver {
@@ -104,6 +106,7 @@ class RouteWatch extends NavigatorObserver {
     } else {
       stack.add(route);
     }
+    KeyboardDiag.route(name, 'push', route);
     _changed();
   }
 
@@ -113,6 +116,7 @@ class RouteWatch extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     stack.remove(route);
+    KeyboardDiag.route(name, 'pop', route);
     if (route is TransitionRoute && route.animation != null && !route.animation!.isDismissed) {
       final a = route.animation!;
       leaving.add(route);
@@ -140,6 +144,7 @@ class RouteWatch extends NavigatorObserver {
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
     stack.remove(route);
+    KeyboardDiag.route(name, 'remove', route);
     _changed();
   }
 
@@ -155,6 +160,7 @@ class RouteWatch extends NavigatorObserver {
         stack.add(newRoute);
       }
     }
+    KeyboardDiag.route(name, 'replace', newRoute);
     _changed();
   }
 

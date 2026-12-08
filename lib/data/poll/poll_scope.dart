@@ -73,7 +73,10 @@ class _PollScopeState extends ConsumerState<PollScope> {
 
 /// 캐시 밖 루프(F4 연결 코드 상태 2초)를 폴러와 같은 규칙으로. enabled가 false면 돌지 않는다(만료·연결 완료 뒤 멈춤).
 class PollTask extends ConsumerStatefulWidget {
-  const PollTask({super.key, required this.run, required this.every, this.enabled = true, required this.child});
+  const PollTask({super.key, required this.run, required this.every, this.enabled = true, this.name = 'task', required this.child});
+
+  /// 진단 기록의 이름(설정 > 개발 > 진단)
+  final String name;
 
   /// 한 회차. 화면이 사라지면 cancel이 취소된다.
   final Future<void> Function(CancelToken cancel) run;
@@ -93,7 +96,7 @@ class _PollTaskState extends ConsumerState<PollTask> {
     _off?.call();
     _off = null;
     if (!widget.enabled) return;
-    _off = ref.read(pollerProvider).addTask((c) => widget.run(c), widget.every, () => _visible);
+    _off = ref.read(pollerProvider).addTask((c) => widget.run(c), widget.every, () => _visible, widget.name);
   }
 
   @override

@@ -14,6 +14,10 @@ abstract final class Env {
   /// 시험 전용: 있으면 SecureSidStore보다 먼저 쓴다(디버그 빌드에서만, 명세 §10.9).
   static const testSid = String.fromEnvironment('TRIPIN_TEST_SID');
 
+  /// 시험 빌드 진단(폴링 회차·키보드·포커스·라우트 기록과 설정 > 개발 > 진단). 기본은 TestFlight('beta') 빌드만 켬 —
+  /// 실기기에서만 나는 문제(2026-12-09 빌드 2 보고: 키보드가 따라옴·장소 목록이 실시간으로 안 바뀜)의 원인을 잡으려고(util/diag_log.dart).
+  static const diagnostics = bool.fromEnvironment('TRIPIN_DIAG', defaultValue: flavor == 'beta');
+
   /// 'readonly'면 ApiClient가 GET 아닌 요청을 보내기 전에 막는다.
   static bool get isReadonly => flavor == 'readonly';
 

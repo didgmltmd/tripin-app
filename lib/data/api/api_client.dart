@@ -213,10 +213,11 @@ class ApiClient {
     final json = await _call(path, method: method, body: body, cancel: cancel, auth: auth, retryServer: method == 'GET');
     try {
       return parse(json);
-    } on FormatException {
-      throw const ApiError(0, ApiCode.server, kServerText);
-    } on TypeError {
-      throw const ApiError(0, ApiCode.server, kServerText);
+    } on FormatException catch (e) {
+      // 해석 실패는 status 0 + data['parse'](진단용 — 문구만, 응답 본문은 담지 않음)
+      throw ApiError(0, ApiCode.server, kServerText, {'parse': parseFailureText(e)});
+    } on TypeError catch (e) {
+      throw ApiError(0, ApiCode.server, kServerText, {'parse': parseFailureText(e)});
     }
   }
 
@@ -309,6 +310,12 @@ class ApiClient {
     }
     return RawResponse(res.statusCode ?? 0, data, parsed: parsed);
   }
+}
+
+/// 응답 해석 실패의 진단 글(형식 오류는 문구만 — 원문 JSON(캡션 등)을 담지 않게, 그 밖은 앞 120자).
+String parseFailureText(Object e) {
+  final t = e is FormatException ? 'FormatException: ${e.message}' : e.toString();
+  return t.length > 120 ? '${t.substring(0, 120)}…' : t;
 }
 
 /// 이 기기 플랫폼 이름(User-Agent).

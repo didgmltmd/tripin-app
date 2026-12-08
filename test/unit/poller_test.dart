@@ -1,10 +1,12 @@
-// 폴러(명세 §4.9, fake_async): 합치기 · 최소 간격 · 멈춤 조건 · 쓰기 중 응답 버림 · 같은 값 무시 · 401 멈춤 · 과제 루프.
+// 폴러(명세 §4.9, fake_async): 합치기 · 최소 간격 · 멈춤 조건 · 쓰기 중 응답 버림 · 같은 값 무시 · 401 멈춤 · 과제 루프 ·
+// 회차 기록(진단 — 실기기 '장소 목록이 실시간으로 안 바뀜'의 원인을 잡으려고 키마다 마지막 회차·건너뛴 이유·마지막 오류를 남김).
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/data/api/api_client.dart';
 import 'package:tripin/data/cache/resource_cache.dart';
 import 'package:tripin/data/models/models.dart';
 import 'package:tripin/data/poll/poller.dart';
+import 'package:tripin/util/diag_log.dart';
 
 import '../support/fake_api.dart';
 
@@ -245,6 +247,109 @@ void main() {
       expect(gets('/saves'), 2);
       expect(api.offline.isOffline, isFalse);
       poller.dispose();
+    });
+  });
+
+  group('회차 기록(진단)', () {
+    PollStat stat(String name) => poller.stats.firstWhere((s) => s.name == name);
+    List<String> diag() => [for (final e in DiagLog.events) '${e.tag} ${e.text}'];
+
+    setUp(() {
+      DiagLog.debugEnabled = true;
+      DiagLog.clear();
+    });
+    tearDown(() {
+      DiagLog.debugEnabled = null;
+      DiagLog.clear();
+    });
+
+    test('키마다 마지막 회차 결과·건너뛴 이유·받은 건수·횟수를 남기고, 결과가 바뀔 때·반영·오류는 진단 기록에도', () {
+      fakeAsync((fa) {
+        make();
+        var visible = false;
+        poller.register(ResKey.saves, PollEvery.saves, () => visible);
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').result, PollResult.skipHidden);
+        visible = true;
+        editing = true;
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').result, PollResult.skipEditing);
+        editing = false;
+        poller.setForeground(false);
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').result, PollResult.skipBackground);
+        poller.setForeground(true);
+        fa.flushMicrotasks();
+        final n = api.serverSaves.length;
+        expect(stat('saves').result, PollResult.applied, reason: '앞으로 온 즉시 1회 — 캐시에 처음 넣음');
+        expect(stat('saves').size, n);
+        expect(stat('saves').fetchedAt, isNotNull);
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').result, PollResult.same);
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').counts[PollResult.same], 2);
+        api.failNext('GET', '/saves', status: 404);
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').result, PollResult.error);
+        expect(stat('saves').error, 'ApiError 404 notFound');
+        expect(stat('saves').errorAt, isNotNull);
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').result, PollResult.same, reason: '다음 회차는 다시 받음');
+        expect(stat('saves').error, 'ApiError 404 notFound', reason: '마지막 오류는 남겨 둠');
+        expect(stat('saves').counts[PollResult.skipHidden], 1);
+        expect(stat('saves').counts[PollResult.skipEditing], 1);
+        expect(stat('saves').counts[PollResult.skipBackground], 1);
+        expect(diag(), [
+          'poll saves ${PollResult.skipHidden.label}',
+          'poll saves ${PollResult.skipEditing.label}',
+          'app 앱 뒤',
+          'poll saves ${PollResult.skipBackground.label}',
+          'app 앱 앞',
+          'poll saves ${PollResult.applied.label} $n건',
+          'poll saves ${PollResult.same.label} $n건',
+          'poll saves ${PollResult.error.label} · ApiError 404 notFound',
+          'poll saves ${PollResult.same.label} $n건',
+        ], reason: '같은 결과가 이어지면 한 번만(반영·오류는 매번)');
+        poller.dispose();
+      });
+    });
+
+    test('쓰기 가드로 버린 응답과 응답 해석 실패도 남김(화면에는 조용히)', () {
+      fakeAsync((fa) {
+        make();
+        cache.load<TripDetail>(ResKey.trip(1));
+        fa.flushMicrotasks();
+        poller.register(ResKey.trip(1), PollEvery.trip);
+        final done = cache.beginWrite([ResKey.trip(1)]);
+        fa.elapse(PollEvery.trip);
+        expect(stat('trip_1').result, PollResult.droppedWriting);
+        done();
+        poller.register(ResKey.saves, PollEvery.saves);
+        api.serverSaves.add({'title': 'id 없는 저장'});
+        fa.elapse(PollEvery.saves);
+        expect(stat('saves').result, PollResult.error);
+        expect(stat('saves').error, startsWith('ApiError 0 server · FormatException: '), reason: '해석 실패 = status 0 + 원인 문구(본문은 담지 않음)');
+        expect(stat('saves').error, isNot(contains('id 없는 저장')));
+        poller.dispose();
+      });
+    });
+
+    test('과제(연결 코드 상태)도 이름으로 남김 · 진단이 꺼져 있으면 회차 기록만(진단 기록 0)', () {
+      fakeAsync((fa) {
+        DiagLog.debugEnabled = false;
+        make();
+        var runs = 0;
+        poller.addTask((c) async => runs += 1, const Duration(seconds: 2), null, 'connect-code');
+        fa.elapse(const Duration(seconds: 2));
+        expect(runs, 1);
+        expect(stat('connect-code').result, PollResult.ran);
+        poller.addTask((c) async => throw const FormatException('모양이 달라요'), const Duration(seconds: 2), null, 'broken');
+        fa.elapse(const Duration(seconds: 2));
+        expect(stat('broken').result, PollResult.error);
+        expect(stat('broken').error, 'FormatException: 모양이 달라요');
+        expect(DiagLog.events, isEmpty);
+        poller.dispose();
+      });
     });
   });
 }
