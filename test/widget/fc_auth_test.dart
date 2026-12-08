@@ -96,23 +96,107 @@ void main() {
     expect(app.container.read(sessionProvider).user, isNull);
   });
 
-  testWidgets('A4 로그아웃(닉네임 계정): 확인 시트 → [로그아웃] 기다림 → 시트 모두 닫힘 → /onboarding + 토스트', (tester) async {
-    final app = await pumpApp(tester);
-    unawaited(confirmSignOut(app.rootContext));
-    await tester.pumpAndSettle();
-    expect(find.text(kSignOutTitle), findsOneWidget);
-    expect(find.text(kSignOutSub), findsOneWidget);
-    await tester.tap(find.text(kSignOutConfirm));
-    await tester.pumpAndSettle();
-    expect(app.location, '/onboarding');
-    expect(RouteWatch.root.popups, isEmpty);
-    expect(ToastController.instance.currentText, kSignedOutText);
-    expect(app.container.read(sessionProvider).user, isNull);
-    expect(app.api.calls.any((c) => c.method == 'POST' && c.path == '/logout'), isTrue);
+  group('A4 로그아웃 막아 세우기(닉네임 계정 = methods 비어 있음)', () {
+    bool loggedOut(AppHarness app) => app.api.calls.any((c) => c.method == 'POST' && c.path == '/logout');
+
+    testWidgets('① 다시 들어올 수 없어요 시트: 지금 계정의 저장·여행 수(캐시) + 기본 [로그아웃 안 함] → 그대로', (tester) async {
+      final app = await pumpApp(tester);
+      final cache = app.container.read(cacheProvider);
+      // 여행 목록도 캐시에 있게(장소 탭에서 시작하면 저장만 받아 둠)
+      await cache.load<List<Trip>>(ResKey.trips);
+      final saves = cache.peek<List<Save>>(ResKey.saves)!.length;
+      final trips = cache.peek<List<Trip>>(ResKey.trips)!.length;
+      expect(saves, greaterThan(0));
+      unawaited(confirmSignOut(app.rootContext));
+      await tester.pumpAndSettle();
+      expect(find.text(kSignOutGuardTitle), findsOneWidget);
+      expect(findText(signOutGuardSub(withCounts: true)), findsOneWidget);
+      Finder inGuard(String s) => find.descendant(of: find.byType(SignOutGuardBody), matching: find.text(s));
+      expect(inGuard(kSignOutSavesLabel), findsOneWidget);
+      expect(inGuard(signOutCountText(saves)), findsWidgets);
+      expect(inGuard(kSignOutTripsLabel), findsOneWidget);
+      expect(inGuard(signOutCountText(trips)), findsWidgets);
+      // 기본 버튼이 주 버튼(위), 위험은 아래 글자 버튼
+      expect(tester.getCenter(find.text(kSignOutKeep)).dy, lessThan(tester.getCenter(find.text(kSignOutAnyway)).dy));
+      await tester.tap(find.text(kSignOutKeep));
+      await tester.pumpAndSettle();
+      expect(RouteWatch.root.popups, isEmpty);
+      expect(loggedOut(app), isFalse);
+      expect(app.container.read(sessionProvider).user, isNotNull);
+      expect(app.location, startsWith('/places'));
+    });
+
+    testWidgets('바깥 누름도 로그아웃 안 함 · 캐시에 없으면 수 카드 없이 계정 문구', (tester) async {
+      final app = await pumpApp(tester);
+      app.container.read(cacheProvider).clearAll();
+      bool? r;
+      unawaited(confirmSignOut(app.rootContext).then((v) => r = v));
+      await tester.pumpAndSettle();
+      expect(findText(signOutGuardSub(withCounts: false)), findsOneWidget);
+      expect(find.text(kSignOutSavesLabel), findsNothing);
+      await tester.tapAt(const Offset(195, 100));
+      await tester.pumpAndSettle();
+      expect(r, isFalse);
+      expect(RouteWatch.root.popups, isEmpty);
+      expect(loggedOut(app), isFalse);
+    });
+
+    testWidgets('② [그래도 로그아웃] → 한 번 더 확인: [취소]면 그대로, [로그아웃]이면 /onboarding + 토스트', (tester) async {
+      final app = await pumpApp(tester);
+      final cache = app.container.read(cacheProvider);
+      final saves = cache.peek<List<Save>>(ResKey.saves)!.length;
+      final trips = cache.peek<List<Trip>>(ResKey.trips)?.length;
+      unawaited(confirmSignOut(app.rootContext));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kSignOutAnyway));
+      await tester.pumpAndSettle();
+      expect(find.text(kSignOutGuardTitle), findsNothing);
+      expect(find.text(kSignOutFinalTitle), findsOneWidget);
+      expect(find.text(signOutFinalSub(saves: saves, trips: trips)), findsOneWidget);
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(RouteWatch.root.popups, isEmpty);
+      expect(loggedOut(app), isFalse, reason: '2단에서 그만두면 로그아웃하지 않음');
+
+      unawaited(confirmSignOut(app.rootContext));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kSignOutAnyway));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kSignOutConfirm));
+      await tester.pumpAndSettle();
+      expect(app.location, '/onboarding');
+      expect(RouteWatch.root.popups, isEmpty);
+      expect(ToastController.instance.currentText, kSignedOutText);
+      expect(app.container.read(sessionProvider).user, isNull);
+      expect(loggedOut(app), isTrue);
+    });
+
+    testWidgets('소셜 수단이 있으면 막지 않고 바로 로그아웃(지금처럼)', (tester) async {
+      final app = await pumpApp(tester);
+      app.api.serverSession['methods'] = ['kakao'];
+      await app.container.read(sessionProvider.notifier).refresh();
+      await tester.pumpAndSettle();
+      unawaited(confirmSignOut(app.rootContext));
+      await tester.pumpAndSettle();
+      expect(find.text(kSignOutGuardTitle), findsNothing);
+      expect(find.text(kSignOutFinalTitle), findsNothing);
+      expect(app.location, '/onboarding');
+      expect(loggedOut(app), isTrue);
+    });
   });
 
-  test('hasSocialMethod', () {
+  test('hasSocialMethod: 서버 identities의 provider가 하나라도 있으면 다시 로그인할 수 있음', () {
+    expect(hasSocialMethod(const []), isFalse);
     expect(hasSocialMethod(['nickname']), isFalse);
     expect(hasSocialMethod(['nickname', 'kakao']), isTrue);
+    expect(hasSocialMethod(['google']), isTrue);
+    expect(hasSocialMethod(['apple']), isTrue);
+  });
+
+  test('2단 확인 보조 줄: 0보다 큰 기록만, 없으면 계정 문구(조사 와·를)', () {
+    expect(signOutFinalSub(saves: 14, trips: 2), '저장한 장소 14개와 여행 2개를 다시 볼 수 없어요.');
+    expect(signOutFinalSub(saves: 14, trips: 0), '저장한 장소 14개를 다시 볼 수 없어요.');
+    expect(signOutFinalSub(trips: 3), '여행 3개를 다시 볼 수 없어요.');
+    expect(signOutFinalSub(), '이 계정으로 다시 들어올 수 없어요.');
   });
 }

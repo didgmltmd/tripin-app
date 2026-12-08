@@ -294,12 +294,15 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
-  testWidgets('A4: [로그아웃] → 확인 시트(웹 문구) → [로그아웃] → /onboarding, 설정 화면 없어짐', (tester) async {
+  testWidgets('A4: [로그아웃](닉네임 계정) → 다시 들어올 수 없어요 → [그래도 로그아웃] → 한 번 더 [로그아웃] → /onboarding, 설정 화면 없어짐', (tester) async {
     final app = await _open(tester);
     await tester.tap(find.text(kSettingsSignOut));
     await settle(tester);
-    expect(find.text(kSignOutTitle), findsOneWidget);
-    expect(find.text(kSignOutSub), findsOneWidget);
+    expect(find.text(kSignOutGuardTitle), findsOneWidget);
+    expect(find.text(kSignOutKeep), findsOneWidget);
+    await tester.tap(find.text(kSignOutAnyway));
+    await settle(tester);
+    expect(find.text(kSignOutFinalTitle), findsOneWidget);
     await tester.tap(find.text(kSignOutConfirm).last);
     await settle(tester);
     expect(app.location, '/onboarding');
