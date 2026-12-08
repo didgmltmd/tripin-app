@@ -141,6 +141,39 @@ void main() {
       expect(loggedOut(app), isFalse);
     });
 
+    testWidgets('새로 만든 빈 계정(캐시 값 0): 1단도 2단처럼 0은 빼고 카드 없이 계정 문구 · 하나만 0이면 그 줄만 뺌', (tester) async {
+      final app = await pumpApp(tester);
+      final cache = app.container.read(cacheProvider);
+      cache.put<List<Save>>(ResKey.saves, const []);
+      cache.put<List<Trip>>(ResKey.trips, const []);
+      unawaited(confirmSignOut(app.rootContext));
+      await tester.pumpAndSettle();
+      expect(find.text(kSignOutGuardTitle), findsOneWidget);
+      expect(findText(signOutGuardSub(withCounts: false)), findsOneWidget, reason: "'아래 기록'이 아니라 '이 계정의 기록'");
+      Finder inGuard(String s) => find.descendant(of: find.byType(SignOutGuardBody), matching: find.text(s));
+      expect(inGuard(kSignOutSavesLabel), findsNothing);
+      expect(inGuard(kSignOutTripsLabel), findsNothing);
+      expect(inGuard(signOutCountText(0)), findsNothing, reason: "'0개 기록을 잃는다'고 경고하지 않음");
+      await tester.tap(find.text(kSignOutAnyway));
+      await tester.pumpAndSettle();
+      expect(find.text(signOutFinalSub(saves: 0, trips: 0)), findsOneWidget);
+      expect(signOutFinalSub(saves: 0, trips: 0), '이 계정으로 다시 들어올 수 없어요.');
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+
+      // 저장 3 · 여행 0 → 저장 줄만
+      unawaited(showSignOutGuard(app.rootContext, counts: (saves: 3, trips: 0)));
+      await tester.pumpAndSettle();
+      expect(findText(signOutGuardSub(withCounts: true)), findsOneWidget);
+      expect(inGuard(kSignOutSavesLabel), findsOneWidget);
+      expect(inGuard(signOutCountText(3)), findsOneWidget);
+      expect(inGuard(kSignOutTripsLabel), findsNothing);
+      expect(inGuard(signOutCountText(0)), findsNothing);
+      await tester.tap(find.text(kSignOutKeep));
+      await tester.pumpAndSettle();
+      expect(loggedOut(app), isFalse);
+    });
+
     testWidgets('② [그래도 로그아웃] → 한 번 더 확인: [취소]면 그대로, [로그아웃]이면 /onboarding + 토스트', (tester) async {
       final app = await pumpApp(tester);
       final cache = app.container.read(cacheProvider);
@@ -191,6 +224,14 @@ void main() {
     expect(hasSocialMethod(['nickname', 'kakao']), isTrue);
     expect(hasSocialMethod(['google']), isTrue);
     expect(hasSocialMethod(['apple']), isTrue);
+  });
+
+  test('잃는 기록(1단 카드·2단 보조 줄의 한 규칙): 0보다 큰 것만, 모름·0은 뺌', () {
+    expect(signOutLosses(), isEmpty);
+    expect(signOutLosses(saves: 0, trips: 0), isEmpty);
+    expect(signOutLosses(saves: 14, trips: 0), [(label: kSignOutSavesLabel, count: 14)]);
+    expect(signOutLosses(trips: 2), [(label: kSignOutTripsLabel, count: 2)]);
+    expect(signOutLosses(saves: 1, trips: 2), [(label: kSignOutSavesLabel, count: 1), (label: kSignOutTripsLabel, count: 2)]);
   });
 
   test('2단 확인 보조 줄: 0보다 큰 기록만, 없으면 계정 문구(조사 와·를)', () {
