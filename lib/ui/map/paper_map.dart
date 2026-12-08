@@ -7,6 +7,8 @@
 //   panTo(캐러셀 넘김)는 확대를 바꾸지 않고, 핀이 안전한 자리(padding 안)에 이미 있으면 움직이지도 않는다.
 // 지도 위 조작 요소(chromeInsets 안쪽): 왼쪽 아래 '© OpenStreetMap'(누르면 openstreetmap.org/copyright) ·
 //   오른쪽 아래 [전체 보기](카메라가 '전체 맞춤'에서 벗어났을 때만 보임, 누르면 모든 핀이 들어오게) · 위 가운데 일부 실패 알약.
+//   아래 줄은 화면이 같은 줄에 띄운 것(chromeAvoid — R3 [닫기])을 피한다: 남는 폭에 맞춰 글자만 줄이고(12pt까지), 안 되면 그 위로
+//   (map_chrome.dart). 아래 줄이 차지하는 높이는 onChromeExtent로 알려 화면이 그 위에 카드를 띄우게 한다.
 // 빈 곳(핀·묶음 밖)을 한 번 누르면 onMapTap — 화면이 선택을 푼다(두 번 누름은 확대라 부르지 않음).
 // 상태를 부품 안에 둔다(T2·R3가 함께 씀):
 //  불러오는 중(첫 타일 전) = 같은 상자 surface + 점 세 개 / 첫 묶음이 모두 실패 = '지도를 불러오지 못했어요' + [다시 시도] + failExtra
@@ -16,6 +18,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -36,6 +39,7 @@ import '../widgets/buttons.dart';
 import '../widgets/offline_band.dart' show OfflineScope;
 import '../widgets/pressable.dart';
 import '../widgets/skeleton.dart' show WaitDots;
+import 'map_chrome.dart';
 import 'map_point.dart';
 import 'paper_tile_provider.dart';
 import 'pin_bitmaps.dart';
@@ -124,6 +128,8 @@ class PaperMap extends StatefulWidget {
     this.controller,
     this.padding = const EdgeInsets.all(48),
     this.chromeInsets = EdgeInsets.zero,
+    this.chromeAvoid = const [],
+    this.onChromeExtent,
     this.interactive = true,
     this.onPinTap,
     this.onMapTap,
@@ -142,6 +148,12 @@ class PaperMap extends StatefulWidget {
 
   /// 지도 위 조작 요소(저작권 표기·[전체 보기]·일부 실패 알약)를 둘 안쪽 여백 — 화면이 지도 위에 띄운 줄(캐러셀·바닥 버튼)을 피해서
   final EdgeInsets chromeInsets;
+
+  /// 아래 조작 요소가 피할 것(지도 상자 좌표) — 화면이 그 줄에 띄운 버튼(R3 바닥 [닫기] 알약). 규칙은 map_chrome.dart
+  final List<Rect> chromeAvoid;
+
+  /// 아래 조작 요소가 지도 아래 끝에서 차지하는 높이가 정해지거나 바뀌면(프레임 뒤에) — 화면이 그 위에 카드를 띄울 때(R3 미리보기 카드)
+  final ValueChanged<double>? onChromeExtent;
   final bool interactive;
   final void Function(int id)? onPinTap;
 
@@ -192,6 +204,9 @@ class _PaperMapState extends State<PaperMap> with TickerProviderStateMixin {
   Object? _fitKey;
   MapCamera? _fitCam;
 
+  /// 마지막으로 알린 아래 조작 요소 높이
+  double? _chromeExtent;
+
   @override
   void initState() {
     super.initState();
@@ -231,6 +246,15 @@ class _PaperMapState extends State<PaperMap> with TickerProviderStateMixin {
 
   void _onHealth() {
     if (mounted) setState(() {});
+  }
+
+  // 배치 중(LayoutBuilder)에 정해지므로 화면에는 프레임 뒤에 알린다
+  void _reportChromeExtent(double v) {
+    if (_chromeExtent == v || widget.onChromeExtent == null) return;
+    _chromeExtent = v;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _chromeExtent == v) widget.onChromeExtent?.call(v);
+    });
   }
 
   PaperTileProvider _providerFor(bool dark) {
@@ -585,16 +609,19 @@ class _PaperMapState extends State<PaperMap> with TickerProviderStateMixin {
                 onClusterTap: _zoomInto,
               ),
             ),
-          Positioned(left: inset.left, bottom: inset.bottom, child: _Attribution(live: live)),
-          if (live && !empty)
-            Positioned(
-              right: inset.right + T.s2,
-              bottom: inset.bottom + T.s1,
-              child: ValueListenableBuilder<bool>(
-                valueListenable: _away,
-                builder: (context, away, _) => _FitAllButton(visible: away && !loading && !failed, fade: fade, onTap: _showAll),
-              ),
+          Positioned.fill(
+            child: _BottomChrome(
+              insets: inset,
+              avoid: widget.chromeAvoid,
+              live: live,
+              fitAll: live && !empty,
+              away: _away,
+              settled: !loading && !failed,
+              fade: fade,
+              onFitAll: _showAll,
+              onExtent: _reportChromeExtent,
             ),
+          ),
           if (live)
             Positioned(
               left: 0,
@@ -643,25 +670,156 @@ class _PaperMapState extends State<PaperMap> with TickerProviderStateMixin {
   }
 }
 
-/// 왼쪽 아래 '© OpenStreetMap'(caption, raised 80%). 상호작용 지도에서는 누르면 OSM 저작권 안내(ODbL)를 연다.
-/// 누름 자리는 글자 둘레 8까지(보이는 자리는 전과 같음 — 왼쪽·아래 8).
-class _Attribution extends StatelessWidget {
-  const _Attribution({required this.live});
+/// 저작권 표기 보이는 상자 키(시험)
+const kMapAttributionKey = ValueKey('map-attribution');
+
+const _kOsmLabel = '© OpenStreetMap';
+// 저작권 표기: 글자 배율 상한(법적 표기라 크게 키우지 않음) · 상자 안쪽 여백 · 누름 자리(보이는 상자 둘레)
+const _kAttrMaxScale = 1.15;
+const _kAttrPad = EdgeInsets.symmetric(horizontal: 4, vertical: 1);
+const _kAttrHit = T.s2;
+// [전체 보기]: 글자 배율 상한 · 알약 높이 · 옆 여백 · 아이콘 · 아이콘 뒤 틈 · 누름 자리 위아래
+const _kFitMaxScale = 1.3;
+const _kFitHeight = 36.0;
+const _kFitPadX = T.s3;
+const _kFitIcon = 16.0;
+const _kFitIconGap = 6.0;
+const _kFitHit = T.s1;
+
+/// 아래 조작 요소 줄(왼쪽 저작권 표기 · 오른쪽 [전체 보기]). 자리는 layoutMapChrome(map_chrome.dart)이 정한다 —
+/// 글자 폭은 그리는 Text와 같은 스타일·배율로 재고, 줄여야 하면 그 폭(글자 높이는 그대로)을 요소에 넘긴다.
+class _BottomChrome extends StatelessWidget {
+  const _BottomChrome({
+    required this.insets,
+    required this.avoid,
+    required this.live,
+    required this.fitAll,
+    required this.away,
+    required this.settled,
+    required this.fade,
+    required this.onFitAll,
+    required this.onExtent,
+  });
+
+  final EdgeInsets insets;
+  final List<Rect> avoid;
   final bool live;
+
+  /// [전체 보기]를 둠(상호작용 지도 · 핀 있음) — 보일지는 away·settled
+  final bool fitAll;
+  final ValueListenable<bool> away;
+
+  /// 불러오는 중·실패 상자가 아님
+  final bool settled;
+  final Duration fade;
+  final VoidCallback onFitAll;
+  final ValueChanged<double> onExtent;
+
+  /// 그리는 Text와 같은 크기(DefaultTextStyle에 합친 스타일·굵은 글씨 설정이면 bold — Text.build와 같음·같은 배율 상한·같은 줄 높이 규칙)
+  static Size _textSize(BuildContext context, String s, TextStyle style, double maxScale) {
+    final dts = DefaultTextStyle.of(context);
+    var effective = dts.style.merge(style);
+    if (MediaQuery.boldTextOf(context)) effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
+    final tp = TextPainter(
+      text: TextSpan(text: s, style: effective),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxScale),
+      textHeightBehavior: dts.textHeightBehavior ?? DefaultTextHeightBehavior.maybeOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout();
+    final size = tp.size;
+    tp.dispose();
+    return size;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TripinColors.of(context);
+    final t = TripinText.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final osm = _textSize(context, _kOsmLabel, t.caption, _kAttrMaxScale);
+    final fit = fitAll ? _textSize(context, kMapFitAllLabel, t.captionStrong, _kFitMaxScale) : null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.biggest;
+        final l = layoutMapChrome(
+          box: size,
+          insets: insets,
+          avoid: avoid,
+          attribution: ChromePiece(
+            fixed: _kAttrPad.horizontal,
+            text: osm.width,
+            fontSize: scaler.clamp(maxScaleFactor: _kAttrMaxScale).scale(t.caption.fontSize!),
+            height: osm.height + _kAttrPad.vertical,
+          ),
+          fitAll: fit == null
+              ? null
+              : ChromePiece(
+                  fixed: 2 * _kFitPadX + _kFitIcon + _kFitIconGap + (c.outline?.dimensions.horizontal ?? 0),
+                  text: fit.width,
+                  fontSize: scaler.clamp(maxScaleFactor: _kFitMaxScale).scale(t.captionStrong.fontSize!),
+                  height: _kFitHeight,
+                ),
+        );
+        onExtent(chromeExtent([l.attribution, l.fitAll]));
+        final a = l.attribution, f = l.fitAll;
+        return Stack(
+          children: [
+            Positioned(
+              left: a.side - _kAttrHit,
+              bottom: a.bottom - _kAttrHit,
+              child: _Attribution(live: live, squeeze: a.textScale < 1 ? Size(osm.width * a.textScale, osm.height) : null),
+            ),
+            if (f != null)
+              Positioned(
+                right: f.side,
+                bottom: f.bottom - _kFitHit,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: away,
+                  builder: (context, away, _) => _FitAllButton(
+                    visible: away && settled,
+                    fade: fade,
+                    onTap: onFitAll,
+                    squeeze: f.textScale < 1 ? Size(fit!.width * f.textScale, fit.height) : null,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 글자를 주어진 폭에 맞춰 줄임(높이 그대로, 가운데) — 아래 조작 요소가 피할 것 옆 남는 폭에 들어갈 때
+Widget _squeezed(Widget text, Size? squeeze) =>
+    squeeze == null ? text : SizedBox.fromSize(size: squeeze, child: FittedBox(fit: BoxFit.scaleDown, child: text));
+
+/// 왼쪽 아래 '© OpenStreetMap'(caption, raised 80%). 상호작용 지도에서는 누르면 OSM 저작권 안내(ODbL)를 연다.
+/// 누름 자리는 글자 둘레 8까지(보이는 상자는 chromeInsets 안쪽 왼쪽·아래 8). squeeze면 글자를 그 크기에 맞춰 줄임(_BottomChrome).
+class _Attribution extends StatelessWidget {
+  const _Attribution({required this.live, this.squeeze});
+  final bool live;
+  final Size? squeeze;
 
   @override
   Widget build(BuildContext context) {
     final c = TripinColors.of(context);
     final t = TripinText.of(context);
     final label = Padding(
-      padding: const EdgeInsets.all(T.s2),
+      padding: const EdgeInsets.all(_kAttrHit),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        key: kMapAttributionKey,
+        padding: _kAttrPad,
         decoration: BoxDecoration(color: c.raised.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(4)),
-        // 아주 큰 글자에서도 바닥 버튼과 겹치지 않게(법적 표기라 1.15배까지만 키움)
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15,
-          child: Text('© OpenStreetMap', style: t.caption.copyWith(color: c.text2), maxLines: 1),
+        // 법적 표기라 1.15배까지만 키운다. 같은 줄의 버튼 옆에 들어가지 않으면 _BottomChrome이 줄이거나 올린다.
+        child: _squeezed(
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: _kAttrMaxScale,
+            child: Text(_kOsmLabel, style: t.caption.copyWith(color: c.text2), maxLines: 1),
+          ),
+          squeeze,
         ),
       ),
     );
@@ -675,11 +833,13 @@ class _Attribution extends StatelessWidget {
 }
 
 /// 오른쪽 아래 [전체 보기](raised 알약 36, 누름 자리 44). 보일 때만 누를 수 있고, 나타남·사라짐은 150ms 페이드(줄이기면 바로).
+/// squeeze면 글자를 그 크기에 맞춰 줄임(알약 높이·누름 자리는 그대로 — _BottomChrome).
 class _FitAllButton extends StatelessWidget {
-  const _FitAllButton({required this.visible, required this.fade, required this.onTap});
+  const _FitAllButton({required this.visible, required this.fade, required this.onTap, this.squeeze});
   final bool visible;
   final Duration fade;
   final VoidCallback onTap;
+  final Size? squeeze;
 
   @override
   Widget build(BuildContext context) {
@@ -698,20 +858,23 @@ class _FitAllButton extends StatelessWidget {
             onTap: onTap,
             semanticsLabel: kMapFitAllLabel,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: T.s1),
+              padding: const EdgeInsets.symmetric(vertical: _kFitHit),
               child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: T.s3),
-                decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(18), boxShadow: c.shadow1, border: c.outline),
+                height: _kFitHeight,
+                padding: const EdgeInsets.symmetric(horizontal: _kFitPadX),
+                decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(_kFitHeight / 2), boxShadow: c.shadow1, border: c.outline),
                 child: ExcludeSemantics(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TripinIcon(TI.expand, size: 16, color: c.text1),
-                      const SizedBox(width: 6),
-                      MediaQuery.withClampedTextScaling(
-                        maxScaleFactor: 1.3,
-                        child: Text(kMapFitAllLabel, style: t.captionStrong.copyWith(color: c.text1), maxLines: 1),
+                      TripinIcon(TI.expand, size: _kFitIcon, color: c.text1),
+                      const SizedBox(width: _kFitIconGap),
+                      _squeezed(
+                        MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: _kFitMaxScale,
+                          child: Text(kMapFitAllLabel, style: t.captionStrong.copyWith(color: c.text1), maxLines: 1),
+                        ),
+                        squeeze,
                       ),
                     ],
                   ),
