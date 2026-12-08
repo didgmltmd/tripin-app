@@ -16,7 +16,6 @@ import 'package:tripin/features/trip/tabs/plan_tab.dart';
 import 'package:tripin/features/trip/todo_row.dart';
 import 'package:tripin/features/trip/trip_header.dart';
 import 'package:tripin/features/trip/trip_screen.dart';
-import 'package:tripin/features/trips/trips_logic.dart';
 import 'package:tripin/platform/haptics.dart';
 import 'package:tripin/ui/graphics/ticket/boarding_ticket.dart';
 import 'package:tripin/ui/routes/hero_fade_page.dart';
@@ -45,8 +44,6 @@ Future<AppHarness> _open(WidgetTester tester, {String path = '/trips/1', FakeApi
 }
 
 void main() {
-  setUp(() => tripClock = () => DateTime(2026, 12, 8, 12));
-  tearDown(() => tripClock = DateTime.now);
 
   testWidgets('내용: 머리 티켓(D-38 · 아바타 셋 + 초대) · 할 일 칩 · 탭 줄 · 행동 버튼 장소 담기 · 자리 등록', (tester) async {
     await _open(tester);

@@ -40,6 +40,7 @@ import '../../ui/widgets/run_action.dart';
 import '../../ui/widgets/skeleton.dart';
 import '../../ui/widgets/status_view.dart';
 import '../../ui/widgets/top_bar.dart';
+import '../../util/clock.dart';
 import 'tabs/check_parts.dart' show CheckSkeleton;
 import 'tabs/check_tab.dart';
 import 'tabs/places_parts.dart' show PlacesTabSkeleton;
@@ -53,7 +54,6 @@ import 'trip_sheets_w4.dart';
 import 'trip_tab_ctx.dart';
 import 'trip_tabs_bar.dart';
 import 'trip_viewer.dart';
-import '../trips/trips_logic.dart' show tripToday;
 
 export 'trip_tab_ctx.dart' show TripOpen, TripTabId;
 
@@ -500,7 +500,7 @@ class _TripScreenState extends ConsumerState<TripScreen> with TickerProviderStat
                     playTicket: _play && !fromTicket && !_underDone,
                     playCrew: _play,
                     crewDelay: _playDelay + _kCrewAt,
-                    today: tripToday(),
+                    today: AppClock.now(),
                   ),
                 ),
         ),

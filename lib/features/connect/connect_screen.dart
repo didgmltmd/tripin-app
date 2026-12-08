@@ -43,6 +43,7 @@ import '../../ui/widgets/skeleton.dart';
 import '../../ui/widgets/status_view.dart';
 import '../../ui/widgets/toast.dart';
 import '../../ui/widgets/top_bar.dart';
+import '../../util/clock.dart';
 import '../../util/format.dart';
 import '../../util/prefs.dart';
 import '../done/done_route.dart';
@@ -86,12 +87,6 @@ String connectLeftText(int ms) {
 
 enum ConnectPhase { pending, expired, invalid }
 
-/// 남은 시간 시계(epoch ms). 골든이 글자를 고정하려고 바꿔 끼운다.
-@visibleForTesting
-int Function() connectClock = () => DateTime.now().millisecondsSinceEpoch;
-
-int connectNow() => connectClock();
-
 /// SM16 박자
 abstract final class Sm16 {
   static const openDelay = Duration(milliseconds: 150), plane = Duration(milliseconds: 500), toDone = Duration(milliseconds: 600);
@@ -112,7 +107,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
   ConnectCodeMemo? _code;
   Object? _error;
   ConnectPhase _phase = ConnectPhase.pending;
-  int _now = connectNow();
+  int _now = AppClock.nowMs();
   int _attempt = 0;
   bool _copyFailed = false;
   bool _finished = false;
@@ -183,7 +178,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     });
     try {
       final saved = _prefs.connectCode;
-      if (saved != null && saved.userId == userId && saved.expiresAt - connectNow() > kConnectReuseMs) {
+      if (saved != null && saved.userId == userId && saved.expiresAt - AppClock.nowMs() > kConnectReuseMs) {
         try {
           final st = await _api.connectStatus(saved.code, auth: ApiAuth.none);
           if (!mounted || attempt != _attempt) return;
@@ -217,7 +212,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     setState(() {
       _code = memo;
       _phase = ConnectPhase.pending;
-      _now = connectNow();
+      _now = AppClock.nowMs();
     });
     _tick?.cancel();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
@@ -230,7 +225,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
       _tick?.cancel();
       return;
     }
-    final now = connectNow();
+    final now = AppClock.nowMs();
     setState(() => _now = now);
     if (code.expiresAt <= now) _closeCode(ConnectPhase.expired);
   }

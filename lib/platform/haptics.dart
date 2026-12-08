@@ -6,6 +6,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../util/clock.dart';
+
 enum Haptic {
   /// 값을 고름(세그먼트·칩·일차·라디오·핀 고름·글쎄·취소·되돌리기·행 밀기 문턱 등)
   selection,
@@ -35,9 +37,6 @@ abstract final class Haptics {
   /// 시험 전용: null이 아니면 실제로 울린(규칙을 통과한) 이름을 여기에 쌓고 기기에는 보내지 않는다.
   static List<Haptic>? debugRecord;
 
-  /// 시험이 바꿔 끼우는 시계(위젯 시험은 `() => tester.binding.clock.now()`)
-  static DateTime Function() clockNow = DateTime.now;
-
   static DateTime? _last;
   static Haptic? _lastKind;
   static bool _pairUsed = false;
@@ -55,9 +54,9 @@ abstract final class Haptics {
 
   /// 규칙을 통과하면 울리고 true. 버려지면 false.
   static bool fire(Haptic h) {
-    final now = clockNow();
-    final last = _last;
-    if (last != null && now.difference(last) < window) {
+    // 앱 시계(시험에서는 가짜 시간만큼 흐름). 시계가 뒤로 갔으면 창이 끝난 것으로 본다(AppClock.within).
+    final now = AppClock.now();
+    if (AppClock.within(_last, window)) {
       // 도장 한 쌍: heavy 바로 뒤 success 한 번만
       final pair = _lastKind == Haptic.heavy && h == Haptic.success && !_pairUsed;
       if (!pair) return false;

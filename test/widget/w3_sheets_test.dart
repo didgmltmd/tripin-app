@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/platform/share.dart';
 import 'package:tripin/data/providers.dart';
 import 'package:tripin/features/trip/trip_sheets.dart';
-import 'package:tripin/features/trips/trips_logic.dart';
 import 'package:tripin/platform/haptics.dart';
 import 'package:tripin/ui/sheets/app_sheet.dart';
 
@@ -22,9 +21,7 @@ Future<AppHarness> _trip(WidgetTester tester, {FakeApi? api}) async {
 
 void main() {
   final restore = debugTextSharer;
-  setUp(() => tripClock = () => DateTime(2026, 12, 8, 12));
   tearDown(() {
-    tripClock = DateTime.now;
     debugTextSharer = restore;
     debugResetTripMenu();
   });

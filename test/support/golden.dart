@@ -2,7 +2,7 @@
 // - goldenApp(child, dark:): 테마·한국어·토스트·비행 호스트를 갖춘 최소 앱(라우터 없이)
 // - setPhone(tester, size:, dpr:): 화면 크기·배율 고정(끝나면 원래대로)
 // - shotGolden(tester, finder, name): test/golden/goldens/<name>.png와 비교
-// - recordHaptics(tester): Haptics.debugRecord를 켜고 시험 시계를 연결(끝나면 끔)
+// - recordHaptics(tester): Haptics.debugRecord를 켜고 상태를 비움(끝나면 끔). 시계는 모든 시험에 들어가는 시험 시계(support/clock.dart — 가짜 시간만큼 흐름)
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,15 +54,13 @@ Widget goldenApp(
 Future<void> shotGolden(WidgetTester tester, Finder finder, String name) =>
     expectLater(finder, matchesGoldenFile('goldens/$name.png'));
 
-/// 햅틱 기록 켜기(시험 시계 연결). 끝나면 끔.
+/// 햅틱 기록 켜기. 끝나면 끔.
 List<Haptic> recordHaptics(WidgetTester tester) {
   final rec = <Haptic>[];
   Haptics.debugRecord = rec;
-  Haptics.clockNow = () => tester.binding.clock.now();
   Haptics.debugReset();
   addTearDown(() {
     Haptics.debugRecord = null;
-    Haptics.clockNow = DateTime.now;
     Haptics.debugReset();
   });
   return rec;

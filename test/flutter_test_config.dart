@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/ui/map/paper_tile_provider.dart';
 
+import 'support/clock.dart';
+
 Future<ByteData> _bytes(String path) async => ByteData.sublistView(Uint8List.fromList(await File(path).readAsBytes()));
 
 Future<void> _loadFonts() async {
@@ -28,8 +30,14 @@ Future<void> _loadFonts() async {
   }
 }
 
+/// 실서버 시험(test/live, --dart-define=TRIPIN_LIVE=1)인지 — live_harness.dart의 kLive와 같은 조건
+const _live = String.fromEnvironment('TRIPIN_LIVE') == '1' || bool.fromEnvironment('TRIPIN_LIVE');
+
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await _loadFonts();
+  // 시계: 화면이 읽는 '지금'을 2026-12-08 12:00에 고정(위젯 시험 안에서는 가짜 시간만큼 흐름) — 날짜에 기대는 골든이 날마다 깨지지 않게.
+  // 실서버 시험은 서버가 준 실제 시각과 비교하므로 실제 시계 그대로.
+  if (!_live) installTestClock();
   // 지도 타일: 시험은 네트워크에 나가지 않는다(여행 상세·장소 지도가 생기며 HTTP 400 오류가 보고되던 것, I 통합).
   // 가짜 타일이 필요한 시험은 자기 setUp에서 PaperTileProvider.debugFetch = fakeTile 로 덮어쓴다(이 setUp이 먼저 돈다).
   setUp(() => PaperTileProvider.debugFetch ??= (_) async => throw StateError('시험: 타일 없음'));

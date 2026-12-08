@@ -13,6 +13,7 @@ import '../../ui/graphics/flight_host.dart';
 import '../../ui/motion/motion.dart';
 import '../../ui/reel/reel_state.dart' show posterAlt, peekMySaves;
 import '../../ui/routes/hero_fade_page.dart';
+import '../../util/clock.dart';
 import 'filters.dart';
 import 'list_map_transition.dart';
 
@@ -43,10 +44,10 @@ abstract final class PlacesBridge {
   static DateTime? _instaOutAt;
 
   /// P6에서 인스타(DM)를 열었다
-  static void instaOut() => _instaOutAt = DateTime.now();
+  static void instaOut() => _instaOutAt = AppClock.now();
 
   /// 인스타에서 돌아오기를 기다리는 중(30분 안)
-  static bool get instaPending => _instaOutAt != null && DateTime.now().difference(_instaOutAt!) < const Duration(minutes: 30);
+  static bool get instaPending => AppClock.within(_instaOutAt, const Duration(minutes: 30));
 
   /// 돌아옴을 한 번 소비(장소 탭이 앞으로 올 때 즉시 받기 + 첫 새 저장 light)
   static bool consumeInsta() {

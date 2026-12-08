@@ -18,6 +18,7 @@ import '../../../ui/theme/tripin_text.dart';
 import '../../../ui/widgets/buttons.dart';
 import '../../../ui/widgets/icon_btn.dart';
 import '../../../ui/widgets/pressable.dart';
+import '../../../util/clock.dart';
 import '../draft.dart';
 
 /// 칸 높이
@@ -62,7 +63,7 @@ class DateStep extends StatefulWidget {
 }
 
 class _DateStepState extends State<DateStep> {
-  late final DateTime _today = _midnight(widget.today ?? DateTime.now());
+  late final DateTime _today = _midnight(widget.today ?? AppClock.now());
   late final DateTime _base = DateTime(_today.year, _today.month - _kBack);
   late int _page = _pageOf(parseDay(widget.start) ?? _today);
   late final PageController _pages = PageController(initialPage: _page);

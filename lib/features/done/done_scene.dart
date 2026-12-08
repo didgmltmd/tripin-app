@@ -18,6 +18,7 @@ import '../../ui/theme/tokens.dart';
 import '../../ui/theme/tripin_colors.dart';
 import '../../ui/theme/tripin_text.dart';
 import '../../ui/widgets/avatar.dart';
+import '../../util/clock.dart';
 import '../../util/format.dart';
 import '../entry/timeline.dart';
 import '../trip_new/draft.dart' show previewFoot;
@@ -46,12 +47,15 @@ abstract final class DoneHandoff {
 
   static set stampRect(Rect? r) {
     _rect = r;
-    _at = r == null ? null : DateTime.now();
+    _at = r == null ? null : AppClock.now();
   }
 
   static Rect? get stampRect {
     final at = _at;
-    if (at == null || DateTime.now().difference(at) > const Duration(seconds: 1)) return null;
+    if (at == null) return null;
+    final d = AppClock.now().difference(at);
+    // 시계가 뒤로 갔으면(기기 시각 변경·시험마다 처음 시각) 지난 넘김으로 본다
+    if (d.isNegative || d > const Duration(seconds: 1)) return null;
     return _rect;
   }
 }

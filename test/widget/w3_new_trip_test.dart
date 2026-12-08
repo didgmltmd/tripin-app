@@ -10,7 +10,6 @@ import 'package:tripin/features/trip_new/issuing_ticket.dart';
 import 'package:tripin/features/trip_new/new_trip_screen.dart';
 import 'package:tripin/features/trip_new/open_new_trip.dart';
 import 'package:tripin/features/trip_new/steps/date_step.dart';
-import 'package:tripin/features/trips/trips_logic.dart';
 import 'package:tripin/platform/haptics.dart';
 import 'package:tripin/ui/widgets/buttons.dart';
 import 'package:tripin/ui/widgets/field.dart';
@@ -37,8 +36,6 @@ Future<void> _next(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => tripClock = () => DateTime(2026, 12, 8, 12));
-  tearDown(() => tripClock = DateTime.now);
 
   testWidgets('1단계: 도시가 있어야 [다음] · 타일 고름 = 코드 칸·티켓 제목 · 다른 도시 입력은 타일 선택을 풂 · selection', (tester) async {
     final rec = recordHaptics(tester);

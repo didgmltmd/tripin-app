@@ -37,6 +37,7 @@ import '../../ui/theme/tripin_text.dart';
 import '../../ui/widgets/icon_btn.dart';
 import '../../ui/widgets/offline_band.dart';
 import '../../ui/widgets/pressable.dart';
+import '../../util/clock.dart';
 import '../../util/format.dart';
 import 'tabs/common_parts.dart';
 import 'trip_contexts.dart' show sortTripPlaceIds;
@@ -109,14 +110,14 @@ Future<void> openTripMapFrom(
       hidesChrome: true,
     ),
   );
-  final started = DateTime.now();
+  final started = AppClock.now();
   final cat = save.place.category;
   unawaited(
     flyPin(
       context.mounted ? context : nav.context,
       from: circle,
       // 지도가 그려지기 전 잠깐은 원 자리에 머문다(400ms 안에 못 잡으면 점프)
-      to: () => ctl.pinPoint(focusTpId) ?? (DateTime.now().difference(started) < const Duration(milliseconds: 400) ? circle.center : null),
+      to: () => ctl.pinPoint(focusTpId) ?? (AppClock.within(started, const Duration(milliseconds: 400)) ? circle.center : null),
       pin: PinGlyph(kind: PinKind.category, category: cat, tone: PinTone.category, size: 40),
       pinSize: pinBoxSize(PinKind.category, 40),
       pinTip: pinAnchor(PinKind.category, 40),

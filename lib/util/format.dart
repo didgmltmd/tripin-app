@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../data/models/save.dart';
+import 'clock.dart';
 import 'js_num.dart';
 
 // ---------- 글자 ----------
@@ -94,7 +95,7 @@ class DDay {
 DDay dday(String? start, String? end, {DateTime? today}) {
   final s = _parseDay(start);
   if (s == null) return const DDay(DDayKind.none);
-  final now = today ?? DateTime.now();
+  final now = today ?? AppClock.now();
   final n = _dayDiff(now, s);
   if (n > 0) return DDay(DDayKind.before, n);
   final e = _parseDay(end) ?? s;
@@ -104,7 +105,7 @@ DDay dday(String? start, String? end, {DateTime? today}) {
 
 /// 보낸 시각: '방금' · '{n}분 전' · '{n}시간 전' · '{n}일 전'(7일까지) · '1월 15일'(해가 다르면 '2025년 1월 15일').
 String ago(int epochMs, {DateTime? now}) {
-  final at = now ?? DateTime.now();
+  final at = now ?? AppClock.now();
   final diff = at.millisecondsSinceEpoch - epochMs;
   if (diff < 60000) return '방금';
   final min = diff ~/ 60000;

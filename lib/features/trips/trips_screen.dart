@@ -35,6 +35,7 @@ import '../../ui/widgets/rows.dart';
 import '../../ui/widgets/run_action.dart';
 import '../../ui/widgets/skeleton.dart';
 import '../../ui/widgets/status_view.dart';
+import '../../util/clock.dart';
 import '../place/place_sheets.dart';
 import '../settings/settings_screen.dart' show SettingsAvatarButton;
 import '../trip/trip_header.dart';
@@ -181,7 +182,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     final ready = list != null;
     _armSkeleton(!ready && !trips.failed);
     final play = _play.decide(context, enter: _enter, ready: ready);
-    final today = tripToday();
+    final today = AppClock.now();
     final sorted = ready ? sortTrips(list, today: today) : const <Trip>[];
     final n = sorted.length;
     final unassigned = unassignedOf(saves.data);
@@ -348,7 +349,7 @@ class TripTicketTile extends StatelessWidget {
         foot: tripFoot(trip),
         play: play,
         delay: delay,
-        today: today ?? tripToday(),
+        today: today ?? AppClock.now(),
       ));
 
   @override
@@ -357,7 +358,7 @@ class TripTicketTile extends StatelessWidget {
       onPointerDown: (_) => prefetchTripMenu(context, trip.id),
       child: Pressable(
         scale: 1.02,
-        semanticsLabel: ticketLabel(trip, today: today ?? tripToday()),
+        semanticsLabel: ticketLabel(trip, today: today ?? AppClock.now()),
         onTap: onOpen,
         onLongPress: () {
           Haptics.medium();

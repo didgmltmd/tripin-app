@@ -9,11 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/data/models/models.dart';
 import 'package:tripin/data/providers.dart';
-import 'package:tripin/features/connect/connect_screen.dart';
 import 'package:tripin/features/done/done_route.dart';
 import 'package:tripin/ui/graphics/ticket/boarding_ticket.dart';
 
 import '../support/app_harness.dart';
+import '../support/clock.dart';
 import '../support/golden.dart';
 import '../widget/w1_helpers.dart';
 
@@ -39,10 +39,8 @@ const _members = [
 void main() {
   setUp(() {
     useQuietFrames();
-    // 남은 시간 글자를 고정(실제 시계가 흘러 9:59·10:00이 오가지 않게)
-    final fixed = DateTime.now().millisecondsSinceEpoch;
-    connectClock = () => fixed;
-    addTearDown(() => connectClock = () => DateTime.now().millisecondsSinceEpoch);
+    // 남은 시간 글자를 고정(가짜 시간이 흘러 9:59·10:00이 오가지 않게 — 이 파일만 멈춘 시계)
+    fixClock(() => kTestNow);
   });
 
   for (final dark in [false, true]) {

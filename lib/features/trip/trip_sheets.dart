@@ -34,8 +34,8 @@ import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/cta_bar.dart';
 import '../../ui/widgets/rows.dart';
 import '../../ui/widgets/toast.dart';
+import '../../util/clock.dart';
 import '../../util/format.dart';
-import '../trips/trips_logic.dart' show tripToday;
 import 'trip_header.dart' show kTicketTextScaleMax;
 
 // ---------------------------------------------------------------------------
@@ -258,7 +258,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> with SingleTickerP
           if (trip != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(T.gutter, T.s1, T.gutter, T.s3),
-              child: MediaQuery.withClampedTextScaling(maxScaleFactor: kTicketTextScaleMax, child: MiniTicket(trip: trip, today: tripToday())),
+              child: MediaQuery.withClampedTextScaling(maxScaleFactor: kTicketTextScaleMax, child: MiniTicket(trip: trip, today: AppClock.now())),
             ),
           Semantics(
             container: true,
@@ -422,7 +422,7 @@ class TripTicketPreview extends StatelessWidget {
               startDate: trip.startDate,
               endDate: trip.endDate,
               foot: foot,
-              today: tripToday(),
+              today: AppClock.now(),
             )),
           ),
         ),

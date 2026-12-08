@@ -22,6 +22,7 @@ import '../../../ui/widgets/run_action.dart';
 import '../../../ui/widgets/skeleton.dart';
 import '../../../ui/widgets/status_view.dart';
 import '../../../ui/widgets/vote_control.dart';
+import '../../../util/clock.dart';
 import '../../../util/format.dart';
 import 'common_parts.dart';
 
@@ -185,7 +186,7 @@ class _TripPlaceRowState extends ConsumerState<TripPlaceRow> {
     final a = old.place.votes, b = widget.place.votes;
     if (identical(a, b)) return;
     // 친구 투표(폴링) = 숫자만 바뀌고 그 칸 번쩍. 내 손으로 바꾼 직후 5초는 번쩍이지 않음(웹 SELF_MS)
-    if (DateTime.now().difference(_selfAt) < const Duration(seconds: 5)) return;
+    if (AppClock.within(_selfAt, const Duration(seconds: 5))) return;
     final changed = [a.like != b.like, a.dislike != b.dislike, a.must != b.must];
     if (!changed.contains(true)) return;
     for (var i = 0; i < 3; i++) {
@@ -194,7 +195,7 @@ class _TripPlaceRowState extends ConsumerState<TripPlaceRow> {
   }
 
   void _vote(VoteValue? next) {
-    _selfAt = DateTime.now();
+    _selfAt = AppClock.now();
     final actions = ref.read(actionsProvider);
     unawaited(runAction(context, () => actions.castVote(widget.tripId, widget.place.tripPlaceId, next), successHaptic: null));
   }

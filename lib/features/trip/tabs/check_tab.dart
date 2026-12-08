@@ -20,6 +20,7 @@ import '../../../ui/theme/tokens.dart';
 import '../../../ui/widgets/rows.dart';
 import '../../../ui/widgets/run_action.dart';
 import '../../../ui/widgets/skeleton.dart';
+import '../../../util/clock.dart';
 import '../../../util/todo.dart' show canAssign;
 import '../trip_sheets_w4.dart';
 import '../trip_tab_ctx.dart';
@@ -114,7 +115,7 @@ class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingO
   }
 
   void _toggle(ChecklistItem item) {
-    final now = DateTime.now();
+    final now = AppClock.now();
     _selfAt = now;
     _selfItem[item.id] = now;
     item.done ? Haptics.selection() : Haptics.light();
@@ -125,14 +126,14 @@ class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingO
 
   void _delete(ChecklistItem item, {required bool swiped}) {
     if (swiped) _swiped.add(item.id);
-    _selfItem[item.id] = DateTime.now();
+    _selfItem[item.id] = AppClock.now();
     unawaited(deleteCheckItem(ProviderScope.containerOf(context, listen: false), ctx.tripId, item.id));
   }
 
   Future<bool> _add(String title, String scope) async {
     try {
       final id = await ref.read(actionsProvider).addCheckItem(ctx.tripId, title, scope);
-      _selfItem[id] = DateTime.now();
+      _selfItem[id] = AppClock.now();
       return true;
     } on Object catch (e) {
       reportActionError(e);
@@ -186,7 +187,7 @@ class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingO
       _sig[i.id] = sig;
       if (old == null || old == sig) continue;
       final self = _selfItem[i.id];
-      if (self != null && DateTime.now().difference(self) < const Duration(seconds: 5)) continue;
+      if (AppClock.within(self, const Duration(seconds: 5))) continue;
       _flash[i.id] = (_flash[i.id] ?? 0) + 1;
     }
   }

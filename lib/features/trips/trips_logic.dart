@@ -1,13 +1,8 @@
 // T3 여행 목록의 순수 계산(웹 screens/trips.tsx 그대로): 정렬·지난 여행·안 담은 장소·제목.
 // 화면(trips_screen.dart)과 단위 시험(test/unit/w3_logic_test.dart)이 함께 쓴다.
+// 오늘(D-day·달력 기준)은 앱 시계 하나(util/clock.dart AppClock)에서 읽는다 — 시험·골든은 그 시계에 고정 시각을 넣는다.
 import '../../data/models/models.dart';
 import '../../util/format.dart';
-
-/// 오늘(D-day·달력 기준). W3 화면은 모두 이것을 읽는다 — 시험·골든이 고정된 날로 바꾼다(날이 바뀌어도 그림이 같게).
-DateTime Function() tripClock = DateTime.now;
-
-/// 오늘
-DateTime tripToday() => tripClock();
 
 /// 큰 제목: '여행 {n}개', 0개거나 모르면 '여행'.
 String tripsTitle(int? n) => n != null && n > 0 ? '여행 $n개' : '여행';

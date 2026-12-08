@@ -34,11 +34,11 @@ import '../../ui/widgets/cta_bar.dart';
 import '../../ui/widgets/icon_btn.dart';
 import '../../ui/widgets/run_action.dart';
 import '../../ui/widgets/toast.dart';
+import '../../util/clock.dart';
 import '../../util/format.dart';
 import '../../util/seeded.dart';
 import '../done/done_route.dart';
 import '../trip/trip_header.dart' show kTicketTextScaleMax;
-import '../trips/trips_logic.dart' show tripToday;
 import 'draft.dart';
 import 'issuing_ticket.dart';
 import 'steps/city_step.dart';
@@ -98,7 +98,7 @@ class NewTripScreenState extends ConsumerState<NewTripScreen> with TickerProvide
   ({Rect from, Rect to, Trip trip, String? addedName, bool? addFailed})? _issuing;
   static final _soft = SpringCurve(Springs.soft);
 
-  DateTime get _today => widget.today ?? tripToday();
+  DateTime get _today => widget.today ?? AppClock.now();
 
   /// (시험용) 지금 단계
   int get step => _step;

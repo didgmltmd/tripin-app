@@ -10,7 +10,6 @@ import 'package:tripin/data/providers.dart';
 import 'package:tripin/features/settings/settings_copy.dart' show kSettingsAvatarLabel;
 import 'package:tripin/features/trip/trip_screen.dart';
 import 'package:tripin/features/trip_new/new_trip_screen.dart';
-import 'package:tripin/features/trips/trips_logic.dart';
 import 'package:tripin/features/trips/trips_screen.dart';
 import 'package:tripin/app/route_watch.dart';
 import 'package:tripin/app/shell.dart';
@@ -28,8 +27,6 @@ final _ticket = find.bySemanticsLabel(RegExp('^도쿄 먹방 3박 4일'));
 int _gets(AppHarness app, String path) => app.api.calls.where((c) => c.method == 'GET' && c.path == path).length;
 
 void main() {
-  setUp(() => tripClock = () => DateTime(2026, 12, 8, 12));
-  tearDown(() => tripClock = DateTime.now);
 
   testWidgets('내용: 제목 · 티켓(D-38·발 줄) · 다음 여행 슬롯 · 안 담은 장소 줄', (tester) async {
     await pumpW3App(tester, api: _api(), location: '/trips');

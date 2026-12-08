@@ -2,6 +2,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/platform/haptics.dart';
 
+import '../support/clock.dart';
+
 void main() {
   late DateTime now;
   late List<Haptic> rec;
@@ -9,12 +11,11 @@ void main() {
     now = DateTime(2026, 12, 8, 12);
     rec = [];
     Haptics.debugRecord = rec;
-    Haptics.clockNow = () => now;
+    fixClock(() => now);
     Haptics.debugReset();
   });
   tearDown(() {
     Haptics.debugRecord = null;
-    Haptics.clockNow = DateTime.now;
     Haptics.debugReset();
   });
 

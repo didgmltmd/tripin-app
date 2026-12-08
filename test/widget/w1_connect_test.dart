@@ -14,6 +14,7 @@ import 'package:tripin/ui/graphics/flight_host.dart';
 import 'package:tripin/ui/graphics/passport_stamp.dart';
 import 'package:tripin/ui/widgets/offline_band.dart';
 import 'package:tripin/ui/widgets/toast.dart';
+import 'package:tripin/util/clock.dart';
 import 'package:tripin/util/prefs.dart';
 import 'package:tripin/ui/widgets/buttons.dart';
 
@@ -135,7 +136,7 @@ void main() {
       ..connectCode = ConnectCodeMemo(
         userId: 1,
         code: 'TRIP-7K2Q',
-        expiresAt: DateTime.now().millisecondsSinceEpoch + 9 * 60 * 1000,
+        expiresAt: AppClock.nowMs() + 9 * 60 * 1000,
         account: 'tripin.app',
         deepLink: 'https://ig.me/m/tripin.app?ref=TRIP-7K2Q',
       );

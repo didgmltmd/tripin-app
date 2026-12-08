@@ -19,6 +19,7 @@ import 'package:tripin/data/cache/resource_cache.dart';
 import 'package:tripin/data/offline.dart';
 import 'package:tripin/data/poll/poller.dart';
 import 'package:tripin/data/providers.dart';
+import 'package:tripin/util/clock.dart';
 import 'package:tripin/util/prefs.dart';
 
 typedef J = Map<String, Object?>;
@@ -191,7 +192,7 @@ class FakeApi extends ApiClient {
       if (needUser() case final e?) return e;
       final code = 'C${_nextId++}';
       _connect[code] = 'pending';
-      return (200, {'code': code, 'expiresAt': DateTime.now().millisecondsSinceEpoch + 600000, 'account': null, 'deepLink': null});
+      return (200, {'code': code, 'expiresAt': AppClock.nowMs() + 600000, 'account': null, 'deepLink': null});
     }
     if (method == 'GET' && seg.length == 2 && seg[0] == 'connect-code') {
       if (needUser() case final e?) return e;
@@ -268,7 +269,7 @@ class FakeApi extends ApiClient {
           places.add({
             'tripPlaceId': _nextId++,
             'addedBy': me!['nickname'],
-            'addedAt': DateTime.now().millisecondsSinceEpoch,
+            'addedAt': AppClock.nowMs(),
             'votes': {'like': 0, 'dislike': 0, 'must': 0},
             'myVote': null,
             'save': {...s}..remove('tripIds'),

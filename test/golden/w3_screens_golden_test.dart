@@ -1,6 +1,6 @@
 // W3 골든(명세 §10.7): T3 여행 목록 · T4 여행 상세 틀 · F1 새 여행 · R4·R5·R6 — 390×844 · 배율 3 · 라이트/다크,
 // 서명 동작 시간축(SM17 티켓 Hero · T4 첫 진입 · SM13 만드는 중인 티켓 → 도장)은 0·200·400·800·1400ms 프레임.
-// 오늘은 2026-12-08 12:00으로 고정(D-day가 날마다 바뀌지 않게 — tripClock).
+// 오늘은 2026-12-08 12:00으로 고정(D-day가 날마다 바뀌지 않게 — 모든 시험에 들어가는 시험 시계 test/support/clock.dart).
 @Tags(['golden'])
 library;
 
@@ -12,11 +12,9 @@ import 'package:tripin/data/models/models.dart';
 import 'package:tripin/data/providers.dart';
 import 'package:tripin/features/trip/trip_sheets.dart';
 import 'package:tripin/features/trip_new/open_new_trip.dart';
-import 'package:tripin/features/trips/trips_logic.dart';
 
 import '../support/w3_harness.dart';
 
-final _today = DateTime(2026, 12, 8, 12);
 
 Future<void> _shot(WidgetTester tester, String name) async {
   expect(tester.takeException(), isNull);
@@ -26,8 +24,6 @@ Future<void> _shot(WidgetTester tester, String name) async {
 FakeApi _api() => FakeApi.fromFixtures(saves: 'api/hand/saves_unassigned.json');
 
 void main() {
-  setUp(() => tripClock = () => _today);
-  tearDown(() => tripClock = DateTime.now);
 
   for (final dark in [false, true]) {
     final tag = dark ? 'dark' : 'light';

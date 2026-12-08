@@ -21,6 +21,7 @@ import '../../../ui/widgets/icon_btn.dart';
 import '../../../ui/widgets/pressable.dart';
 import '../../../ui/widgets/progress_route.dart';
 import '../../../ui/widgets/skeleton.dart';
+import '../../../util/clock.dart';
 import '../../../util/format.dart';
 import 'common_parts.dart';
 
@@ -73,7 +74,7 @@ class _CheckSummaryState extends State<CheckSummary> with SingleTickerProviderSt
     super.didUpdateWidget(old);
     final was = old.total > 0 && old.done == old.total;
     if (_complete && !was) {
-      final self = DateTime.now().difference(widget.selfAt) < const Duration(seconds: 5);
+      final self = AppClock.within(widget.selfAt, const Duration(seconds: 5));
       if (reduceMotion(context)) {
         _way = _StampWay.still;
         if (self) _haptics();
