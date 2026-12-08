@@ -1,4 +1,5 @@
 // 핀 한 층(명세 §6.3 PinLayer): 한 CustomPainter가 보이는 핀만 그린다(화면 밖 + 48 여유). 핀 위젯을 점마다 만들지 않는다.
+// 무엇을 어디에 그릴지(보이는 핀·묶음)는 placePins(pin_placement.dart) — 누름 판정 층(PinHitLayer)과 같은 계산이다.
 // 떨어지기·물결은 핀별 시작 시각을 painter에 넘겨 그린다. 낮은 확대(≤ 11)에서 점이 40개 넘으면 화면 64pt 칸으로 묶음(종류 색 원 + 숫자).
 // 루트 층(RouteLayer)도 여기: 경로(LatLngLite 목록)를 카메라로 옮겨 RoutePainter(dash 4·8)로 그린다.
 import 'dart:ui' as ui;
@@ -15,8 +16,9 @@ import '../theme/tripin_colors.dart';
 import '../theme/tripin_text.dart';
 import 'map_point.dart';
 import 'pin_bitmaps.dart';
+import 'pin_placement.dart';
 
-/// 핀 층이 그릴 상태(PaperMap이 바꾼다)
+/// 핀 층이 그릴 상태(PaperMap이 바꾼다). 그림 층과 누름 판정 층이 같은 값을 읽는다.
 class PinLayerState extends ChangeNotifier {
   Set<int> held = {};
   int? selected;
@@ -26,6 +28,19 @@ class PinLayerState extends ChangeNotifier {
   Map<int, double> drops = {};
 
   void changed() => notifyListeners();
+
+  /// 그리지도 누르지도 않는 핀(hold + 비행 중)
+  bool isHidden(int id, Set<int> extraHeld) => held.contains(id) || extraHeld.contains(id);
+
+  /// 지금 카메라·크기에서의 배치(그림·판정 공용)
+  PinPlacement place(List<MapPoint> points, MapCamera camera, Size size, Set<int> extraHeld) => placePins(
+        points: points,
+        camera: camera,
+        size: size,
+        hidden: (id) => isHidden(id, extraHeld),
+        selected: selected,
+        highlighted: highlighted,
+      );
 }
 
 class PinLayer extends StatelessWidget {
@@ -89,52 +104,32 @@ class _PinPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final view = (Offset.zero & size).inflate(48);
-    final visible = <(MapPoint, Offset)>[];
-    for (final p in points) {
-      if (state.held.contains(p.id) || extraHeld.contains(p.id)) continue;
-      final o = camera.latLngToScreenOffset(p.latLng);
-      if (!view.contains(o)) continue;
-      visible.add((p, o));
-    }
-    // 묶음: 낮은 확대에서 점이 많으면
-    if (camera.zoom <= 11 && visible.length > 40) {
-      final cells = <(int, int), List<(MapPoint, Offset)>>{};
-      for (final v in visible) {
-        (cells[((v.$2.dx / 64).floor(), (v.$2.dy / 64).floor())] ??= []).add(v);
+    for (final m in state.place(points, camera, size, extraHeld).marks) {
+      switch (m) {
+        case PlacedPin():
+          _pin(canvas, m);
+        case PinCluster():
+          _cluster(canvas, m);
       }
-      for (final group in cells.values) {
-        if (group.length == 1) {
-          _pin(canvas, group.first.$1, group.first.$2);
-          continue;
-        }
-        var sx = 0.0, sy = 0.0;
-        for (final g in group) {
-          sx += g.$2.dx;
-          sy += g.$2.dy;
-        }
-        final center = Offset(sx / group.length, sy / group.length);
-        final cat = colors.cat(group.first.$1.category ?? PlaceCategory.other);
-        canvas.drawCircle(center, 18.5, Paint()..color = colors.bg);
-        canvas.drawCircle(center, 17, Paint()..color = cat.bg);
-        final tp = TextPainter(
-          text: TextSpan(text: '${group.length}', style: numStyle.copyWith(color: cat.fg)),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
-        tp.dispose();
-      }
-      return;
-    }
-    // 고른 핀은 맨 위에
-    visible.sort((a, b) => (a.$1.id == state.selected ? 1 : 0) - (b.$1.id == state.selected ? 1 : 0));
-    for (final v in visible) {
-      _pin(canvas, v.$1, v.$2);
     }
   }
 
-  void _pin(Canvas canvas, MapPoint p, Offset tip) {
-    final sel = p.id == state.selected || p.id == state.highlighted;
+  void _cluster(Canvas canvas, PinCluster m) {
+    final cat = colors.cat(m.members.first.category ?? PlaceCategory.other);
+    canvas.drawCircle(m.center, kClusterRadius, Paint()..color = colors.bg);
+    canvas.drawCircle(m.center, kClusterRadius - 1.5, Paint()..color = cat.bg);
+    final tp = TextPainter(
+      text: TextSpan(text: '${m.members.length}', style: numStyle.copyWith(color: cat.fg)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, m.center - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
+  }
+
+  void _pin(Canvas canvas, PlacedPin m) {
+    final p = m.point;
+    final tip = m.tip;
+    final sel = m.raised;
     final img = bitmaps.imageFor(p, dpr: dpr, dark: colors.isDark, selected: sel);
     final anchor = PinBitmaps.anchorInImage(p, selected: sel);
     final ms = state.drops[p.id];

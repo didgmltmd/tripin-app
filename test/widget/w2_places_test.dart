@@ -8,14 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/data/providers.dart';
 import 'package:tripin/features/places/howto_sheet.dart';
 import 'package:tripin/features/places/places_grid.dart';
+import 'package:tripin/features/places/places_map.dart' show mapChipsTop;
 import 'package:tripin/features/places/places_screen.dart';
 import 'package:tripin/features/viewer/open_viewer.dart';
 import 'package:tripin/platform/haptics.dart';
 import 'package:tripin/ui/graphics/flight_host.dart';
 import 'package:tripin/ui/graphics/fly_pin.dart' show PinHolds;
+import 'package:tripin/ui/map/paper_map.dart';
 import 'package:tripin/ui/map/paper_tile_provider.dart';
 import 'package:tripin/ui/map/pin_hit_layer.dart';
 import 'package:tripin/ui/widgets/offline_band.dart';
+import 'package:tripin/ui/widgets/pressable.dart';
 import 'package:tripin/ui/widgets/skeleton.dart';
 import 'package:tripin/ui/widgets/toast.dart';
 
@@ -33,6 +36,43 @@ Future<AppHarness> _places(WidgetTester tester, {FakeApi? api, String view = 'li
   }
   await settle(tester);
   return app;
+}
+
+/// 지도 타일·핀 사진을 진짜 비동기로 돌림 — 지도의 '불러오는 중' 상자가 걷힐 때까지(바쁜 PC에서도 약 10초까지).
+/// 상자가 덮여 있으면 손동작이 지도에 닿지 않아 시험이 PC 부하에 흔들린다.
+Future<void> _decodeMap(WidgetTester tester) async {
+  final waiting = find.descendant(of: find.byType(PaperMap), matching: find.byType(WaitDots));
+  for (var i = 0; i < 40; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(milliseconds: 200));
+    if (i >= 3 && waiting.evaluate().isEmpty) break;
+  }
+}
+
+/// 캐러셀 왼쪽 20에 멈춘 카드의 저장 id
+int _leftCard(WidgetTester tester) {
+  for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('car:')).evaluate()) {
+    final key = e.widget.key! as ValueKey<String>;
+    if ((tester.getRect(find.byKey(key)).left - 20).abs() < 1) return int.parse(key.value.substring(4));
+  }
+  fail('왼쪽에 멈춘 카드가 없음');
+}
+
+/// 칩·알약 줄 아래, 캐러셀 위에서 핀(머리)·조작 요소와 겹치지 않는 빈 지도 자리(전역 좌표)
+Offset _blankMap(WidgetTester tester) {
+  final layer = tester.widget<PinHitLayer>(find.byType(PinHitLayer));
+  final box = tester.getRect(find.byType(PinHitLayer));
+  final top = mapChipsTop(tester.element(find.byType(PaperMap))) + 52 + 40 + 30;
+  final bottom = 844 - 34 - 8 - 64 - 12 - 185 - 70.0;
+  for (var y = top; y < bottom; y += 23) {
+    for (var x = 60.0; x < 330; x += 31) {
+      final local = Offset(x, y) - box.topLeft;
+      final clear = [for (var dy = -40.0; dy <= 40; dy += 20) for (var dx = -40.0; dx <= 40; dx += 20) local + Offset(dx, dy)]
+          .every((q) => layer.markAt(q, box.size) == null);
+      if (clear) return Offset(x, y);
+    }
+  }
+  fail('빈 지도 자리를 못 찾음');
 }
 
 Map<String, Object?> _place(Map<String, Object?> j, Map<String, Object?> place) =>
@@ -302,15 +342,81 @@ void main() {
       final rec = recordHaptics(tester);
       // 핀 판정 자체(반경 22·두 번 누름과 안 다툼)는 F 시험이 잰다 — 여기서는 판정 층이 부르는 화면 쪽 처리
       final layer = tester.widget<PinHitLayer>(find.byType(PinHitLayer));
-      layer.onPinTap(6);
+      layer.onPinTap!(6);
       await tester.pump(const Duration(milliseconds: 500));
       await settle(tester);
       expect(rec, [Haptic.selection]);
       expect(tester.getRect(find.byKey(const ValueKey('car:6'))).left, 20, reason: '캐러셀이 그 카드로 굴러옴');
-      layer.onPinTap(6);
+      layer.onPinTap!(6);
       await settle(tester);
       expect(find.byType(ViewerScreen), findsOneWidget);
       expect(rec, [Haptic.selection], reason: '화면 열기는 햅틱 없음');
+    });
+
+    // ---- 지도 손동작(로드맵 2026-12-08 #3): 줄의 빈 틈은 지도로 · 캐러셀은 확대를 바꾸지 않음 · 빈 곳 누름은 선택 풀기 ----
+
+    testWidgets('캐러셀을 넘겨도 확대는 그대로(확대 15 강제 없음) + 멈춘 카드의 핀이 지도에 보임', (tester) async {
+      await _places(tester, view: 'map');
+      await _decodeMap(tester);
+      final ctl = tester.widget<PaperMap>(find.byType(PaperMap)).controller!;
+      final z0 = ctl.zoom!;
+      expect((z0 - 15).abs(), greaterThan(0.5), reason: '처음 확대가 15가 아니어야 이 시험이 뜻이 있음');
+      await tester.drag(find.byKey(const ValueKey('car:1')), const Offset(-130, 0));
+      await settle(tester);
+      expect(ctl.zoom, closeTo(z0, 1e-6), reason: '사용자가 둔 확대를 지킴');
+      final id = _leftCard(tester);
+      expect(id, isNot(1), reason: '다음 카드로 넘어감');
+      final tip = ctl.pinPoint(id)!;
+      expect(tip.dy, inInclusiveRange(mapChipsTop(tester.element(find.byType(PaperMap))), 844 - 34 - 8 - 64 - 12 - 185));
+      expect(tip.dx, inInclusiveRange(0, 390));
+    });
+
+    testWidgets('지도 위 줄의 빈 틈(캐러셀 카드 사이·칩 줄 끝)에서 시작한 끌기는 지도를 움직임', (tester) async {
+      await _places(tester, view: 'map');
+      await _decodeMap(tester);
+      final ctl = tester.widget<PaperMap>(find.byType(PaperMap)).controller!;
+      final car = tester.getRect(find.byKey(const ValueKey('car:1')));
+      final carousel = tester.state<ScrollableState>(find.ancestor(of: find.byKey(const ValueKey('car:1')), matching: find.byType(Scrollable)).first);
+      final px0 = carousel.position.pixels;
+      final c0 = ctl.center!;
+      // 카드 사이 틈(10) 가운데에서 가로로
+      await tester.dragFrom(Offset(car.right + 5, car.center.dy), const Offset(-120, 0));
+      await settle(tester);
+      expect(ctl.center!.longitude, greaterThan(c0.longitude + 1e-4), reason: '틈에서 끈 손가락은 지도를 옮김');
+      expect(carousel.position.pixels, px0, reason: '캐러셀은 그대로');
+      // 칩 줄 끝 빈 자리에서 세로로
+      final row = tester.getRect(find.byKey(kPlacesChipsKey));
+      final chipsRight = find
+          .descendant(of: find.byKey(kPlacesChipsKey), matching: find.byType(Pressable))
+          .evaluate()
+          .map((e) => tester.getRect(find.byWidget(e.widget)).right)
+          .fold<double>(0, (a, b) => a > b ? a : b);
+      expect(chipsRight, lessThan(row.right - 40), reason: '칩 줄 끝에 빈 자리가 있어야');
+      final c1 = ctl.center!;
+      await tester.dragFrom(Offset(row.right - 20, row.center.dy), const Offset(0, 100));
+      await settle(tester);
+      expect(ctl.center!.latitude, greaterThan(c1.latitude + 1e-4), reason: '칩 줄 빈 자리에서 끈 손가락도 지도를 옮김');
+      // 카드·칩 위는 여전히 그 줄 것: 카드를 끌면 캐러셀이 넘어간다
+      await tester.drag(find.byKey(const ValueKey('car:1')), const Offset(-130, 0));
+      await settle(tester);
+      expect(carousel.position.pixels, greaterThan(px0));
+    });
+
+    testWidgets('빈 지도를 누르면 고른 핀이 풀림(다시 누르면 몰입 보기가 아니라 다시 고름)', (tester) async {
+      await _places(tester, view: 'map');
+      await _decodeMap(tester);
+      final rec = recordHaptics(tester);
+      final layer = tester.widget<PinHitLayer>(find.byType(PinHitLayer));
+      layer.onPinTap!(6);
+      await settle(tester);
+      expect(rec, [Haptic.selection]);
+      await tester.tapAt(_blankMap(tester));
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      layer.onPinTap!(6);
+      await settle(tester);
+      expect(find.byType(ViewerScreen), findsNothing, reason: '선택이 풀렸으니 몰입 보기가 아니라 다시 고름');
+      expect(rec, [Haptic.selection, Haptic.selection]);
     });
   });
 
@@ -373,7 +479,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('지도'));
       await settle(tester);
-      tester.widget<PinHitLayer>(find.byType(PinHitLayer)).onPinTap(9);
+      tester.widget<PinHitLayer>(find.byType(PinHitLayer)).onPinTap!(9);
       await settle(tester);
       expect(rec, [Haptic.selection, Haptic.selection, Haptic.selection]);
     });

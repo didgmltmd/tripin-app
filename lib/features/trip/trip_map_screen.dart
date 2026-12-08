@@ -2,7 +2,11 @@
 // - 위 바 56(불투명): ← + 제목('{여행 이름} 지도' 또는 '{d}일차 동선') + 부제 caption(날짜). 오프라인 띠는 바 아래.
 // - 전체 모드 = 릴스 핀(들어올 때 차례로 떨어짐) / 그날 모드 = 숙소 + 번호 핀 + 경로(들어올 때 playRoute).
 // - 핀 누름 → 바닥 위 미리보기 카드(raised 반경 20, 높이 96, 옆 16, 아래 끝 = 아래 안전 영역 + 80) → 누르면 그 장소부터 몰입 보기.
-// - 바닥 가운데 [닫기] 알약(120×48, raised + shadow2, 아래 안전 영역 + 16) — 엄지 자리 닫기(G20). 왼쪽 20은 뒤로 가기(Cupertino).
+// - 빈 지도 한 번 누름 → 고른 핀을 풀고 미리보기 카드를 닫음.
+// - 바닥 가운데 [닫기] 알약(120×48, raised + shadow2, 아래 안전 영역 + 16) — 엄지 자리 닫기(G20).
+//   같은 줄 왼쪽에 '© OpenStreetMap', 오른쪽에 [전체 보기](PaperMap 조작 요소, chromeInsets로 닫기 알약 줄에 맞춤).
+// - 왼쪽 가장자리 20은 iOS 뒤로 가기(CupertinoPageRoute 띠 — 그 띠에서 시작한 가로 끌기만 뒤로 가기가 먼저 받음, iOS 표준).
+//   띠 밖에서 시작한 끌기와 띠 안에서 시작한 세로 끌기·핀치는 지도가 받는다(test/widget/map_r3_test.dart 'R3 가장자리'가 잰다).
 // - 상태(불러오는 중·실패·핀 0개·오프라인)는 PaperMap 부품 안(§6.3).
 // openTripMapFrom: 몰입 보기 [지도]의 SM2(사진이 원으로 접혀 핀이 되어 지도 그 자리로 날아가 꽂힘).
 import 'dart:async';
@@ -169,6 +173,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     _map.select(_sel);
   }
 
+  /// 빈 지도 누름: 고른 핀·미리보기 카드를 닫는다
+  void _clear() {
+    if (_sel == null) return;
+    setState(() => _sel = null);
+    _map.select(null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = TripinColors.of(context);
@@ -216,9 +227,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
               route: route,
               controller: _map,
               onPinTap: _select,
+              onMapTap: _clear,
               dropOnFirstShow: widget.dayIndex == null && widget.focusTpId == null,
               emptyLabel: kTripMapEmptyLabel,
               padding: EdgeInsets.fromLTRB(48, 48, 48, 48 + mq.padding.bottom + 64),
+              // 조작 요소(저작권 표기·[전체 보기] 36)를 바닥 [닫기] 알약 줄(아래 안전 영역 + 16, 높이 48)의 가운데에 맞춘다:
+              // 요소 아래 끝 = 여백 + 8 = 안전 영역 + 22 → [전체 보기] 가운데 = 안전 영역 + 40 = [닫기] 가운데
+              chromeInsets: EdgeInsets.fromLTRB(T.s2, 0, T.s2, mq.padding.bottom + 14),
             ),
           ),
           // 미리보기 카드
