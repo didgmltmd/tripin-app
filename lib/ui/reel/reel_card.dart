@@ -250,14 +250,7 @@ class _ReelCardState extends State<ReelCard> with TickerProviderStateMixin, Ambi
       card = Hero(
         tag: tag,
         transitionOnUserGestures: true,
-        flightShuttleBuilder: (ctx, anim, dir, from, to) {
-          // 사진 디코드 폭은 비행 내내 목적지 폭으로 고정(매 프레임 바뀌는 크기로 키를 만들지 않음)
-          final photoWidth = ReelFlight.widthOf(to);
-          return AnimatedBuilder(
-            animation: anim,
-            builder: (context, _) => ReelFlight(save: save, radius: T.rReel * (1 - anim.value), alt: alt, photoWidth: photoWidth),
-          );
-        },
+        flightShuttleBuilder: ReelFlight.shuttle(save, alt: alt),
         child: card,
       );
     }
@@ -678,7 +671,27 @@ class ReelFlight extends StatelessWidget {
   /// 사진 디코드 기준 폭(pt, 비행 내내 고정). null이면 화면 폭.
   final double? photoWidth;
 
-  /// Hero 목적지 폭(flightShuttleBuilder의 toHeroContext) — 비행이 시작될 때 이미 배치돼 있다. 모르면 null.
+  /// 릴스 Hero의 비행 셔틀(목록 카드·장소 면 카드·몰입 보기 사진 층 공용 — 모든 릴스 Hero가 이것을 쓴다).
+  /// Flutter는 목적지 Hero의 builder를 먼저 쓰므로(heroes.dart: toHero ?? fromHero) 여는 쪽·닫는 쪽 어느 Hero의 builder가 불려도
+  /// 같은 셔틀이 나와야 한다. 사진 폭은 [flightPhotoWidth](출발·목적지 중 큰 폭)로 비행 내내 고정.
+  static HeroFlightShuttleBuilder shuttle(Save save, {required bool alt}) => (ctx, anim, dir, from, to) {
+        final photoWidth = flightPhotoWidth(from, to);
+        return AnimatedBuilder(
+          animation: anim,
+          builder: (context, _) => ReelFlight(save: save, radius: T.rReel * (1 - anim.value), alt: alt, photoWidth: photoWidth),
+        );
+      };
+
+  /// 비행 사진 디코드 폭 = 출발·목적지 Hero 중 큰 폭(몰입 보기가 끼면 화면 폭 — 이미 디코드해 둔 버킷).
+  /// 목적지 폭만 쓰면 몰입 보기 → 목록으로 돌아갈 때 카드 폭 버킷(작은 사진)을 첫 프레임부터 그려, 선명하다가 흐려진다.
+  /// 둘 다 모르면 null(화면 폭).
+  static double? flightPhotoWidth(BuildContext from, BuildContext to) {
+    final a = widthOf(from), b = widthOf(to);
+    if (a == null || b == null) return a ?? b;
+    return a > b ? a : b;
+  }
+
+  /// Hero 폭(flightShuttleBuilder의 from·to HeroContext) — 비행이 시작될 때 둘 다 배치돼 있다. 모르면 null.
   static double? widthOf(BuildContext heroContext) {
     final box = heroContext.findRenderObject();
     if (box is RenderBox && box.hasSize && box.size.width > 0) return box.size.width;

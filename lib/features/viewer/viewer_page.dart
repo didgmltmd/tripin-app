@@ -225,14 +225,8 @@ class _ViewerPageState extends ConsumerState<ViewerPage> with TickerProviderStat
     final hero = Hero(
       tag: reelHeroTag(widget.ctx.heroScope, _save.id),
       transitionOnUserGestures: true,
-      flightShuttleBuilder: (ctx, anim, dir, from, to) {
-        // 사진 디코드 폭은 비행 내내 목적지 폭으로 고정(ReelFlight 참고)
-        final photoWidth = ReelFlight.widthOf(to);
-        return AnimatedBuilder(
-          animation: anim,
-          builder: (context, _) => ReelFlight(save: _save, radius: T.rReel * (1 - anim.value), alt: alt, photoWidth: photoWidth),
-        );
-      },
+      // 목록 카드와 같은 셔틀(사진 폭 = 출발·목적지 중 큰 폭 — ReelFlight.flightPhotoWidth)
+      flightShuttleBuilder: ReelFlight.shuttle(_save, alt: alt),
       child: RepaintBoundary(key: _photo, child: photo),
     );
     final tapFrames = _multi;

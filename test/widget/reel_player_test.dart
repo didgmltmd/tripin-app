@@ -2,7 +2,7 @@
 // - 플레이어 상자: 실측 전 같은 높이 뼈대 → 높이 보고 + 미디어 신호 뒤에 걷음 · 실측이 넘치면 폭을 한 번 줄임 · 바닥 버튼은 움직이지 않음
 //   · 임베드 불가/10초/채널 침묵 처리 · 디버그 '플레이어 진단'
 // - 화면 끝 시트(공용 틀): 아래 안전 영역 34를 본문에서 뺌(모든 시트 높이 규칙) · 작은 화면·글자 1.3배
-// - SessionImage 버킷 · Hero 비행 중 사진 받기 횟수(사진 한 장당 버킷 수 이하)
+// - SessionImage 버킷 · Hero 비행 중 사진 받기 횟수(사진 한 장당 버킷 수 이하) · 돌아가는 비행도 몰입 보기 버킷 이상
 // - 캡션 원문 세 곳 = 일본어 글꼴(§3.3) · 상태 표시줄 영역(base 안에서만 몰입 보기 밝은 글자)
 // - Hero와 플랫폼 뷰: 플레이어(웹뷰)는 Hero 밖·PageRoute 아닌 시트 안에만 있음
 import 'dart:async';
@@ -376,6 +376,58 @@ void main() {
       await settle(tester);
       expect(sawFlight, isTrue, reason: '목록 칸에서 몰입 보기로 Hero가 날아야 함');
       expect((fetched[url] ?? 0) - before, lessThanOrEqualTo(1), reason: '비행 중 프레임마다 새 키로 다시 받던 것(수십 번) — 이제 화면 폭 버킷 하나만 더');
+    });
+
+    testWidgets('몰입 보기 → 목록 돌아가는 Hero 비행: 첫 프레임부터 셔틀 사진 버킷 ≥ 몰입 보기 버킷(선명하다 흐려지지 않음)', (tester) async {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      SessionImage.debugFetch = (url) => fakePhoto(url);
+      PaperTileProvider.debugFetch = fakeTile;
+      addTearDown(() {
+        SessionImage.debugFetch = null;
+        PaperTileProvider.debugFetch = null;
+      });
+      final api = FakeApi.fromFixtures();
+      for (var i = 0; i < api.serverSaves.length; i++) {
+        final id = api.serverSaves[i]['id'] as int;
+        api.serverSaves[i] = {...api.serverSaves[i], 'frames': ['/api/saves/$id/frames/0']};
+      }
+      final app = await pumpApp(tester, api: api, location: '/places?view=list');
+      await app.container.read(sessionProvider.notifier).refresh();
+      await settle(tester);
+      Future<void> decode() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await decode();
+      final first = app.container.read(cacheProvider).peek<List<Save>>(ResKey.saves)!.first;
+      final url = frameUrl(first.frames.first);
+      Iterable<int> bucketsIn(Finder scope) => find
+          .descendant(of: scope, matching: find.byWidgetPredicate((w) => w is Image && w.image is SessionImage && (w.image as SessionImage).url == url))
+          .evaluate()
+          .map((e) => ((e.widget as Image).image as SessionImage).decodeWidth);
+      unawaited(openViewer(app.branchContext(0), saveViewerContext(filter: null, orderSaveIds: [first.id]), initialIndex: 0));
+      await settle(tester);
+      await decode();
+      final viewerBucket = bucketsIn(find.byType(ViewerScreen)).fold<int>(0, (a, b) => a > b ? a : b);
+      expect(viewerBucket, decodeBucket(kPhone.width * 3), reason: '몰입 보기 사진 층 = 화면 폭 버킷');
+
+      unawaited(Navigator.of(tester.element(find.byType(ViewerScreen))).maybePop());
+      final seen = <int>[];
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final shuttle = find.byType(ReelFlight);
+        if (shuttle.evaluate().isEmpty) continue;
+        final shown = bucketsIn(shuttle.first).toList();
+        expect(shown, hasLength(1));
+        seen.add(shown.single);
+        expect(shown.single, greaterThanOrEqualTo(viewerBucket), reason: '돌아가는 비행 $i번째 프레임: 셔틀이 카드 폭 버킷(${shown.single})을 그림');
+      }
+      await settle(tester);
+      expect(seen, isNotEmpty, reason: '몰입 보기에서 목록 칸으로 Hero가 날아야 함');
     });
 
     testWidgets('SessionPhoto: 목표 버킷이 아직이면 같은 사진의 다른 버킷을 먼저 그림(빈 칸 없음)', (tester) async {
