@@ -1,0 +1,181 @@
+{
+  "days": [
+    {
+      "index": 0,
+      "date": "2027-01-15",
+      "stops": [
+        {
+          "id": 1,
+          "name": "규카츠 모토무라 시부야점",
+          "lat": 35.6588,
+          "lng": 139.7036,
+          "category": "restaurant",
+          "arrive": "11:00",
+          "leave": "12:15",
+          "travelMin": 3,
+          "distanceKm": 0.2,
+          "mode": "walk",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036",
+          "hours": null
+        },
+        {
+          "id": 3,
+          "name": "후글렌 도쿄",
+          "lat": 35.668,
+          "lng": 139.6923,
+          "category": "cafe",
+          "arrive": "12:32",
+          "leave": "13:22",
+          "travelMin": 17,
+          "distanceKm": 1.4,
+          "mode": "transit",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.668,139.6923",
+          "hours": null
+        },
+        {
+          "id": 2,
+          "name": "시부야 스카이",
+          "lat": 35.6584,
+          "lng": 139.7022,
+          "category": "sight",
+          "arrive": "13:38",
+          "leave": "15:08",
+          "travelMin": 16,
+          "distanceKm": 1.4,
+          "mode": "transit",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6584,139.7022",
+          "hours": null
+        }
+      ],
+      "totalKm": 3,
+      "center": {
+        "lat": 35.66173333333333,
+        "lng": 139.69936666666666
+      }
+    },
+    {
+      "index": 1,
+      "date": "2027-01-16",
+      "stops": [
+        {
+          "id": 8,
+          "name": "긴자 이토야",
+          "lat": 35.6721,
+          "lng": 139.7671,
+          "category": "shopping",
+          "arrive": "10:31",
+          "leave": "11:51",
+          "travelMin": 31,
+          "distanceKm": 6,
+          "mode": "transit",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6721,139.7671",
+          "hours": null
+        },
+        {
+          "id": 9,
+          "name": "츠키지 장외시장",
+          "lat": 35.6654,
+          "lng": 139.7707,
+          "category": "restaurant",
+          "arrive": "12:05",
+          "leave": "13:20",
+          "travelMin": 14,
+          "distanceKm": 0.8,
+          "mode": "walk",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6654,139.7707",
+          "hours": null
+        }
+      ],
+      "totalKm": 6.8,
+      "center": {
+        "lat": 35.66875,
+        "lng": 139.7689
+      }
+    },
+    {
+      "index": 2,
+      "date": "2027-01-17",
+      "stops": [
+        {
+          "id": 4,
+          "name": "후운지",
+          "lat": 35.6862,
+          "lng": 139.6975,
+          "category": "restaurant",
+          "arrive": "11:00",
+          "leave": "12:15",
+          "travelMin": 22,
+          "distanceKm": 3.2,
+          "mode": "transit",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6862,139.6975",
+          "hours": null
+        },
+        {
+          "id": 5,
+          "name": "오모이데요코초",
+          "lat": 35.6929,
+          "lng": 139.6996,
+          "category": "bar",
+          "arrive": "18:00",
+          "leave": "19:30",
+          "travelMin": 13,
+          "distanceKm": 0.8,
+          "mode": "walk",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6929,139.6996",
+          "hours": null
+        }
+      ],
+      "totalKm": 4,
+      "center": {
+        "lat": 35.68955,
+        "lng": 139.69855
+      }
+    },
+    {
+      "index": 3,
+      "date": "2027-01-18",
+      "stops": [
+        {
+          "id": 7,
+          "name": "아사쿠사 멘치",
+          "lat": 35.7133,
+          "lng": 139.7956,
+          "category": "restaurant",
+          "arrive": "11:00",
+          "leave": "12:15",
+          "travelMin": 44,
+          "distanceKm": 10.4,
+          "mode": "transit",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.7133,139.7956",
+          "hours": null
+        },
+        {
+          "id": 6,
+          "name": "센소지",
+          "lat": 35.7148,
+          "lng": 139.7967,
+          "category": "sight",
+          "arrive": "12:18",
+          "leave": "13:48",
+          "travelMin": 3,
+          "distanceKm": 0.2,
+          "mode": "walk",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.7148,139.7967",
+          "hours": null
+        }
+      ],
+      "totalKm": 10.6,
+      "center": {
+        "lat": 35.71405,
+        "lng": 139.79615
+      }
+    }
+  ],
+  "unplaced": [],
+  "start": {
+    "lat": 35.6575,
+    "lng": 139.7031,
+    "exact": true
+  },
+  "lodging": "시부야 스트림 엑셀 호텔 도큐"
+}

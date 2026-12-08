@@ -1,0 +1,22 @@
+{
+  "user": {
+    "id": 1,
+    "nickname": "지우"
+  },
+  "links": [
+    {
+      "username": "jiwoo.trip",
+      "linkedAt": 1796352354230
+    }
+  ],
+  "methods": [],
+  "features": {
+    "ai": false,
+    "places": "osm"
+  },
+  "providers": {
+    "kakao": false,
+    "google": false
+  },
+  "account": null
+}

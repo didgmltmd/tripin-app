@@ -1,0 +1,14 @@
+{
+  "user": null,
+  "links": [],
+  "methods": [],
+  "features": {
+    "ai": false,
+    "places": "osm"
+  },
+  "providers": {
+    "kakao": false,
+    "google": false
+  },
+  "account": null
+}

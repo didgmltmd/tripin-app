@@ -1,0 +1,176 @@
+// 여행 일정(GET /trips/:id/plan, 웹 lib/types.ts).
+import 'json.dart';
+
+/// 지도 좌표 한 점(latlong2의 LatLng와 이름이 겹치지 않게).
+class LatLngLite implements JsonModel {
+  const LatLngLite(this.lat, this.lng);
+
+  factory LatLngLite.fromJson(Json j) => LatLngLite(asDouble(j['lat']), asDouble(j['lng']));
+
+  final double lat;
+  final double lng;
+
+  @override
+  Json toJson() => {'lat': lat, 'lng': lng};
+}
+
+class PlanStop implements JsonModel {
+  const PlanStop({
+    required this.id,
+    this.name = '',
+    this.lat = 0,
+    this.lng = 0,
+    this.category = 'other',
+    this.arrive = '',
+    this.leave = '',
+    this.travelMin = 0,
+    this.distanceKm = 0,
+    this.mode = 'walk',
+    this.directionsUrl,
+    this.hours,
+  });
+
+  factory PlanStop.fromJson(Json j) => PlanStop(
+        id: reqInt(j, 'id'),
+        name: asString(j['name']),
+        lat: asDouble(j['lat']),
+        lng: asDouble(j['lng']),
+        category: asString(j['category'], 'other'),
+        arrive: asString(j['arrive']),
+        leave: asString(j['leave']),
+        travelMin: asInt(j['travelMin']),
+        distanceKm: asDouble(j['distanceKm']),
+        mode: asString(j['mode'], 'walk'),
+        directionsUrl: asStringOrNull(j['directionsUrl']),
+        hours: asStringListOrNull(j['hours']),
+      );
+
+  /// = tripPlaceId
+  final int id;
+  final String name;
+  final double lat;
+  final double lng;
+
+  /// 장소 종류 글자(PlaceCategory.parse로 판단)
+  final String category;
+
+  /// '10:00'
+  final String arrive;
+  final String leave;
+
+  /// 앞 정류장(또는 출발점)에서 오는 시간
+  final int travelMin;
+  final double distanceKm;
+
+  /// 'walk'|'transit'
+  final String mode;
+  final String? directionsUrl;
+  final List<String>? hours;
+
+  @override
+  Json toJson() => {
+        'id': id,
+        'name': name,
+        'lat': lat,
+        'lng': lng,
+        'category': category,
+        'arrive': arrive,
+        'leave': leave,
+        'travelMin': travelMin,
+        'distanceKm': distanceKm,
+        'mode': mode,
+        'directionsUrl': directionsUrl,
+        'hours': hours,
+      };
+}
+
+class PlanDay implements JsonModel {
+  const PlanDay({required this.index, this.date, this.stops = const [], this.totalKm = 0, this.center});
+
+  factory PlanDay.fromJson(Json j) {
+    final c = asMapOrNull(j['center']);
+    return PlanDay(
+      index: asInt(j['index']),
+      date: asStringOrNull(j['date']),
+      stops: asModelList(j['stops'], PlanStop.fromJson),
+      totalKm: asDouble(j['totalKm']),
+      center: c == null ? null : LatLngLite.fromJson(c),
+    );
+  }
+
+  /// 0부터
+  final int index;
+
+  /// YYYY-MM-DD
+  final String? date;
+  final List<PlanStop> stops;
+  final double totalKm;
+  final LatLngLite? center;
+
+  @override
+  Json toJson() => {
+        'index': index,
+        'date': date,
+        'stops': [for (final s in stops) s.toJson()],
+        'totalKm': totalKm,
+        'center': center?.toJson(),
+      };
+}
+
+class PlanStart implements JsonModel {
+  const PlanStart({required this.lat, required this.lng, this.exact = false});
+
+  factory PlanStart.fromJson(Json j) =>
+      PlanStart(lat: asDouble(j['lat']), lng: asDouble(j['lng']), exact: asBool(j['exact']));
+
+  final double lat;
+  final double lng;
+  final bool exact;
+
+  @override
+  Json toJson() => {'lat': lat, 'lng': lng, 'exact': exact};
+}
+
+class Unplaced implements JsonModel {
+  const Unplaced({required this.id, this.name = '', this.reason = 'no_room'});
+
+  factory Unplaced.fromJson(Json j) =>
+      Unplaced(id: reqInt(j, 'id'), name: asString(j['name']), reason: asString(j['reason'], 'no_room'));
+
+  final int id;
+  final String name;
+
+  /// 'no_location'|'no_room'|'analyzing'
+  final String reason;
+
+  @override
+  Json toJson() => {'id': id, 'name': name, 'reason': reason};
+}
+
+/// GET /trips/:id/plan
+class Plan implements JsonModel {
+  const Plan({this.days = const [], this.unplaced = const [], this.start, this.lodging});
+
+  factory Plan.fromJson(Json j) {
+    final s = asMapOrNull(j['start']);
+    return Plan(
+      days: asModelList(j['days'], PlanDay.fromJson),
+      unplaced: asModelList(j['unplaced'], Unplaced.fromJson),
+      start: s == null ? null : PlanStart.fromJson(s),
+      lodging: asStringOrNull(j['lodging']),
+    );
+  }
+
+  final List<PlanDay> days;
+  final List<Unplaced> unplaced;
+  final PlanStart? start;
+  final String? lodging;
+
+  @override
+  Json toJson() => {
+        'days': [for (final d in days) d.toJson()],
+        'unplaced': [for (final u in unplaced) u.toJson()],
+        'start': start?.toJson(),
+        'lodging': lodging,
+      };
+}

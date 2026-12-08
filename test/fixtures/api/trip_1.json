@@ -1,0 +1,571 @@
+{
+  "trip": {
+    "id": 1,
+    "title": "도쿄 먹방 3박 4일",
+    "city": "도쿄",
+    "startDate": "2027-01-15",
+    "endDate": "2027-01-18",
+    "pace": "normal",
+    "tastes": [
+      "맛집",
+      "카페",
+      "야경"
+    ],
+    "budget": "보통",
+    "lodging": "시부야 스트림 엑셀 호텔 도큐",
+    "isOwner": true
+  },
+  "members": [
+    {
+      "id": 1,
+      "nickname": "지우",
+      "role": "owner"
+    },
+    {
+      "id": 2,
+      "nickname": "민준",
+      "role": "member"
+    },
+    {
+      "id": 3,
+      "nickname": "서연",
+      "role": "member"
+    }
+  ],
+  "places": [
+    {
+      "tripPlaceId": 9,
+      "addedBy": "지우",
+      "addedAt": 1796611554340,
+      "votes": {
+        "like": 2,
+        "dislike": 0,
+        "must": 1
+      },
+      "myVote": "must",
+      "save": {
+        "id": 9,
+        "type": "ig_reel",
+        "title": "츠키지 장외시장",
+        "subtitle": null,
+        "placeGuess": "츠키지 장외시장",
+        "placeConfirmed": null,
+        "caption": "츠키지에서 아침 해산물 🍣 📍츠키지 장외시장\n계란말이·참치 꼬치 #도쿄먹방",
+        "duration": 30,
+        "createdAt": 1796341554230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "츠키지 장외시장",
+          "nameLocal": "築地場外市場",
+          "address": "東京都中央区築地4-16-2",
+          "city": "도쿄",
+          "area": "츠키지",
+          "category": "restaurant",
+          "cuisine": "해산물",
+          "price": "1,000-3,000엔",
+          "highlights": [
+            "오전에 방문",
+            "수요일·일요일 휴무 가게 많음"
+          ],
+          "lat": 35.6654,
+          "lng": 139.7707,
+          "matched": "東京都中央区築地4-16-2",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6654,139.7707",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6654,139.7707"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO8abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO8abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 8,
+      "addedBy": "서연",
+      "addedAt": 1796611554338,
+      "votes": {
+        "like": 0,
+        "dislike": 1,
+        "must": 1
+      },
+      "myVote": "dislike",
+      "save": {
+        "id": 8,
+        "type": "ig_reel",
+        "title": "긴자 이토야",
+        "subtitle": null,
+        "placeGuess": "긴자 이토야",
+        "placeConfirmed": null,
+        "caption": "문구 덕후 성지 ✏️ 📍긴자 이토야\n12층까지 전부 문구 #긴자쇼핑",
+        "duration": 30,
+        "createdAt": 1796359554230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "긴자 이토야",
+          "nameLocal": "銀座 伊東屋 本店",
+          "address": "東京都中央区銀座2-7-15",
+          "city": "도쿄",
+          "area": "긴자",
+          "category": "shopping",
+          "cuisine": null,
+          "price": null,
+          "highlights": [
+            "꼭대기 층 카페",
+            "면세 가능"
+          ],
+          "lat": 35.6721,
+          "lng": 139.7671,
+          "matched": "東京都中央区銀座2-7-15",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6721,139.7671",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6721,139.7671"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO7abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO7abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 7,
+      "addedBy": "민준",
+      "addedAt": 1796611554336,
+      "votes": {
+        "like": 1,
+        "dislike": 0,
+        "must": 0
+      },
+      "myVote": null,
+      "save": {
+        "id": 7,
+        "type": "ig_reel",
+        "title": "아사쿠사 멘치",
+        "subtitle": null,
+        "placeGuess": "아사쿠사 멘치",
+        "placeConfirmed": null,
+        "caption": "아사쿠사 길거리 간식 1위 📍아사쿠사 멘치\n갓 튀긴 멘치카츠 #아사쿠사맛집",
+        "duration": 30,
+        "createdAt": 1796431554230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "아사쿠사 멘치",
+          "nameLocal": "浅草メンチ",
+          "address": "東京都台東区浅草2-3-3",
+          "city": "도쿄",
+          "area": "아사쿠사",
+          "category": "restaurant",
+          "cuisine": "멘치카츠",
+          "price": "300엔",
+          "highlights": [
+            "포장해서 걸으며 먹기"
+          ],
+          "lat": 35.7133,
+          "lng": 139.7956,
+          "matched": "東京都台東区浅草2-3-3",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.7133,139.7956",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.7133,139.7956"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO6abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO6abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 6,
+      "addedBy": "지우",
+      "addedAt": 1796611554334,
+      "votes": {
+        "like": 2,
+        "dislike": 0,
+        "must": 0
+      },
+      "myVote": "like",
+      "save": {
+        "id": 6,
+        "type": "ig_reel",
+        "title": "센소지",
+        "subtitle": null,
+        "placeGuess": "센소지",
+        "placeConfirmed": null,
+        "caption": "도쿄 오면 한 번은 꼭 ⛩️ 📍센소지\n아침 일찍 가면 한산해요 #아사쿠사",
+        "duration": 30,
+        "createdAt": 1796438754230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "센소지",
+          "nameLocal": "浅草寺",
+          "address": "東京都台東区浅草2-3-1",
+          "city": "도쿄",
+          "area": "아사쿠사",
+          "category": "sight",
+          "cuisine": null,
+          "price": "무료",
+          "highlights": [
+            "아침 일찍 방문",
+            "나카미세 거리 간식"
+          ],
+          "lat": 35.7148,
+          "lng": 139.7967,
+          "matched": "東京都台東区浅草2-3-1",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.7148,139.7967",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.7148,139.7967"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO5abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO5abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 5,
+      "addedBy": "서연",
+      "addedAt": 1796611554332,
+      "votes": {
+        "like": 2,
+        "dislike": 0,
+        "must": 1
+      },
+      "myVote": "like",
+      "save": {
+        "id": 5,
+        "type": "ig_reel",
+        "title": "오모이데요코초",
+        "subtitle": null,
+        "placeGuess": "오모이데요코초",
+        "placeConfirmed": null,
+        "caption": "쇼와 감성 골목 🏮 📍오모이데요코초\n꼬치에 하이볼 한잔 #신주쿠",
+        "duration": 30,
+        "createdAt": 1796503554230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "오모이데요코초",
+          "nameLocal": "思い出横丁",
+          "address": "東京都新宿区西新宿1-2",
+          "city": "도쿄",
+          "area": "신주쿠",
+          "category": "bar",
+          "cuisine": "야키토리",
+          "price": "2,000-3,000엔",
+          "highlights": [
+            "현금 준비",
+            "저녁 7시 이후 분위기"
+          ],
+          "lat": 35.6929,
+          "lng": 139.6996,
+          "matched": "東京都新宿区西新宿1-2",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6929,139.6996",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6929,139.6996"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO4abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO4abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 4,
+      "addedBy": "지우",
+      "addedAt": 1796611554330,
+      "votes": {
+        "like": 2,
+        "dislike": 1,
+        "must": 0
+      },
+      "myVote": "like",
+      "save": {
+        "id": 4,
+        "type": "ig_reel",
+        "title": "후운지",
+        "subtitle": null,
+        "placeGuess": "후운지",
+        "placeConfirmed": null,
+        "caption": "신주쿠 츠케멘 줄 서서 먹는 곳 🍜 📍후운지\n진한 닭육수 #신주쿠맛집",
+        "duration": 30,
+        "createdAt": 1796517954230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "후운지",
+          "nameLocal": "風雲児",
+          "address": "東京都渋谷区代々木2-14-3",
+          "city": "도쿄",
+          "area": "신주쿠",
+          "category": "restaurant",
+          "cuisine": "츠케멘",
+          "price": "1,000엔",
+          "highlights": [
+            "면 추가 무료",
+            "저녁 피크 웨이팅"
+          ],
+          "lat": 35.6862,
+          "lng": 139.6975,
+          "matched": "東京都渋谷区代々木2-14-3",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6862,139.6975",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6862,139.6975"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO3abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO3abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 3,
+      "addedBy": "민준",
+      "addedAt": 1796611554321,
+      "votes": {
+        "like": 2,
+        "dislike": 0,
+        "must": 0
+      },
+      "myVote": "like",
+      "save": {
+        "id": 3,
+        "type": "ig_reel",
+        "title": "후글렌 도쿄",
+        "subtitle": null,
+        "placeGuess": "후글렌 도쿄",
+        "placeConfirmed": null,
+        "caption": "아침은 여기서 ☕ 📍후글렌 도쿄\n노르웨이 감성 라떼 #도쿄카페",
+        "duration": 30,
+        "createdAt": 1796539554230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "후글렌 도쿄",
+          "nameLocal": "Fuglen Tokyo",
+          "address": "東京都渋谷区富ヶ谷1-16-11",
+          "city": "도쿄",
+          "area": "요요기",
+          "category": "cafe",
+          "cuisine": "커피",
+          "price": "600엔대",
+          "highlights": [
+            "아침 8시 오픈",
+            "에어로프레스 추천"
+          ],
+          "lat": 35.668,
+          "lng": 139.6923,
+          "matched": "東京都渋谷区富ヶ谷1-16-11",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.668,139.6923",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.668,139.6923"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO2abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO2abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 2,
+      "addedBy": "지우",
+      "addedAt": 1796611554319,
+      "votes": {
+        "like": 1,
+        "dislike": 0,
+        "must": 2
+      },
+      "myVote": "must",
+      "save": {
+        "id": 2,
+        "type": "ig_reel",
+        "title": "시부야 스카이",
+        "subtitle": null,
+        "placeGuess": "시부야 스카이",
+        "placeConfirmed": null,
+        "caption": "도쿄 야경 끝판왕 🌃 📍시부야 스카이\n일몰 1시간 전 예약 필수 #도쿄여행",
+        "duration": 30,
+        "createdAt": 1796593554230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "시부야 스카이",
+          "nameLocal": "SHIBUYA SKY",
+          "address": "東京都渋谷区渋谷2-24-12",
+          "city": "도쿄",
+          "area": "시부야",
+          "category": "sight",
+          "cuisine": null,
+          "price": "2,200엔",
+          "highlights": [
+            "일몰 시간대 예약 필수",
+            "모자·삼각대 반입 불가"
+          ],
+          "lat": 35.6584,
+          "lng": 139.7022,
+          "matched": "東京都渋谷区渋谷2-24-12",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6584,139.7022",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6584,139.7022"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO1abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO1abcde/embed/"
+      }
+    },
+    {
+      "tripPlaceId": 1,
+      "addedBy": "지우",
+      "addedAt": 1796611554317,
+      "votes": {
+        "like": 1,
+        "dislike": 0,
+        "must": 2
+      },
+      "myVote": "must",
+      "save": {
+        "id": 1,
+        "type": "ig_reel",
+        "title": "규카츠 모토무라 시부야점",
+        "subtitle": null,
+        "placeGuess": "규카츠 모토무라 시부야점",
+        "placeConfirmed": null,
+        "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+        "duration": 30,
+        "createdAt": 1796604354230,
+        "frames": [],
+        "place": {
+          "status": "found",
+          "source": "ai",
+          "name": "규카츠 모토무라 시부야점",
+          "nameLocal": "牛かつもと村 渋谷店",
+          "address": "東京都渋谷区渋谷3-18-10",
+          "city": "도쿄",
+          "area": "시부야",
+          "category": "restaurant",
+          "cuisine": "규카츠",
+          "price": "1,500-2,500엔",
+          "highlights": [
+            "웨이팅 30분 각오",
+            "오픈런 추천",
+            "보리밥 세트"
+          ],
+          "lat": 35.6588,
+          "lng": 139.7036,
+          "matched": "東京都渋谷区渋谷3-18-10",
+          "geoSource": "osm",
+          "hours": null,
+          "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+          "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+        },
+        "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+        "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/"
+      }
+    }
+  ],
+  "checklist": [
+    {
+      "id": 1,
+      "title": "포켓와이파이 또는 eSIM",
+      "scope": "shared",
+      "assigneeId": 2,
+      "assigneeName": "민준",
+      "done": true,
+      "doneByName": "민준"
+    },
+    {
+      "id": 6,
+      "title": "여권 (유효기간 6개월 이상)",
+      "scope": "personal",
+      "assigneeId": null,
+      "assigneeName": null,
+      "done": true,
+      "doneByName": "지우"
+    },
+    {
+      "id": 2,
+      "title": "돼지코 (110V 어댑터)",
+      "scope": "shared",
+      "assigneeId": 1,
+      "assigneeName": "지우",
+      "done": false,
+      "doneByName": null
+    },
+    {
+      "id": 7,
+      "title": "Visit Japan Web 등록",
+      "scope": "personal",
+      "assigneeId": null,
+      "assigneeName": null,
+      "done": true,
+      "doneByName": "지우"
+    },
+    {
+      "id": 3,
+      "title": "보조배터리",
+      "scope": "shared",
+      "assigneeId": 3,
+      "assigneeName": "서연",
+      "done": false,
+      "doneByName": null
+    },
+    {
+      "id": 8,
+      "title": "트래블카드 충전",
+      "scope": "personal",
+      "assigneeId": null,
+      "assigneeName": null,
+      "done": true,
+      "doneByName": "지우"
+    },
+    {
+      "id": 4,
+      "title": "상비약",
+      "scope": "shared",
+      "assigneeId": 3,
+      "assigneeName": "서연",
+      "done": false,
+      "doneByName": null
+    },
+    {
+      "id": 9,
+      "title": "엔화 환전",
+      "scope": "personal",
+      "assigneeId": null,
+      "assigneeName": null,
+      "done": false,
+      "doneByName": null
+    },
+    {
+      "id": 5,
+      "title": "숙소 예약 확인",
+      "scope": "shared",
+      "assigneeId": 1,
+      "assigneeName": "지우",
+      "done": true,
+      "doneByName": "지우"
+    },
+    {
+      "id": 10,
+      "title": "여행자보험",
+      "scope": "personal",
+      "assigneeId": null,
+      "assigneeName": null,
+      "done": false,
+      "doneByName": null
+    },
+    {
+      "id": 11,
+      "title": "항공권 확인",
+      "scope": "personal",
+      "assigneeId": null,
+      "assigneeName": null,
+      "done": false,
+      "doneByName": null
+    }
+  ],
+  "inviteUrl": "http://127.0.0.1:3100/join?t=TEST_INVITE"
+}

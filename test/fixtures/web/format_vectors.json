@@ -1,0 +1,2555 @@
+{
+ "now": 1796698800000,
+ "consts": {
+  "HOME_CODE": "ICN",
+  "HOME_CITY": "인천",
+  "FALLBACK_CODE": "JPN"
+ },
+ "cases": [
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "지우"
+   ],
+   "out": "지"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "  민준"
+   ],
+   "out": "민"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "jiwoo"
+   ],
+   "out": "j"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    ""
+   ],
+   "out": ""
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "   "
+   ],
+   "out": ""
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "👨‍👩‍👧 가족"
+   ],
+   "out": "👨‍👩‍👧"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "🇰🇷한국"
+   ],
+   "out": "🇰🇷"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "éclair"
+   ],
+   "out": "é"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "각"
+   ],
+   "out": "각"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "각"
+   ],
+   "out": "각"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "😀😀"
+   ],
+   "out": "😀"
+  },
+  {
+   "fn": "firstGrapheme",
+   "args": [
+    "東京"
+   ],
+   "out": "東"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2027-01-15",
+    {}
+   ],
+   "out": "1월 15일 (금)"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2027-01-15",
+    {
+     "weekday": false
+    }
+   ],
+   "out": "1월 15일"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2027-01-15",
+    {
+     "short": true
+    }
+   ],
+   "out": "1/15 (금)"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2027-01-15",
+    {
+     "short": true,
+     "weekday": false
+    }
+   ],
+   "out": "1/15"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    null,
+    {}
+   ],
+   "out": ""
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "bad",
+    {}
+   ],
+   "out": ""
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2026-02-31",
+    {}
+   ],
+   "out": "3월 3일 (화)"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2027-12-31",
+    {}
+   ],
+   "out": "12월 31일 (금)"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2027-01-15T10:00:00Z",
+    {}
+   ],
+   "out": "1월 15일 (금)"
+  },
+  {
+   "fn": "fmtDate",
+   "args": [
+    "2026-12-08",
+    {
+     "weekday": true
+    }
+   ],
+   "out": "12월 8일 (화)"
+  },
+  {
+   "fn": "nightsDays",
+   "args": [
+    "2027-01-15",
+    "2027-01-18"
+   ],
+   "out": "3박 4일"
+  },
+  {
+   "fn": "nightsDays",
+   "args": [
+    "2027-01-15",
+    "2027-01-15"
+   ],
+   "out": "당일치기"
+  },
+  {
+   "fn": "nightsDays",
+   "args": [
+    "2027-01-18",
+    "2027-01-15"
+   ],
+   "out": null
+  },
+  {
+   "fn": "nightsDays",
+   "args": [
+    null,
+    "2027-01-15"
+   ],
+   "out": null
+  },
+  {
+   "fn": "nightsDays",
+   "args": [
+    "2027-01-15",
+    null
+   ],
+   "out": null
+  },
+  {
+   "fn": "nightsDays",
+   "args": [
+    "2026-12-31",
+    "2027-01-02"
+   ],
+   "out": "2박 3일"
+  },
+  {
+   "fn": "nightsDays",
+   "args": [
+    "2027-02-27",
+    "2027-03-02"
+   ],
+   "out": "3박 4일"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-01-15",
+    "2027-01-18",
+    {}
+   ],
+   "out": "1월 15일 – 1월 18일 · 3박 4일"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-01-15",
+    "2027-01-15",
+    {}
+   ],
+   "out": "1월 15일 · 당일치기"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-01-18",
+    "2027-01-15",
+    {}
+   ],
+   "out": "1월 18일"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    null,
+    "2027-01-15",
+    {}
+   ],
+   "out": "날짜 미정"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-01-15",
+    null,
+    {}
+   ],
+   "out": "1월 15일"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2026-12-31",
+    "2027-01-02",
+    {}
+   ],
+   "out": "12월 31일 – 1월 2일 · 2박 3일"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-02-27",
+    "2027-03-02",
+    {}
+   ],
+   "out": "2월 27일 – 3월 2일 · 3박 4일"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-01-15",
+    "2027-01-18",
+    {
+     "weekday": true
+    }
+   ],
+   "out": "1월 15일 (금) – 1월 18일 (월) · 3박 4일"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-01-15",
+    "2027-01-15",
+    {
+     "weekday": true
+    }
+   ],
+   "out": "1월 15일 (금) · 당일치기"
+  },
+  {
+   "fn": "dateRange",
+   "args": [
+    "2027-01-18",
+    "2027-01-15",
+    {
+     "weekday": true
+    }
+   ],
+   "out": "1월 18일 (월)"
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "2027-01-15",
+    "2027-01-18",
+    1796698800000
+   ],
+   "out": {
+    "kind": "before",
+    "n": 38
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "2026-12-09",
+    "2026-12-10",
+    1796698800000
+   ],
+   "out": {
+    "kind": "before",
+    "n": 1
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "2026-12-08",
+    "2026-12-10",
+    1796698800000
+   ],
+   "out": {
+    "kind": "during"
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "2026-12-05",
+    "2026-12-08",
+    1796698800000
+   ],
+   "out": {
+    "kind": "during"
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "2026-12-01",
+    "2026-12-07",
+    1796698800000
+   ],
+   "out": {
+    "kind": "after"
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "2026-12-08",
+    null,
+    1796698800000
+   ],
+   "out": {
+    "kind": "during"
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "2026-12-07",
+    null,
+    1796698800000
+   ],
+   "out": {
+    "kind": "after"
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    null,
+    null,
+    1796698800000
+   ],
+   "out": {
+    "kind": "none"
+   }
+  },
+  {
+   "fn": "dday",
+   "args": [
+    "bad",
+    "2027-01-01",
+    1796698800000
+   ],
+   "out": {
+    "kind": "none"
+   }
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796698770000,
+    1796698800000
+   ],
+   "out": "방금"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796698805000,
+    1796698800000
+   ],
+   "out": "방금"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796698740000,
+    1796698800000
+   ],
+   "out": "1분 전"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796698500000,
+    1796698800000
+   ],
+   "out": "5분 전"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796695260000,
+    1796698800000
+   ],
+   "out": "59분 전"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796691600000,
+    1796698800000
+   ],
+   "out": "2시간 전"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796616000000,
+    1796698800000
+   ],
+   "out": "23시간 전"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796612400000,
+    1796698800000
+   ],
+   "out": "1일 전"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796094000000,
+    1796698800000
+   ],
+   "out": "7일 전"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1796007600000,
+    1796698800000
+   ],
+   "out": "11월 30일"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1779418800000,
+    1796698800000
+   ],
+   "out": "5월 22일"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1736910000000,
+    1796698800000
+   ],
+   "out": "2025년 1월 15일"
+  },
+  {
+   "fn": "ago",
+   "args": [
+    1767236400000,
+    1796698800000
+   ],
+   "out": "1월 1일"
+  },
+  {
+   "fn": "cityHanja",
+   "args": [
+    "도쿄"
+   ],
+   "out": "東京"
+  },
+  {
+   "fn": "cityHanja",
+   "args": [
+    " 오사카 "
+   ],
+   "out": "大阪"
+  },
+  {
+   "fn": "cityHanja",
+   "args": [
+    "서울"
+   ],
+   "out": null
+  },
+  {
+   "fn": "cityHanja",
+   "args": [
+    ""
+   ],
+   "out": null
+  },
+  {
+   "fn": "cityHanja",
+   "args": [
+    "나고야"
+   ],
+   "out": "名古屋"
+  },
+  {
+   "fn": "cityHanja",
+   "args": [
+    "요코하마"
+   ],
+   "out": "横浜"
+  },
+  {
+   "fn": "catLabel",
+   "args": [
+    "restaurant"
+   ],
+   "out": "식당"
+  },
+  {
+   "fn": "catLabel",
+   "args": [
+    "cafe"
+   ],
+   "out": "카페"
+  },
+  {
+   "fn": "catLabel",
+   "args": [
+    "bar"
+   ],
+   "out": "술집"
+  },
+  {
+   "fn": "catLabel",
+   "args": [
+    "sight"
+   ],
+   "out": "관광"
+  },
+  {
+   "fn": "catLabel",
+   "args": [
+    "shopping"
+   ],
+   "out": "쇼핑"
+  },
+  {
+   "fn": "catLabel",
+   "args": [
+    "stay"
+   ],
+   "out": "숙소"
+  },
+  {
+   "fn": "catLabel",
+   "args": [
+    "other"
+   ],
+   "out": "장소"
+  },
+  {
+   "fn": "placeMeta",
+   "args": [
+    {
+     "status": "found",
+     "source": "ai",
+     "name": "규카츠 모토무라 시부야점",
+     "nameLocal": "牛かつもと村 渋谷店",
+     "address": "東京都渋谷区渋谷3-18-10",
+     "city": "도쿄",
+     "area": "시부야",
+     "category": "restaurant",
+     "cuisine": "규카츠",
+     "price": "1,500-2,500엔",
+     "highlights": [
+      "웨이팅 30분 각오",
+      "오픈런 추천",
+      "보리밥 세트"
+     ],
+     "lat": 35.6588,
+     "lng": 139.7036,
+     "matched": "東京都渋谷区渋谷3-18-10",
+     "geoSource": "osm",
+     "hours": null,
+     "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+     "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+    }
+   ],
+   "out": "규카츠 · 시부야"
+  },
+  {
+   "fn": "placeMeta",
+   "args": [
+    {
+     "status": "found",
+     "source": "ai",
+     "name": "규카츠 모토무라 시부야점",
+     "nameLocal": "牛かつもと村 渋谷店",
+     "address": "東京都渋谷区渋谷3-18-10",
+     "city": "도쿄",
+     "area": "시부야",
+     "category": "restaurant",
+     "cuisine": null,
+     "price": "1,500-2,500엔",
+     "highlights": [
+      "웨이팅 30분 각오",
+      "오픈런 추천",
+      "보리밥 세트"
+     ],
+     "lat": 35.6588,
+     "lng": 139.7036,
+     "matched": "東京都渋谷区渋谷3-18-10",
+     "geoSource": "osm",
+     "hours": null,
+     "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+     "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+    }
+   ],
+   "out": "식당 · 시부야"
+  },
+  {
+   "fn": "placeMeta",
+   "args": [
+    {
+     "status": "found",
+     "source": "ai",
+     "name": "규카츠 모토무라 시부야점",
+     "nameLocal": "牛かつもと村 渋谷店",
+     "address": "東京都渋谷区渋谷3-18-10",
+     "city": "도쿄",
+     "area": null,
+     "category": "cafe",
+     "cuisine": "  ",
+     "price": "1,500-2,500엔",
+     "highlights": [
+      "웨이팅 30분 각오",
+      "오픈런 추천",
+      "보리밥 세트"
+     ],
+     "lat": 35.6588,
+     "lng": 139.7036,
+     "matched": "東京都渋谷区渋谷3-18-10",
+     "geoSource": "osm",
+     "hours": null,
+     "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+     "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+    }
+   ],
+   "out": "카페 · 도쿄"
+  },
+  {
+   "fn": "placeMeta",
+   "args": [
+    {
+     "status": "found",
+     "source": "ai",
+     "name": "규카츠 모토무라 시부야점",
+     "nameLocal": "牛かつもと村 渋谷店",
+     "address": "東京都渋谷区渋谷3-18-10",
+     "city": null,
+     "area": null,
+     "category": "other",
+     "cuisine": null,
+     "price": "1,500-2,500엔",
+     "highlights": [
+      "웨이팅 30분 각오",
+      "오픈런 추천",
+      "보리밥 세트"
+     ],
+     "lat": 35.6588,
+     "lng": 139.7036,
+     "matched": "東京都渋谷区渋谷3-18-10",
+     "geoSource": "osm",
+     "hours": null,
+     "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+     "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+    }
+   ],
+   "out": ""
+  },
+  {
+   "fn": "placeMeta",
+   "args": [
+    {
+     "status": "found",
+     "source": "ai",
+     "name": "규카츠 모토무라 시부야점",
+     "nameLocal": "牛かつもと村 渋谷店",
+     "address": "東京都渋谷区渋谷3-18-10",
+     "city": "도쿄",
+     "area": "시부야",
+     "category": "zoo",
+     "cuisine": null,
+     "price": "1,500-2,500엔",
+     "highlights": [
+      "웨이팅 30분 각오",
+      "오픈런 추천",
+      "보리밥 세트"
+     ],
+     "lat": 35.6588,
+     "lng": 139.7036,
+     "matched": "東京都渋谷区渋谷3-18-10",
+     "geoSource": "osm",
+     "hours": null,
+     "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+     "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+    }
+   ],
+   "out": "시부야"
+  },
+  {
+   "fn": "placeMeta",
+   "args": [
+    {
+     "status": "found",
+     "source": "ai",
+     "name": "규카츠 모토무라 시부야점",
+     "nameLocal": "牛かつもと村 渋谷店",
+     "address": "東京都渋谷区渋谷3-18-10",
+     "city": "오사카",
+     "area": "  ",
+     "category": "stay",
+     "cuisine": null,
+     "price": "1,500-2,500엔",
+     "highlights": [
+      "웨이팅 30분 각오",
+      "오픈런 추천",
+      "보리밥 세트"
+     ],
+     "lat": 35.6588,
+     "lng": 139.7036,
+     "matched": "東京都渋谷区渋谷3-18-10",
+     "geoSource": "osm",
+     "hours": null,
+     "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+     "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+    }
+   ],
+   "out": "숙소 · 오사카"
+  },
+  {
+   "fn": "placeMeta",
+   "args": [
+    null
+   ],
+   "out": ""
+  },
+  {
+   "fn": "placeSubline",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": "牛かつもと村 渋谷店",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "牛かつもと村 渋谷店"
+  },
+  {
+   "fn": "placeSubline",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": "牛かつもと村 渋谷店",
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": "牛かつもと村 渋谷店",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "牛かつもと村 渋谷店"
+  },
+  {
+   "fn": "placeSubline",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": "규카츠 모토무라 시부야점",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": null
+  },
+  {
+   "fn": "placeSubline",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": null,
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": null
+  },
+  {
+   "fn": "cardMeta",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": "牛かつもと村 渋谷店",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "牛かつもと村 渋谷店 · 규카츠 · 시부야"
+  },
+  {
+   "fn": "cardMeta",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": "牛かつもと村 渋谷店",
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": "牛かつもと村 渋谷店",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "牛かつもと村 渋谷店 · 규카츠 · 시부야"
+  },
+  {
+   "fn": "cardMeta",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": "규카츠 모토무라 시부야점",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "규카츠 · 시부야"
+  },
+  {
+   "fn": "cardMeta",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": null,
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "규카츠 · 시부야"
+  },
+  {
+   "fn": "placeCount",
+   "args": [
+    [
+     {
+      "id": 1,
+      "type": "ig_reel",
+      "title": "규카츠 모토무라 시부야점",
+      "subtitle": null,
+      "placeGuess": "규카츠 모토무라 시부야점",
+      "placeConfirmed": null,
+      "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+      "duration": 30,
+      "createdAt": 1796604354230,
+      "frames": [],
+      "place": {
+       "status": "found",
+       "source": "ai",
+       "name": "규카츠 모토무라 시부야점",
+       "nameLocal": "牛かつもと村 渋谷店",
+       "address": "東京都渋谷区渋谷3-18-10",
+       "city": "도쿄",
+       "area": "시부야",
+       "category": "restaurant",
+       "cuisine": "규카츠",
+       "price": "1,500-2,500엔",
+       "highlights": [
+        "웨이팅 30분 각오",
+        "오픈런 추천",
+        "보리밥 세트"
+       ],
+       "lat": 35.6588,
+       "lng": 139.7036,
+       "matched": "東京都渋谷区渋谷3-18-10",
+       "geoSource": "osm",
+       "hours": null,
+       "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+       "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+      },
+      "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+      "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+      "tripIds": [
+       1
+      ]
+     },
+     {
+      "id": 2,
+      "type": "ig_reel",
+      "title": "시부야 스카이",
+      "subtitle": null,
+      "placeGuess": "시부야 스카이",
+      "placeConfirmed": null,
+      "caption": "도쿄 야경 끝판왕 🌃 📍시부야 스카이\n일몰 1시간 전 예약 필수 #도쿄여행",
+      "duration": 30,
+      "createdAt": 1796593554230,
+      "frames": [],
+      "place": {
+       "status": "found",
+       "source": "ai",
+       "name": "시부야 스카이",
+       "nameLocal": "SHIBUYA SKY",
+       "address": "東京都渋谷区渋谷2-24-12",
+       "city": "도쿄",
+       "area": "시부야",
+       "category": "sight",
+       "cuisine": null,
+       "price": "2,200엔",
+       "highlights": [
+        "일몰 시간대 예약 필수",
+        "모자·삼각대 반입 불가"
+       ],
+       "lat": 35.6584,
+       "lng": 139.7022,
+       "matched": "東京都渋谷区渋谷2-24-12",
+       "geoSource": "osm",
+       "hours": null,
+       "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6584,139.7022",
+       "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6584,139.7022"
+      },
+      "reelUrl": "https://www.instagram.com/reel/DEMO1abcde/",
+      "embedUrl": "https://www.instagram.com/reel/DEMO1abcde/embed/",
+      "tripIds": [
+       1
+      ]
+     },
+     {
+      "id": 4,
+      "type": "ig_reel",
+      "title": "후운지",
+      "subtitle": null,
+      "placeGuess": "후운지",
+      "placeConfirmed": null,
+      "caption": "신주쿠 츠케멘 줄 서서 먹는 곳 🍜 📍후운지\n진한 닭육수 #신주쿠맛집",
+      "duration": 30,
+      "createdAt": 1796517954230,
+      "frames": [],
+      "place": {
+       "status": "found",
+       "source": "ai",
+       "name": "후운지",
+       "nameLocal": "風雲児",
+       "address": "東京都渋谷区代々木2-14-3",
+       "city": "도쿄",
+       "area": "신주쿠",
+       "category": "restaurant",
+       "cuisine": "츠케멘",
+       "price": "1,000엔",
+       "highlights": [
+        "면 추가 무료",
+        "저녁 피크 웨이팅"
+       ],
+       "lat": 35.6862,
+       "lng": 139.6975,
+       "matched": "東京都渋谷区代々木2-14-3",
+       "geoSource": "osm",
+       "hours": null,
+       "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6862,139.6975",
+       "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6862,139.6975"
+      },
+      "reelUrl": "https://www.instagram.com/reel/DEMO3abcde/",
+      "embedUrl": "https://www.instagram.com/reel/DEMO3abcde/embed/",
+      "tripIds": [
+       1
+      ]
+     },
+     {
+      "id": 6,
+      "type": "ig_reel",
+      "title": "센소지",
+      "subtitle": null,
+      "placeGuess": "센소지",
+      "placeConfirmed": null,
+      "caption": "도쿄 오면 한 번은 꼭 ⛩️ 📍센소지\n아침 일찍 가면 한산해요 #아사쿠사",
+      "duration": 30,
+      "createdAt": 1796438754230,
+      "frames": [],
+      "place": {
+       "status": "found",
+       "source": "ai",
+       "name": "센소지",
+       "nameLocal": "浅草寺",
+       "address": "東京都台東区浅草2-3-1",
+       "city": "도쿄",
+       "area": "아사쿠사",
+       "category": "sight",
+       "cuisine": null,
+       "price": "무료",
+       "highlights": [
+        "아침 일찍 방문",
+        "나카미세 거리 간식"
+       ],
+       "lat": 35.7148,
+       "lng": 139.7967,
+       "matched": "東京都台東区浅草2-3-1",
+       "geoSource": "osm",
+       "hours": null,
+       "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.7148,139.7967",
+       "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.7148,139.7967"
+      },
+      "reelUrl": "https://www.instagram.com/reel/DEMO5abcde/",
+      "embedUrl": "https://www.instagram.com/reel/DEMO5abcde/embed/",
+      "tripIds": [
+       1
+      ]
+     },
+     {
+      "id": 9,
+      "type": "ig_reel",
+      "title": "츠키지 장외시장",
+      "subtitle": null,
+      "placeGuess": "츠키지 장외시장",
+      "placeConfirmed": null,
+      "caption": "츠키지에서 아침 해산물 🍣 📍츠키지 장외시장\n계란말이·참치 꼬치 #도쿄먹방",
+      "duration": 30,
+      "createdAt": 1796341554230,
+      "frames": [],
+      "place": {
+       "status": "found",
+       "source": "ai",
+       "name": "츠키지 장외시장",
+       "nameLocal": "築地場外市場",
+       "address": "東京都中央区築地4-16-2",
+       "city": "도쿄",
+       "area": "츠키지",
+       "category": "restaurant",
+       "cuisine": "해산물",
+       "price": "1,000-3,000엔",
+       "highlights": [
+        "오전에 방문",
+        "수요일·일요일 휴무 가게 많음"
+       ],
+       "lat": 35.6654,
+       "lng": 139.7707,
+       "matched": "東京都中央区築地4-16-2",
+       "geoSource": "osm",
+       "hours": null,
+       "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6654,139.7707",
+       "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6654,139.7707"
+      },
+      "reelUrl": "https://www.instagram.com/reel/DEMO8abcde/",
+      "embedUrl": "https://www.instagram.com/reel/DEMO8abcde/embed/",
+      "tripIds": [
+       1
+      ]
+     },
+     {
+      "id": 10,
+      "type": "ig_reel",
+      "title": "도쿄 3박4일 브이로그 ️ 다음 편에서 맛집 정리할게요",
+      "subtitle": null,
+      "placeGuess": null,
+      "placeConfirmed": null,
+      "caption": "도쿄 3박4일 브이로그 ✈️ 다음 편에서 맛집 정리할게요",
+      "duration": 58,
+      "createdAt": 1796323554230,
+      "frames": [],
+      "place": {
+       "status": "not_place",
+       "source": "ai",
+       "name": null,
+       "nameLocal": null,
+       "address": null,
+       "city": "도쿄",
+       "area": null,
+       "category": "other",
+       "cuisine": null,
+       "price": null,
+       "highlights": [],
+       "lat": null,
+       "lng": null,
+       "matched": null,
+       "geoSource": null,
+       "hours": null,
+       "mapsUrl": null,
+       "directionsUrl": null
+      },
+      "reelUrl": "https://www.instagram.com/reel/DEMOvlog123/",
+      "embedUrl": "https://www.instagram.com/reel/DEMOvlog123/embed/",
+      "tripIds": []
+     }
+    ]
+   ],
+   "out": 5
+  },
+  {
+   "fn": "placeCount",
+   "args": [
+    []
+   ],
+   "out": 0
+  },
+  {
+   "fn": "paceInfo",
+   "args": [
+    "relaxed"
+   ],
+   "out": {
+    "label": "여유롭게",
+    "perDay": 3
+   }
+  },
+  {
+   "fn": "paceInfo",
+   "args": [
+    "packed"
+   ],
+   "out": {
+    "label": "알차게",
+    "perDay": 6
+   }
+  },
+  {
+   "fn": "paceInfo",
+   "args": [
+    "normal"
+   ],
+   "out": {
+    "label": "적당히",
+    "perDay": 4
+   }
+  },
+  {
+   "fn": "paceInfo",
+   "args": [
+    null
+   ],
+   "out": {
+    "label": "적당히",
+    "perDay": 4
+   }
+  },
+  {
+   "fn": "paceInfo",
+   "args": [
+    "weird"
+   ],
+   "out": {
+    "label": "적당히",
+    "perDay": 4
+   }
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "지우",
+    "을/를"
+   ],
+   "out": "지우를"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "지우",
+    "으로/로"
+   ],
+   "out": "지우로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "민준",
+    "이/가"
+   ],
+   "out": "민준이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "민준",
+    "과/와"
+   ],
+   "out": "민준과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "서울",
+    "을/를"
+   ],
+   "out": "서울을"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "서울",
+    "이/가"
+   ],
+   "out": "서울이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "서울",
+    "은/는"
+   ],
+   "out": "서울은"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "서울",
+    "으로/로"
+   ],
+   "out": "서울로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "서울",
+    "과/와"
+   ],
+   "out": "서울과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "도쿄",
+    "을/를"
+   ],
+   "out": "도쿄를"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "도쿄",
+    "으로/로"
+   ],
+   "out": "도쿄로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "@jiwoo.trip",
+    "이/가"
+   ],
+   "out": "@jiwoo.trip이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "@jiwoo.trip",
+    "과/와"
+   ],
+   "out": "@jiwoo.trip과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "Tripin",
+    "은/는"
+   ],
+   "out": "Tripin은"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "apple",
+    "을/를"
+   ],
+   "out": "apple를"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "apple",
+    "으로/로"
+   ],
+   "out": "apple로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "mail",
+    "이/가"
+   ],
+   "out": "mail이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "mail",
+    "과/와"
+   ],
+   "out": "mail과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "1",
+    "은/는"
+   ],
+   "out": "1은"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "2",
+    "을/를"
+   ],
+   "out": "2를"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "2",
+    "으로/로"
+   ],
+   "out": "2로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "3",
+    "이/가"
+   ],
+   "out": "3이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "3",
+    "과/와"
+   ],
+   "out": "3과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "7",
+    "은/는"
+   ],
+   "out": "7은"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "10",
+    "을/를"
+   ],
+   "out": "10을"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "10",
+    "으로/로"
+   ],
+   "out": "10으로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "꽃",
+    "이/가"
+   ],
+   "out": "꽃이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "꽃",
+    "과/와"
+   ],
+   "out": "꽃과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "물",
+    "을/를"
+   ],
+   "out": "물을"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "물",
+    "이/가"
+   ],
+   "out": "물이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "물",
+    "은/는"
+   ],
+   "out": "물은"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "물",
+    "으로/로"
+   ],
+   "out": "물로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "물",
+    "과/와"
+   ],
+   "out": "물과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "바다",
+    "을/를"
+   ],
+   "out": "바다를"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "바다",
+    "으로/로"
+   ],
+   "out": "바다로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "pizza",
+    "이/가"
+   ],
+   "out": "pizza가"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "pizza",
+    "과/와"
+   ],
+   "out": "pizza와"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "book",
+    "은/는"
+   ],
+   "out": "book은"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "",
+    "을/를"
+   ],
+   "out": "를"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "",
+    "으로/로"
+   ],
+   "out": "로"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "  밥  ",
+    "이/가"
+   ],
+   "out": "  밥  이"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "  밥  ",
+    "과/와"
+   ],
+   "out": "  밥  과"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "東京",
+    "은/는"
+   ],
+   "out": "東京는"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "L",
+    "을/를"
+   ],
+   "out": "L을"
+  },
+  {
+   "fn": "josa",
+   "args": [
+    "L",
+    "으로/로"
+   ],
+   "out": "L로"
+  },
+  {
+   "fn": "clipName",
+   "args": [
+    "도쿄 시부야 규카츠 모토무라 웨이팅 30분 오픈런 추천",
+    20,
+    "을/를"
+   ],
+   "out": {
+    "name": "도쿄 시부야 규카츠 모토무라 웨이팅…",
+    "particle": "을"
+   }
+  },
+  {
+   "fn": "clipName",
+   "args": [
+    "짧은 이름",
+    20,
+    "을/를"
+   ],
+   "out": {
+    "name": "짧은 이름",
+    "particle": "을"
+   }
+  },
+  {
+   "fn": "clipName",
+   "args": [
+    "정확히스무자인이름입니다정확히스무자요",
+    20,
+    "이/가"
+   ],
+   "out": {
+    "name": "정확히스무자인이름입니다정확히스무자요",
+    "particle": "가"
+   }
+  },
+  {
+   "fn": "clipName",
+   "args": [
+    "  공백 있는 이름  ",
+    4,
+    "은/는"
+   ],
+   "out": {
+    "name": "공백 있…",
+    "particle": "은"
+   }
+  },
+  {
+   "fn": "clipName",
+   "args": [
+    "😀😀😀 이모지 이름",
+    2,
+    "으로/로"
+   ],
+   "out": {
+    "name": "😀😀…",
+    "particle": "으로"
+   }
+  },
+  {
+   "fn": "igName",
+   "args": [
+    "jiwoo.trip"
+   ],
+   "out": "@jiwoo.trip"
+  },
+  {
+   "fn": "igName",
+   "args": [
+    "@@x"
+   ],
+   "out": "@x"
+  },
+  {
+   "fn": "igName",
+   "args": [
+    ""
+   ],
+   "out": "인스타 계정"
+  },
+  {
+   "fn": "igName",
+   "args": [
+    null
+   ],
+   "out": "인스타 계정"
+  },
+  {
+   "fn": "igName",
+   "args": [
+    "  "
+   ],
+   "out": "인스타 계정"
+  },
+  {
+   "fn": "igName",
+   "args": [
+    " @a "
+   ],
+   "out": "@a"
+  },
+  {
+   "fn": "adderText",
+   "args": [
+    "지우",
+    false
+   ],
+   "out": "지우님이 담음"
+  },
+  {
+   "fn": "adderText",
+   "args": [
+    "",
+    false
+   ],
+   "out": "멤버가 담음"
+  },
+  {
+   "fn": "adderText",
+   "args": [
+    null,
+    false
+   ],
+   "out": "멤버가 담음"
+  },
+  {
+   "fn": "adderText",
+   "args": [
+    "지우",
+    true
+   ],
+   "out": null
+  },
+  {
+   "fn": "adderText",
+   "args": [
+    "지우",
+    null
+   ],
+   "out": null
+  },
+  {
+   "fn": "adderText",
+   "args": [
+    "  민준 ",
+    false
+   ],
+   "out": "민준님이 담음"
+  },
+  {
+   "fn": "fixerText",
+   "args": [
+    "지우"
+   ],
+   "out": "지우님이 이름을 고칠 수 있어요"
+  },
+  {
+   "fn": "fixerText",
+   "args": [
+    null
+   ],
+   "out": "담은 멤버가 이름을 고칠 수 있어요"
+  },
+  {
+   "fn": "fixerText",
+   "args": [
+    "  "
+   ],
+   "out": "담은 멤버가 이름을 고칠 수 있어요"
+  },
+  {
+   "fn": "accountName",
+   "args": [
+    "tripin.app"
+   ],
+   "out": "@tripin.app"
+  },
+  {
+   "fn": "accountName",
+   "args": [
+    "@tripin.app"
+   ],
+   "out": "@tripin.app"
+  },
+  {
+   "fn": "accountName",
+   "args": [
+    null
+   ],
+   "out": "트리핀 인스타 계정"
+  },
+  {
+   "fn": "accountName",
+   "args": [
+    "  "
+   ],
+   "out": "트리핀 인스타 계정"
+  },
+  {
+   "fn": "accountTo",
+   "args": [
+    "tripin.app"
+   ],
+   "out": "@tripin.app에게"
+  },
+  {
+   "fn": "accountTo",
+   "args": [
+    "@tripin.app"
+   ],
+   "out": "@tripin.app에게"
+  },
+  {
+   "fn": "accountTo",
+   "args": [
+    null
+   ],
+   "out": "트리핀 인스타 계정에"
+  },
+  {
+   "fn": "accountTo",
+   "args": [
+    "  "
+   ],
+   "out": "트리핀 인스타 계정에"
+  },
+  {
+   "fn": "ownerLine",
+   "args": [
+    "지우"
+   ],
+   "out": "지우님의 여행이에요"
+  },
+  {
+   "fn": "ownerLine",
+   "args": [
+    null
+   ],
+   "out": null
+  },
+  {
+   "fn": "ownerLine",
+   "args": [
+    " "
+   ],
+   "out": null
+  },
+  {
+   "fn": "doneByText",
+   "args": [
+    "지우",
+    true
+   ],
+   "out": "내가 챙겼어요"
+  },
+  {
+   "fn": "doneByText",
+   "args": [
+    "민준",
+    false
+   ],
+   "out": "민준님이 챙겼어요"
+  },
+  {
+   "fn": "doneByText",
+   "args": [
+    null,
+    false
+   ],
+   "out": "멤버가 챙겼어요"
+  },
+  {
+   "fn": "doneByText",
+   "args": [
+    "  ",
+    false
+   ],
+   "out": "멤버가 챙겼어요"
+  },
+  {
+   "fn": "cityCode",
+   "args": [
+    "도쿄"
+   ],
+   "out": "TYO"
+  },
+  {
+   "fn": "cityKey",
+   "args": [
+    "도쿄"
+   ],
+   "out": "tokyo"
+  },
+  {
+   "fn": "cityCode",
+   "args": [
+    "도쿄 시부야"
+   ],
+   "out": "TYO"
+  },
+  {
+   "fn": "cityKey",
+   "args": [
+    "도쿄 시부야"
+   ],
+   "out": "tokyo"
+  },
+  {
+   "fn": "cityCode",
+   "args": [
+    "도쿄도"
+   ],
+   "out": "JPN"
+  },
+  {
+   "fn": "cityKey",
+   "args": [
+    "도쿄도"
+   ],
+   "out": "fuji"
+  },
+  {
+   "fn": "cityCode",
+   "args": [
+    null
+   ],
+   "out": "JPN"
+  },
+  {
+   "fn": "cityKey",
+   "args": [
+    null
+   ],
+   "out": "fuji"
+  },
+  {
+   "fn": "cityCode",
+   "args": [
+    "서울"
+   ],
+   "out": "JPN"
+  },
+  {
+   "fn": "cityKey",
+   "args": [
+    "서울"
+   ],
+   "out": "fuji"
+  },
+  {
+   "fn": "cityCode",
+   "args": [
+    " 오키나와 "
+   ],
+   "out": "OKA"
+  },
+  {
+   "fn": "cityKey",
+   "args": [
+    " 오키나와 "
+   ],
+   "out": "okinawa"
+  },
+  {
+   "fn": "cityCode",
+   "args": [
+    "교토"
+   ],
+   "out": "KYO"
+  },
+  {
+   "fn": "cityKey",
+   "args": [
+    "교토"
+   ],
+   "out": "kyoto"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+    "규카츠 모토무라 시부야점"
+   ],
+   "out": "시부야 규카츠 원탑"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    "#도쿄맛집 #시부야",
+    "제목 😀"
+   ],
+   "out": "제목"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    "🥩🍣\n두 번째 줄 📍가게",
+    "타이틀"
+   ],
+   "out": "타이틀"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    null,
+    "그냥 제목 🎉"
+   ],
+   "out": "그냥 제목"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    "\n\n  둘째 줄부터 시작  \n셋째",
+    "t"
+   ],
+   "out": "둘째 줄부터 시작"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    "🇯🇵 국기와 👍🏻 피부색 1️⃣ 키캡",
+    "t"
+   ],
+   "out": "국기와 피부색 1 키캡"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    "📍가게 이름만",
+    "가게 제목"
+   ],
+   "out": "가게 제목"
+  },
+  {
+   "fn": "reelCaption",
+   "args": [
+    "",
+    ""
+   ],
+   "out": ""
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    30
+   ],
+   "out": "0:30"
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    0
+   ],
+   "out": null
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    null
+   ],
+   "out": null
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    59.6
+   ],
+   "out": "1:00"
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    61
+   ],
+   "out": "1:01"
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    3600
+   ],
+   "out": "60:00"
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    -1
+   ],
+   "out": null
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    0.4
+   ],
+   "out": "0:00"
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    0.5
+   ],
+   "out": "0:01"
+  },
+  {
+   "fn": "reelDuration",
+   "args": [
+    125.5
+   ],
+   "out": "2:06"
+  },
+  {
+   "fn": "reelPlaceName",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "규카츠 모토무라 시부야점",
+      "nameLocal": "牛かつもと村 渋谷店",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "규카츠 모토무라 시부야점"
+  },
+  {
+   "fn": "reelPlaceName",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": "  ",
+      "nameLocal": "牛かつもと村 渋谷店",
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "牛かつもと村 渋谷店"
+  },
+  {
+   "fn": "reelPlaceName",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": "확정 이름",
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": null,
+      "nameLocal": null,
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": "확정 이름"
+  },
+  {
+   "fn": "reelPlaceName",
+   "args": [
+    {
+     "id": 1,
+     "type": "ig_reel",
+     "title": "규카츠 모토무라 시부야점",
+     "subtitle": null,
+     "placeGuess": "규카츠 모토무라 시부야점",
+     "placeConfirmed": null,
+     "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+     "duration": 30,
+     "createdAt": 1796604354230,
+     "frames": [],
+     "place": {
+      "status": "found",
+      "source": "ai",
+      "name": null,
+      "nameLocal": null,
+      "address": "東京都渋谷区渋谷3-18-10",
+      "city": "도쿄",
+      "area": "시부야",
+      "category": "restaurant",
+      "cuisine": "규카츠",
+      "price": "1,500-2,500엔",
+      "highlights": [
+       "웨이팅 30분 각오",
+       "오픈런 추천",
+       "보리밥 세트"
+      ],
+      "lat": 35.6588,
+      "lng": 139.7036,
+      "matched": "東京都渋谷区渋谷3-18-10",
+      "geoSource": "osm",
+      "hours": null,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+      "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+     },
+     "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+     "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+     "tripIds": [
+      1
+     ]
+    }
+   ],
+   "out": null
+  }
+ ]
+}

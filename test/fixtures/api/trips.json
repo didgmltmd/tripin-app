@@ -1,0 +1,21 @@
+{
+  "trips": [
+    {
+      "id": 1,
+      "title": "도쿄 먹방 3박 4일",
+      "city": "도쿄",
+      "startDate": "2027-01-15",
+      "endDate": "2027-01-18",
+      "pace": "normal",
+      "tastes": [
+        "맛집",
+        "카페",
+        "야경"
+      ],
+      "budget": "보통",
+      "lodging": "시부야 스트림 엑셀 호텔 도큐",
+      "memberCount": 3,
+      "placeCount": 9
+    }
+  ]
+}

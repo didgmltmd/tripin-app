@@ -1,0 +1,3 @@
+# 시험 태그(명세 §10.7): 골든은 Windows 렌더 기준이라 CI(맥)에서는 `-x golden`으로 뺀다.
+tags:
+  golden:

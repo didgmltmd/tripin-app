@@ -1,0 +1,85 @@
+name: tripin
+description: "Tripin 트리핀 — 릴스로 모은 장소로 친구와 일본 여행 동선을 짜요"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: 2.6.1          # 3.x는 이 SDK와 안 풀림(§0.6-2). 코드 생성 없이 Provider/Notifier만
+  go_router: 17.5.0                # StatefulShellRoute.indexedStack, 중첩 Navigator마다 HeroController
+  dio: ^5.11.1                     # 가로채기(쿠키·오류 변환), 취소 토큰
+  flutter_secure_storage: ^11.2.0  # sid를 키체인에(닉네임 계정은 sid를 잃으면 다시 못 들어옴)
+  shared_preferences: ^2.5.6       # 작은 설정(마지막 장소 보기·여행마다 탭·마지막 로그인 여부)
+  path_provider: ^2.1.6            # 응답·이미지·타일 디스크 캐시 폴더
+  flutter_map: ^8.4.0              # 순수 Flutter 지도(플랫폼 뷰 아님 → Hero·오버레이와 겹쳐도 안전)
+  latlong2: ^0.10.1
+  url_launcher: ^6.3.3             # 인스타·지도 앱 열기
+  share_plus: ^13.3.1              # iOS 공유 시트
+  connectivity_plus: ^7.3.2        # 오프라인 띠 보조 신호(주 신호는 요청 실패)
+  app_links: ^7.0.0                # tripin:// 딥링크(UIScene 지원)
+  webview_flutter: ^4.14.1         # 인스타 임베드 플레이어 하나
+  webview_flutter_wkwebview: ^3.25.1  # WebKitWebViewControllerCreationParams를 직접 import(전이 의존이면 depend_on_referenced_packages info)
+  path_drawing: ^1.0.1             # parseSvgPathData(웹 SVG path를 그대로 Path로)
+  flutter_slidable: 4.0.3          # 준비물 행 왼쪽 밀기(G7)
+  intl: 0.20.2                     # flutter_localizations가 0.20.2로 고정(^0.20.3이면 해석 실패 — probe에서 확인)
+  package_info_plus: ^10.2.2       # User-Agent에 앱 버전
+  collection: ^1.19.1
+  crypto: ^3.0.8                   # 디스크 캐시 파일 이름(sha1)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  mocktail: ^1.0.5
+  fake_async: ^1.3.3               # 폴러 시험(직접 import — 전이 의존이면 info)
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.7
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Pretendard
+      fonts:
+        - asset: assets/fonts/Pretendard-Regular.otf
+          weight: 400
+        - asset: assets/fonts/Pretendard-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Pretendard-Bold.otf
+          weight: 700
+        - asset: assets/fonts/Pretendard-ExtraBold.otf
+          weight: 800
+  assets:
+    - assets/brand/
+
+# 앱 아이콘·스플래시(명세 §9.4). PNG는 tool/render_brand_test.dart가 BrandPin으로 그린다.
+# 만들기: dart run flutter_launcher_icons → dart run flutter_native_splash:create
+flutter_launcher_icons:
+  ios: true
+  android: true
+  image_path: assets/brand/icon_1024.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#FAF8F4"
+  adaptive_icon_foreground: assets/brand/icon_fg_android.png
+
+# 주의: flutter_native_splash는 AndroidManifest.xml을 다시 써서 줄 모양을 바꾸고 screenOrientation을 지운다
+#       → android_screen_orientation을 두고, 다시 돌린 뒤 platform_config_test로 매니페스트를 확인한다.
+# 주의: flutter_launcher_icons 0.14.4는 pbxproj의 ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES를
+#       AppIcon으로 잘못 바꾼다 → 다시 돌린 뒤 YES로 되돌린다(platform_config_test가 잼).
+flutter_native_splash:
+  android_screen_orientation: portrait
+  color: "#FAF8F4"
+  color_dark: "#17171C"
+  image: assets/brand/splash_pin.png
+  image_dark: assets/brand/splash_pin_dark.png
+  android_12:
+    color: "#FAF8F4"
+    color_dark: "#17171C"
+    image: assets/brand/splash_pin_android12.png

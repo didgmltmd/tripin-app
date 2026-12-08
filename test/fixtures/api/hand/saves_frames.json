@@ -1,0 +1,48 @@
+{
+  "saves": [
+    {
+      "id": 1,
+      "type": "ig_reel",
+      "title": "규카츠 모토무라 시부야점",
+      "subtitle": null,
+      "placeGuess": "규카츠 모토무라 시부야점",
+      "placeConfirmed": null,
+      "caption": "시부야 규카츠 원탑 🥩 📍규카츠 모토무라 시부야점\n웨이팅 30분은 기본, 오픈런 추천 #도쿄맛집 #시부야",
+      "duration": 30,
+      "createdAt": 1796604354230,
+      "frames": [
+        "/api/saves/1/frames/0",
+        "/api/saves/1/frames/1"
+      ],
+      "place": {
+        "status": "found",
+        "source": "ai",
+        "name": "규카츠 모토무라 시부야점",
+        "nameLocal": "牛かつもと村 渋谷店",
+        "address": "東京都渋谷区渋谷3-18-10",
+        "city": "도쿄",
+        "area": "시부야",
+        "category": "restaurant",
+        "cuisine": "규카츠",
+        "price": "1,500-2,500엔",
+        "highlights": [
+          "웨이팅 30분 각오",
+          "오픈런 추천",
+          "보리밥 세트"
+        ],
+        "lat": 35.6588,
+        "lng": 139.7036,
+        "matched": "東京都渋谷区渋谷3-18-10",
+        "geoSource": "osm",
+        "hours": null,
+        "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.6588,139.7036",
+        "directionsUrl": "https://www.google.com/maps/dir/?api=1&destination=35.6588,139.7036"
+      },
+      "reelUrl": "https://www.instagram.com/reel/DEMO0abcde/",
+      "embedUrl": "https://www.instagram.com/reel/DEMO0abcde/embed/",
+      "tripIds": [
+        1
+      ]
+    }
+  ]
+}

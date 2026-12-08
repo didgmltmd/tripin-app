@@ -1,0 +1,92 @@
+name: App iOS TestFlight
+
+# 트리핀 아이폰 앱에 서명해 TestFlight에 올린다. 맥 러너 분은 10배라 저절로 돌지 않는다:
+# 손으로 실행하거나 app-ios-testflight 브랜치에 push할 때만. (명세 §9.5 — 준비만. 실행은 주인 승인 O10 뒤)
+# 저장소 비밀 4개(설정 → Secrets and variables → Actions):
+#   APPLE_TEAM_ID   팀 ID 10자(developer.apple.com → 멤버십)
+#   ASC_KEY_ID      App Store Connect API 키의 key ID
+#   ASC_ISSUER_ID   … issuer ID
+#   ASC_KEY_P8      … AuthKey_XXXX.p8 파일 내용 전체
+# 저장소 변수: TRIPIN_API_ORIGIN(시험 백엔드 https 주소)
+on:
+  workflow_dispatch:
+  push:
+    branches: [app-ios-testflight]
+
+concurrency:
+  group: app-ios-testflight
+  cancel-in-progress: true
+
+jobs:
+  upload:
+    runs-on: macos-26   # App Store Connect는 Xcode 26(iOS 26 SDK) 이상으로 만든 빌드만 받는다
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}   # xcodebuild 출력이 tail을 지나도 실패하면 단계가 실패하게
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.4
+          channel: stable
+          cache: true
+      - name: Check the secrets are there
+        run: |
+          for name in TEAM KEY_ID ISSUER; do
+            if [ -z "${!name}" ]; then echo "::error::secret for $name is missing"; exit 1; fi
+          done
+          case "${{ vars.TRIPIN_API_ORIGIN }}" in
+            https://*) ;;
+            *) echo "::error::repository variable TRIPIN_API_ORIGIN must be an https origin"; exit 1 ;;
+          esac
+      - name: Keep the API key for xcodebuild
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::secret ASC_KEY_P8 is missing"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+      - run: flutter pub get
+      # 빌드 번호는 올릴 때마다 커져야 한다: 실행 번호를 쓴다
+      - run: flutter build ios --release --no-codesign --config-only --build-number=${{ github.run_number }} --dart-define=TRIPIN_FLAVOR=beta --dart-define=TRIPIN_API_ORIGIN=${{ vars.TRIPIN_API_ORIGIN }}
+      - name: Pin the iOS deployment target in the generated Podfile
+        run: |
+          test -f ios/Podfile
+          sed -i '' "s/^# platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+          grep -q "^platform :ios, '15.0'" ios/Podfile
+      - name: Drop the dev-only ATS exception
+        run: /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" ios/Runner/Info.plist || true
+      - name: Archive, signed by Xcode for the team
+        run: |
+          # 팀은 앱 타깃에만 붙인다(옆의 라이브러리는 팀 서명을 하지 않음)
+          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = kr.tripin.app;/PRODUCT_BUNDLE_IDENTIFIER = kr.tripin.app; DEVELOPMENT_TEAM = $TEAM; CODE_SIGN_STYLE = Automatic;/" ios/Runner.xcodeproj/project.pbxproj
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" archive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+            | tail -n 40
+      - name: Upload to TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<EOF2
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+          </dict></plist>
+          EOF2
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+            | tail -n 40
+      - name: Forget the API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

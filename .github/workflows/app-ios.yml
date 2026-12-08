@@ -1,0 +1,61 @@
+name: App iOS build
+
+# 맥 러너에서 서명 없이 빌드만 확인한다. 분이 10배라 자동으로 돌지 않는다:
+# 손으로 실행하거나 app-ios-build 브랜치에 push할 때만.
+# (명세 §9.5 — 준비만. 실행은 주인 승인 O10 뒤)
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: '시뮬레이터 화면 3장을 남길지(주인이 캡처를 허락했을 때만 true)'
+        type: boolean
+        default: false
+  push:
+    branches: [app-ios-build]
+
+concurrency:
+  group: app-ios
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.4
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test test/unit test/widget
+      - name: Generate the Podfile, then pin the iOS deployment target
+        run: |
+          flutter build ios --config-only --no-codesign
+          test -f ios/Podfile
+          sed -i '' "s/^# platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+          grep -q "^platform :ios, '15.0'" ios/Podfile
+      - name: Drop the dev-only ATS exception
+        run: /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" ios/Runner/Info.plist || true
+      - run: flutter build ios --release --no-codesign --dart-define=TRIPIN_FLAVOR=beta --dart-define=TRIPIN_API_ORIGIN=${{ vars.TRIPIN_API_ORIGIN }}
+      - name: Start it in a simulator (deep link too)
+        if: ${{ inputs.shots }}
+        run: |
+          flutter build ios --simulator --debug
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$UDID" kr.tripin.app
+          mkdir shots
+          sleep 15; xcrun simctl io "$UDID" screenshot shots/1-start.png
+          xcrun simctl openurl "$UDID" "tripin://trips"; sleep 5; xcrun simctl io "$UDID" screenshot shots/2-deeplink-trips.png
+          xcrun simctl terminate "$UDID" kr.tripin.app; xcrun simctl launch "$UDID" kr.tripin.app
+          sleep 8; xcrun simctl io "$UDID" screenshot shots/3-second-start.png
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.shots }}
+        with:
+          name: screens
+          path: shots
+          retention-days: 3

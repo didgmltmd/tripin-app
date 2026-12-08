@@ -1,0 +1,365 @@
+// 여행·멤버·여행 장소·투표·준비물(백엔드 tripDto·GET /trips/:id, 웹 lib/types.ts).
+import 'json.dart';
+import 'save.dart';
+
+class Trip implements JsonModel {
+  const Trip({
+    required this.id,
+    this.title = '',
+    this.city = '',
+    this.startDate,
+    this.endDate,
+    this.pace,
+    this.tastes = const [],
+    this.budget,
+    this.lodging,
+    this.memberCount,
+    this.placeCount,
+    this.isOwner,
+  });
+
+  factory Trip.fromJson(Json j) => Trip(
+        id: reqInt(j, 'id'),
+        title: asString(j['title']),
+        city: asString(j['city']),
+        startDate: asStringOrNull(j['startDate']),
+        endDate: asStringOrNull(j['endDate']),
+        pace: asStringOrNull(j['pace']),
+        tastes: asStringList(j['tastes']),
+        budget: asStringOrNull(j['budget']),
+        lodging: asStringOrNull(j['lodging']),
+        memberCount: asIntOrNull(j['memberCount']),
+        placeCount: asIntOrNull(j['placeCount']),
+        isOwner: asBoolOrNull(j['isOwner']),
+      );
+
+  final int id;
+  final String title;
+  final String city;
+
+  /// 'YYYY-MM-DD'
+  final String? startDate;
+  final String? endDate;
+
+  /// 'relaxed'|'normal'|'packed'(모르는 값도 글자 그대로)
+  final String? pace;
+  final List<String> tastes;
+  final String? budget;
+  final String? lodging;
+
+  /// GET /trips에만(그 밖 null — toJson에서 키를 뺀다)
+  final int? memberCount;
+
+  /// GET /trips에만
+  final int? placeCount;
+
+  /// GET /trips/:id에만
+  final bool? isOwner;
+
+  Trip copyWith({Object? placeCount = kKeep}) => Trip(
+        id: id,
+        title: title,
+        city: city,
+        startDate: startDate,
+        endDate: endDate,
+        pace: pace,
+        tastes: tastes,
+        budget: budget,
+        lodging: lodging,
+        memberCount: memberCount,
+        placeCount: identical(placeCount, kKeep) ? this.placeCount : placeCount as int?,
+        isOwner: isOwner,
+      );
+
+  @override
+  Json toJson() => {
+        'id': id,
+        'title': title,
+        'city': city,
+        'startDate': startDate,
+        'endDate': endDate,
+        'pace': pace,
+        'tastes': tastes,
+        'budget': budget,
+        'lodging': lodging,
+        if (memberCount != null) 'memberCount': memberCount,
+        if (placeCount != null) 'placeCount': placeCount,
+        if (isOwner != null) 'isOwner': isOwner,
+      };
+}
+
+/// POST /trips 본문. 안 고른 취향은 tastes [].
+class TripDraft implements JsonModel {
+  const TripDraft({
+    required this.city,
+    required this.title,
+    this.startDate,
+    this.endDate,
+    this.pace,
+    this.lodging,
+    this.tastes = const [],
+    this.budget,
+  });
+
+  factory TripDraft.fromJson(Json j) => TripDraft(
+        city: asString(j['city']),
+        title: asString(j['title']),
+        startDate: asStringOrNull(j['startDate']),
+        endDate: asStringOrNull(j['endDate']),
+        pace: asStringOrNull(j['pace']),
+        lodging: asStringOrNull(j['lodging']),
+        tastes: asStringList(j['tastes']),
+        budget: asStringOrNull(j['budget']),
+      );
+
+  final String city;
+  final String title;
+  final String? startDate;
+  final String? endDate;
+  final String? pace;
+  final String? lodging;
+  final List<String> tastes;
+  final String? budget;
+
+  @override
+  Json toJson() => {
+        'city': city,
+        'title': title,
+        'startDate': startDate,
+        'endDate': endDate,
+        'pace': pace,
+        'lodging': lodging,
+        'tastes': tastes,
+        'budget': budget,
+      };
+}
+
+class Member implements JsonModel {
+  const Member({required this.id, required this.nickname, this.role = 'member'});
+
+  factory Member.fromJson(Json j) =>
+      Member(id: reqInt(j, 'id'), nickname: asString(j['nickname']), role: asString(j['role'], 'member'));
+
+  final int id;
+  final String nickname;
+
+  /// 'owner'|'member'(모르는 값도 글자 그대로)
+  final String role;
+
+  bool get isOwner => role == 'owner';
+
+  @override
+  Json toJson() => {'id': id, 'nickname': nickname, 'role': role};
+}
+
+enum VoteValue {
+  like,
+  dislike,
+  must;
+
+  /// 모르는 값·null → null.
+  static VoteValue? parse(Object? v) {
+    for (final x in values) {
+      if (x.name == v) return x;
+    }
+    return null;
+  }
+}
+
+class Votes implements JsonModel {
+  const Votes({this.like = 0, this.dislike = 0, this.must = 0});
+
+  factory Votes.fromJson(Json j) =>
+      Votes(like: asInt(j['like']), dislike: asInt(j['dislike']), must: asInt(j['must']));
+
+  final int like;
+  final int dislike;
+  final int must;
+
+  int of(VoteValue v) => switch (v) {
+        VoteValue.like => like,
+        VoteValue.dislike => dislike,
+        VoteValue.must => must,
+      };
+
+  /// 내 표를 prev에서 next로 바꾼 표 수(웹 actions applyVote).
+  Votes apply(VoteValue? prev, VoteValue? next) {
+    var l = like, d = dislike, m = must;
+    int dec(int x) => x - 1 < 0 ? 0 : x - 1;
+    switch (prev) {
+      case VoteValue.like:
+        l = dec(l);
+      case VoteValue.dislike:
+        d = dec(d);
+      case VoteValue.must:
+        m = dec(m);
+      case null:
+        break;
+    }
+    switch (next) {
+      case VoteValue.like:
+        l += 1;
+      case VoteValue.dislike:
+        d += 1;
+      case VoteValue.must:
+        m += 1;
+      case null:
+        break;
+    }
+    return Votes(like: l, dislike: d, must: m);
+  }
+
+  @override
+  Json toJson() => {'like': like, 'dislike': dislike, 'must': must};
+}
+
+class TripPlace implements JsonModel {
+  const TripPlace({
+    required this.tripPlaceId,
+    this.addedBy,
+    this.addedAt = 0,
+    this.votes = const Votes(),
+    this.myVote,
+    required this.save,
+  });
+
+  factory TripPlace.fromJson(Json j) => TripPlace(
+        tripPlaceId: reqInt(j, 'tripPlaceId'),
+        addedBy: asStringOrNull(j['addedBy']),
+        addedAt: asInt(j['addedAt']),
+        votes: Votes.fromJson(asMap(j['votes'])),
+        myVote: VoteValue.parse(j['myVote']),
+        save: Save.fromJson(reqMap(j, 'save')),
+      );
+
+  final int tripPlaceId;
+  final String? addedBy;
+  final int addedAt;
+  final Votes votes;
+  final VoteValue? myVote;
+  final Save save;
+
+  TripPlace copyWith({Votes? votes, Object? myVote = kKeep, Save? save}) => TripPlace(
+        tripPlaceId: tripPlaceId,
+        addedBy: addedBy,
+        addedAt: addedAt,
+        votes: votes ?? this.votes,
+        myVote: identical(myVote, kKeep) ? this.myVote : myVote as VoteValue?,
+        save: save ?? this.save,
+      );
+
+  @override
+  Json toJson() => {
+        'tripPlaceId': tripPlaceId,
+        'addedBy': addedBy,
+        'addedAt': addedAt,
+        'votes': votes.toJson(),
+        'myVote': myVote?.name,
+        'save': save.toJson(),
+      };
+}
+
+class ChecklistItem implements JsonModel {
+  const ChecklistItem({
+    required this.id,
+    this.title = '',
+    this.scope = 'shared',
+    this.assigneeId,
+    this.assigneeName,
+    this.done = false,
+    this.doneByName,
+  });
+
+  factory ChecklistItem.fromJson(Json j) => ChecklistItem(
+        id: reqInt(j, 'id'),
+        title: asString(j['title']),
+        scope: asString(j['scope'], 'shared'),
+        assigneeId: asIntOrNull(j['assigneeId']),
+        assigneeName: asStringOrNull(j['assigneeName']),
+        done: asBool(j['done']),
+        doneByName: asStringOrNull(j['doneByName']),
+      );
+
+  final int id;
+  final String title;
+
+  /// 'shared'|'personal'
+  final String scope;
+  final int? assigneeId;
+  final String? assigneeName;
+  final bool done;
+  final String? doneByName;
+
+  ChecklistItem copyWith({
+    String? title,
+    bool? done,
+    Object? doneByName = kKeep,
+    Object? assigneeId = kKeep,
+    Object? assigneeName = kKeep,
+  }) =>
+      ChecklistItem(
+        id: id,
+        title: title ?? this.title,
+        scope: scope,
+        assigneeId: identical(assigneeId, kKeep) ? this.assigneeId : assigneeId as int?,
+        assigneeName: identical(assigneeName, kKeep) ? this.assigneeName : assigneeName as String?,
+        done: done ?? this.done,
+        doneByName: identical(doneByName, kKeep) ? this.doneByName : doneByName as String?,
+      );
+
+  @override
+  Json toJson() => {
+        'id': id,
+        'title': title,
+        'scope': scope,
+        'assigneeId': assigneeId,
+        'assigneeName': assigneeName,
+        'done': done,
+        'doneByName': doneByName,
+      };
+}
+
+/// GET /trips/:id
+class TripDetail implements JsonModel {
+  const TripDetail({
+    required this.trip,
+    this.members = const [],
+    this.places = const [],
+    this.checklist = const [],
+    this.inviteUrl = '',
+  });
+
+  factory TripDetail.fromJson(Json j) => TripDetail(
+        trip: Trip.fromJson(reqMap(j, 'trip')),
+        members: asModelList(j['members'], Member.fromJson),
+        places: asModelList(j['places'], TripPlace.fromJson),
+        checklist: asModelList(j['checklist'], ChecklistItem.fromJson),
+        inviteUrl: asString(j['inviteUrl']),
+      );
+
+  final Trip trip;
+  final List<Member> members;
+  final List<TripPlace> places;
+  final List<ChecklistItem> checklist;
+
+  /// 백엔드가 만든 웹 주소(https://…/join?t=…). 그대로 공유한다.
+  final String inviteUrl;
+
+  TripDetail copyWith({List<TripPlace>? places, List<ChecklistItem>? checklist, List<Member>? members, Trip? trip}) =>
+      TripDetail(
+        trip: trip ?? this.trip,
+        members: members ?? this.members,
+        places: places ?? this.places,
+        checklist: checklist ?? this.checklist,
+        inviteUrl: inviteUrl,
+      );
+
+  @override
+  Json toJson() => {
+        'trip': trip.toJson(),
+        'members': [for (final m in members) m.toJson()],
+        'places': [for (final p in places) p.toJson()],
+        'checklist': [for (final c in checklist) c.toJson()],
+        'inviteUrl': inviteUrl,
+      };
+}

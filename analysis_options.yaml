@@ -1,0 +1,17 @@
+# 명세 §2.4: flutter_lints + 아래 규칙. `flutter analyze` 결과 0건(info 포함)이어야 한다.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - .dev/**
+    - tool/web_dump/**
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    avoid_print: true
+    unawaited_futures: true
+    always_declare_return_types: true
+    use_build_context_synchronously: true

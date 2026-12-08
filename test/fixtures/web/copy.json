@@ -1,0 +1,377 @@
+{
+ "status": {
+  "offline": {
+   "loggedIn": {
+    "icon": "offline",
+    "tone": "warning",
+    "title": "인터넷 연결이 끊겼어요",
+    "sub": "연결되면 바로 다시 불러올게요.",
+    "action": {
+     "label": "다시 시도"
+    }
+   },
+   "loggedOut": {
+    "icon": "offline",
+    "tone": "warning",
+    "title": "인터넷 연결이 끊겼어요",
+    "sub": "연결되면 바로 다시 불러올게요.",
+    "action": {
+     "label": "다시 시도"
+    }
+   }
+  },
+  "server": {
+   "loggedIn": {
+    "icon": "error",
+    "tone": "danger",
+    "title": "잠시 문제가 생겼어요",
+    "sub": "조금 뒤에 다시 시도해 주세요.",
+    "action": {
+     "label": "다시 시도"
+    }
+   },
+   "loggedOut": {
+    "icon": "error",
+    "tone": "danger",
+    "title": "잠시 문제가 생겼어요",
+    "sub": "조금 뒤에 다시 시도해 주세요.",
+    "action": {
+     "label": "다시 시도"
+    }
+   }
+  },
+  "tripNotFound": {
+   "loggedIn": {
+    "icon": "lock",
+    "tone": "neutral",
+    "title": "이 여행을 볼 수 없어요",
+    "sub": "여행이 없거나 아직 멤버가 아니에요. 초대 링크로 들어와 주세요.",
+    "action": {
+     "label": "내 여행 보기",
+     "to": "/trips"
+    }
+   },
+   "loggedOut": {
+    "icon": "lock",
+    "tone": "neutral",
+    "title": "이 여행을 볼 수 없어요",
+    "sub": "여행이 없거나 아직 멤버가 아니에요. 초대 링크로 들어와 주세요.",
+    "action": {
+     "label": "내 여행 보기",
+     "to": "/trips"
+    }
+   }
+  },
+  "unknownRoute": {
+   "loggedIn": {
+    "icon": "area",
+    "tone": "neutral",
+    "title": "없는 페이지예요",
+    "sub": "주소를 다시 확인해 주세요.",
+    "action": {
+     "label": "처음으로",
+     "to": "/"
+    }
+   },
+   "loggedOut": {
+    "icon": "area",
+    "tone": "neutral",
+    "title": "없는 페이지예요",
+    "sub": "주소를 다시 확인해 주세요.",
+    "action": {
+     "label": "처음으로",
+     "to": "/"
+    }
+   }
+  },
+  "linkExpired": {
+   "loggedIn": {
+    "icon": "hourglass",
+    "tone": "neutral",
+    "title": "링크 시간이 지났어요",
+    "sub": "앱에서 인스타를 연결하면 보관 중인 릴스도 함께 옮겨져요.",
+    "action": {
+     "label": "앱에서 연결하기",
+     "to": "/connect"
+    },
+    "note": "DM으로 릴스를 다시 보내도 새 링크를 받아요"
+   },
+   "loggedOut": {
+    "icon": "hourglass",
+    "tone": "neutral",
+    "title": "링크 시간이 지났어요",
+    "sub": "앱에서 인스타를 연결하면 보관 중인 릴스도 함께 옮겨져요.",
+    "action": {
+     "label": "앱에서 연결하기",
+     "to": "/connect"
+    },
+    "note": "DM으로 릴스를 다시 보내도 새 링크를 받아요"
+   }
+  },
+  "linkInvalid": {
+   "loggedIn": {
+    "icon": "warning",
+    "tone": "neutral",
+    "title": "링크가 맞지 않아요",
+    "sub": "앱에서 인스타를 연결하면 보관 중인 릴스도 함께 옮겨져요.",
+    "action": {
+     "label": "앱에서 연결하기",
+     "to": "/connect"
+    },
+    "note": "DM으로 릴스를 다시 보내도 새 링크를 받아요"
+   },
+   "loggedOut": {
+    "icon": "warning",
+    "tone": "neutral",
+    "title": "링크가 맞지 않아요",
+    "sub": "앱에서 인스타를 연결하면 보관 중인 릴스도 함께 옮겨져요.",
+    "action": {
+     "label": "앱에서 연결하기",
+     "to": "/connect"
+    },
+    "note": "DM으로 릴스를 다시 보내도 새 링크를 받아요"
+   }
+  },
+  "linkUsed": {
+   "loggedIn": {
+    "icon": "check-circle",
+    "tone": "success",
+    "title": "이미 옮긴 릴스예요",
+    "sub": "옮긴 릴스는 내 장소에서 볼 수 있어요.",
+    "action": {
+     "label": "내 장소 보기",
+     "to": "/app"
+    }
+   },
+   "loggedOut": {
+    "icon": "check-circle",
+    "tone": "success",
+    "title": "이미 옮긴 릴스예요",
+    "sub": "옮긴 릴스는 내 장소에서 볼 수 있어요.",
+    "action": {
+     "label": "내 장소 보기",
+     "to": "/app"
+    }
+   }
+  },
+  "inviteInvalid": {
+   "loggedIn": {
+    "icon": "warning",
+    "tone": "neutral",
+    "title": "초대 링크가 맞지 않아요",
+    "sub": "초대한 친구에게 새 링크를 받아 주세요.",
+    "action": {
+     "label": "내 여행 보기",
+     "to": "/trips"
+    }
+   },
+   "loggedOut": {
+    "icon": "warning",
+    "tone": "neutral",
+    "title": "초대 링크가 맞지 않아요",
+    "sub": "초대한 친구에게 새 링크를 받아 주세요.",
+    "action": {
+     "label": "트리핀 둘러보기",
+     "to": "/app"
+    }
+   }
+  },
+  "codeExpired": {
+   "loggedIn": {
+    "icon": "hourglass",
+    "scene": "link-expired",
+    "tone": "neutral",
+    "title": "코드 시간이 지났어요",
+    "sub": "새 코드를 받아 다시 보내 주세요.",
+    "action": {
+     "label": "새 코드 받기"
+    }
+   },
+   "loggedOut": {
+    "icon": "hourglass",
+    "scene": "link-expired",
+    "tone": "neutral",
+    "title": "코드 시간이 지났어요",
+    "sub": "새 코드를 받아 다시 보내 주세요.",
+    "action": {
+     "label": "새 코드 받기"
+    }
+   }
+  }
+ },
+ "errorInline": {
+  "offline": "인터넷 연결이 끊겼어요",
+  "fallback": "잠시 문제가 생겼어요",
+  "retry": "다시 시도"
+ },
+ "soon": {
+  "kakao-login": {
+   "label": "카카오로 시작하기",
+   "icon": "kakao"
+  },
+  "google-login": {
+   "label": "Google로 시작하기",
+   "icon": "google"
+  },
+  "google-maps-import": {
+   "label": "구글맵 저장 목록 가져오기",
+   "icon": "download"
+  },
+  "screenshot-save": {
+   "label": "스크린샷 자동 저장",
+   "icon": "image"
+  },
+  "notifications": {
+   "label": "알림 설정",
+   "icon": "bell"
+  },
+  "save-delete": {
+   "label": "저장 삭제",
+   "icon": "trash"
+  },
+  "reservation": {
+   "label": "예약 링크 · 예약 오픈 알림",
+   "icon": "calendar-clock"
+  },
+  "trip-edit": {
+   "label": "여행 정보 수정",
+   "icon": "edit"
+  },
+  "trip-leave": {
+   "label": "여행 나가기",
+   "icon": "logout"
+  },
+  "trip-delete": {
+   "label": "여행 삭제",
+   "icon": "trash"
+  },
+  "expense": {
+   "label": "경비 정산",
+   "icon": "wallet"
+  },
+  "split-time": {
+   "label": "따로 다니는 시간",
+   "icon": "split"
+  },
+  "travel-mode": {
+   "label": "여행 중 모드",
+   "icon": "route"
+  },
+  "auto-checklist": {
+   "label": "일정에 맞춰 준비물 채우기",
+   "icon": "list-checks"
+  },
+  "kakao-share": {
+   "label": "카카오톡으로 보내기",
+   "icon": "message"
+  }
+ },
+ "soonTag": "준비 중",
+ "tripMenuSoon": {
+  "owner": [
+   "trip-delete",
+   "expense",
+   "split-time"
+  ],
+  "member": [
+   "trip-leave",
+   "expense",
+   "split-time"
+  ],
+  "unknown": [
+   "expense",
+   "split-time"
+  ]
+ },
+ "login": {
+  "start": {
+   "title": "트리핀을 시작해요",
+   "titleNoSocial": "트리핀을 시작해요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "닉네임만 정하면 바로 시작해요",
+   "newAccountHelp": false,
+   "newAccountHelpNoSocial": false
+  },
+  "connect": {
+   "title": "로그인하고 인스타를 연결해요",
+   "titleNoSocial": "로그인하고 인스타를 연결해요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "닉네임만 정하면 바로 시작해요",
+   "newAccountHelp": false,
+   "newAccountHelpNoSocial": false
+  },
+  "link": {
+   "title": "로그인하고 릴스를 옮겨요",
+   "titleNoSocial": "로그인하고 릴스를 옮겨요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "닉네임만 정하면 바로 시작해요",
+   "newAccountHelp": false,
+   "newAccountHelpNoSocial": false
+  },
+  "join": {
+   "title": "로그인하고 여행에 참여해요",
+   "titleNoSocial": "로그인하고 여행에 참여해요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "닉네임만 정하면 바로 시작해요",
+   "newAccountHelp": false,
+   "newAccountHelpNoSocial": false
+  },
+  "create": {
+   "title": "로그인하고 여행을 만들어요",
+   "titleNoSocial": "로그인하고 여행을 만들어요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "닉네임만 정하면 바로 시작해요",
+   "newAccountHelp": false,
+   "newAccountHelpNoSocial": false
+  },
+  "view": {
+   "title": "로그인하면 이어서 볼 수 있어요",
+   "titleNoSocial": "트리핀을 시작해요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "닉네임만 정하면 바로 시작해요",
+   "newAccountHelp": false,
+   "newAccountHelpNoSocial": true
+  },
+  "view-trip": {
+   "title": "로그인하면 이 여행을 볼 수 있어요",
+   "titleNoSocial": "이 여행은 멤버만 볼 수 있어요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "초대 링크로 들어오면 함께할 수 있어요",
+   "newAccountHelp": false,
+   "newAccountHelpNoSocial": true
+  },
+  "expired": {
+   "title": "다시 로그인해 주세요",
+   "titleNoSocial": "다시 로그인해 주세요",
+   "sub": "닉네임만 정하면 바로 시작해요",
+   "subNoSocial": "닉네임만 정하면 바로 시작해요",
+   "newAccountHelp": true,
+   "newAccountHelpNoSocial": true
+  }
+ },
+ "loginConsts": {
+  "LOGIN_SUB": "닉네임만 정하면 바로 시작해요",
+  "NEW_ACCOUNT_NOTE": "닉네임으로 시작하면 새 계정이 만들어져요",
+  "NICK_LABEL": "닉네임",
+  "NICK_PLACEHOLDER": "예) 여행 가는 곰",
+  "NICK_MAX": 20,
+  "NICK_ERROR": "닉네임은 1~20자로 입력해 주세요"
+ },
+ "todo": {
+  "labels": {
+   "unvoted": "투표 안 한 곳",
+   "mine": "내가 맡은 것",
+   "unassigned": "담당 없는 준비물"
+  },
+  "tabs": {
+   "unvoted": "places",
+   "mine": "check",
+   "unassigned": "check"
+  },
+  "doneText": "할 일을 모두 마쳤어요"
+ },
+ "api": {
+  "OFFLINE_TEXT": "인터넷 연결을 확인해 주세요",
+  "SERVER_TEXT": "잠시 문제가 생겼어요"
+ }
+}
