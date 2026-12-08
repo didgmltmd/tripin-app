@@ -390,12 +390,15 @@ class FakeApi extends ApiClient {
 }
 
 /// FakeApi 하나로 데이터 계층 공급자를 모두 채운다(위젯 시험 공통). poller는 isEditing 없이(바인딩 무관).
-List<Override> fakeDataOverrides(FakeApi api, {Prefs? prefs, Poller? poller, ResourceCache? cache}) {
+/// liveTyping이면 앱과 같은 '입력 중' 판정(platform/keyboard.dart userIsTyping)을 쓴다(키보드·포커스 시험).
+List<Override> fakeDataOverrides(FakeApi api, {Prefs? prefs, Poller? poller, ResourceCache? cache, bool liveTyping = false}) {
   final c = cache ?? fakeCache(api);
   return [
     apiProvider.overrideWithValue(api),
     cacheProvider.overrideWithValue(c),
-    pollerProvider.overrideWithValue(poller ?? Poller(cache: c, loginAgain: api.loginAgain, isEditing: () => false)),
+    pollerProvider.overrideWithValue(
+      poller ?? Poller(cache: c, loginAgain: api.loginAgain, isEditing: liveTyping ? null : () => false),
+    ),
     offlineProvider.overrideWithValue(api.offline),
     prefsProvider.overrideWithValue(prefs ?? Prefs.memory()),
   ];

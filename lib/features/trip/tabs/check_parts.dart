@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter, TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
@@ -17,6 +16,7 @@ import '../../../ui/theme/tokens.dart';
 import '../../../ui/theme/tripin_colors.dart';
 import '../../../ui/theme/tripin_text.dart';
 import '../../../ui/widgets/avatar.dart';
+import '../../../ui/widgets/field.dart' show AppEditableText;
 import '../../../ui/widgets/icon_btn.dart';
 import '../../../ui/widgets/pressable.dart';
 import '../../../ui/widgets/progress_route.dart';
@@ -744,48 +744,46 @@ class CheckAdderState extends State<CheckAdder> {
         ),
       );
     }
-    return SizedBox(
-      height: kCheckAddH,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: T.gutter, vertical: 4),
-        child: Semantics(
-          label: widget.label,
-          textField: true,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: T.s3),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(T.rMd),
-              border: Border.all(color: c.ink, width: 1.5),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      if (_ctl.text.isEmpty)
-                        IgnorePointer(child: ExcludeSemantics(child: Text('예) 우산', style: t.body1.copyWith(color: c.text3)))),
-                      EditableText(
-                        controller: _ctl,
-                        focusNode: _focus,
-                        style: t.body1.copyWith(color: c.text1),
-                        cursorColor: c.accent,
-                        backgroundCursorColor: c.text3,
-                        selectionColor: c.accent.withValues(alpha: 0.25),
-                        textInputAction: TextInputAction.done,
-                        inputFormatters: [LengthLimitingTextInputFormatter(60)],
-                        onSubmitted: (_) => _done(),
-                        maxLines: 1,
-                      ),
-                    ],
+    // 칸 전체(글자 수 포함)가 입력 안 — 칸 안을 눌러서는 닫히지 않음
+    return TextFieldTapRegion(
+      child: SizedBox(
+        height: kCheckAddH,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: T.gutter, vertical: 4),
+          child: Semantics(
+            label: widget.label,
+            textField: true,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: T.s3),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(T.rMd),
+                border: Border.all(color: c.ink, width: 1.5),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        if (_ctl.text.isEmpty)
+                          IgnorePointer(child: ExcludeSemantics(child: Text('예) 우산', style: t.body1.copyWith(color: c.text3)))),
+                        // 바깥 누름 = 포커스 잃음(공용 입력이 손가락 누름에서도 푼다) → _onFocus가 저장하고 닫음
+                        AppEditableText(
+                          controller: _ctl,
+                          focusNode: _focus,
+                          max: 60,
+                          onSubmitted: (_) => _done(),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: T.s2),
-                ExcludeSemantics(
-                  child: Text('${_ctl.text.length}/60', style: TripinText.tabular(t.micro.copyWith(color: c.text3))),
-                ),
-              ],
+                  const SizedBox(width: T.s2),
+                  ExcludeSemantics(
+                    child: Text('${_ctl.text.length}/60', style: TripinText.tabular(t.micro.copyWith(color: c.text3))),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

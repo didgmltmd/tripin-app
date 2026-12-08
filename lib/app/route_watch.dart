@@ -4,12 +4,14 @@
 //   비행과 함께 일부러 화면을 바꾸는 서명 동작(SM2 릴스 → 지도, SM14 완료 → 여행 머리)은 바꾸기 직전에
 //   `RouteWatch.keepFlights()`를 불러 그 한 번(이 프레임과 다음 프레임)만 점프를 막는다.
 // - 루트 PopupRoute 목록(popups): 로그아웃·딥링크·F1 완료가 열린 시트·메뉴를 모두 닫을 때 씀.
+// - 키보드(platform/keyboard.dart): 바뀔 때마다 글 입력 포커스를 푼다(라우트가 바뀌면 키보드가 따라가지 않게 — 앱의 모든 Navigator가 이 관찰자를 씀).
 // 라우터를 만들 때(buildRouter) RouteWatch.reset()으로 새 관찰자를 만든다(시험마다 앱을 새로 띄워도 목록이 섞이지 않게).
 import 'dart:async';
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../platform/keyboard.dart';
 import '../ui/graphics/flight_host.dart';
 
 class RouteWatch extends NavigatorObserver {
@@ -58,6 +60,9 @@ class RouteWatch extends NavigatorObserver {
   bool _scheduled = false;
 
   void _changed() {
+    // 라우트가 바뀌면(시트·메뉴가 열리거나 닫힘 포함) 글 입력 포커스를 풀어 키보드를 닫는다(platform/keyboard.dart).
+    // 새 라우트의 자동 포커스 입력(PromptSheet 등)은 그 라우트가 그려진 뒤에 포커스를 잡으므로 막히지 않는다.
+    releaseTextFocus();
     if (!_keep) FlightHost.jumpAll();
     // 애니메이션 없이 버려진 라우트는 '닫히는 중' 목록에서 뺀다
     leaving.removeWhere((r) => r.navigator == null);

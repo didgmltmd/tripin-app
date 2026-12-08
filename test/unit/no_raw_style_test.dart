@@ -3,6 +3,7 @@
 // lib/** 전체에 실제 시계 직접 읽기(DateTime.now·DateTime.timestamp·Stopwatch·Timeline.now) 0건 — '지금'과 앱 안의 시간 간격은
 // 앱 시계 하나(lib/util/clock.dart AppClock)에서 읽는다(시험이 고정 시각·가짜 시간을 넣는 한 곳. 화면이 직접 읽으면 날마다 골든이 깨지고,
 // 간격을 실제 시간으로 재면 기기 부하에 따라 시간축 골든이 흔들린다). 실제 시계가 맞는 곳만 아래 허용 목록에 파일별 개수·이유와 함께 둔다.
+// lib/** 전체에서 글 입력(EditableText 등)을 직접 만드는 곳은 공용 입력(lib/ui/widgets/field.dart AppEditableText) 하나뿐.
 // 모든 검사는 주석을 뺀 코드만 본다(문자열 안의 //는 주석이 아님).
 import 'dart:io';
 
@@ -126,6 +127,14 @@ void main() {
   test('lib/**: 실제 시계(DateTime.now·timestamp·Stopwatch·Timeline.now) 직접 읽기 0건 — 허용 파일은 정해 둔 수만큼만', () {
     final problems = _realClockProblems(_read(_dart('lib')), _realClock);
     expect(problems, isEmpty, reason: '화면·모델·포매터의 지금과 앱 안의 시간 간격은 AppClock으로(실제 시계가 맞으면 _realClock에 수·이유와 함께):\n${problems.join('\n')}');
+  });
+
+  test('lib/**: 글 입력(EditableText)은 공용 입력 AppEditableText(lib/ui/widgets/field.dart) 한 곳에서만 만든다', () {
+    // 바깥 누름으로 키보드 닫기(iOS 손가락 누름은 Flutter 기본이 아무것도 안 함)·커서 색이 입력마다 갈라지지 않게(platform/keyboard.dart)
+    final hits = _matches(_read(_dart('lib')), [RegExp(r'(?<![A-Za-z0-9_])(EditableText|TextField|CupertinoTextField|TextFormField)\(')]);
+    final outside = hits.where((h) => h.path != 'lib/ui/widgets/field.dart').map(_show).toList();
+    expect(outside, isEmpty, reason: '입력은 TField 또는 AppEditableText로:\n${outside.join('\n')}');
+    expect(hits.where((h) => h.path == 'lib/ui/widgets/field.dart'), hasLength(1), reason: 'AppEditableText 안의 EditableText 하나');
   });
 
   group('검사 자체(가짜 파일로 — 허용 파일 안의 새 읽기·주석에만 남은 읽기·문자열 속 //를 잡는지)', () {

@@ -80,6 +80,7 @@ Future<void> settle(WidgetTester tester, {Duration max = const Duration(seconds:
 }
 
 /// 앱을 띄운다. location을 주면 S1을 건너뛰고 그 주소에서 시작(분기 없이).
+/// liveTyping: 폴러가 앱과 같은 '입력 중' 판정을 씀(기본은 늘 입력 중 아님) · extraObservers: 루트 Navigator 관찰자를 더함.
 Future<AppHarness> pumpApp(
   WidgetTester tester, {
   FakeApi? api,
@@ -91,15 +92,20 @@ Future<AppHarness> pumpApp(
   ThemeMode themeMode = ThemeMode.light,
   Uri? initialLink,
   bool settleFirst = true,
+  bool liveTyping = false,
+  List<NavigatorObserver> extraObservers = const [],
 }) async {
   setPhone(tester, size: size, padding: padding);
   final a = api ?? FakeApi.fromFixtures(loggedIn: loggedIn);
-  final router = buildRouter(initialLink: initialLink, initialLocation: location ?? '/');
+  final router = buildRouter(initialLink: initialLink, initialLocation: location ?? '/', extraObservers: extraObservers);
   addTearDown(router.dispose);
   final links = StreamController<Uri>.broadcast();
   addTearDown(links.close);
   final container = ProviderContainer(
-    overrides: [...fakeDataOverrides(a, prefs: prefs), signOutUiProvider.overrideWithValue(defaultSignOutUi)],
+    overrides: [
+      ...fakeDataOverrides(a, prefs: prefs, liveTyping: liveTyping),
+      signOutUiProvider.overrideWithValue(defaultSignOutUi),
+    ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(

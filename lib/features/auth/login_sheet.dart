@@ -5,7 +5,8 @@
 // - 키보드와 시트가 한 번에 올라옴. 키보드가 있으면 시트 높이 = min(460, 키보드 위 − 8 − (위 안전 영역 + 12))이고 본문만 스크롤 —
 //   입력칸·도움 줄이 위에 남고 '다른 방법' 준비 중 줄은 본문 아래쪽으로 밀린다.
 // - 400 → 입력칸 오류(서버 문구가 한글이면 그 글자, 아니면 '닉네임은 1~20자로 입력해 주세요') + 흔들림 + error 햅틱(TField).
-//   그 밖 오류는 입력칸 오류로 errorText(웹과 같음). 조용한 오류는 무시. 가입 성공 → success 햅틱, 시트가 user로 닫힘.
+//   그 밖 오류는 입력칸 오류로 errorText(웹과 같음). 조용한 오류는 무시. 가입 성공 → 입력 포커스를 먼저 풂(키보드 닫힘) → success 햅틱,
+//   시트가 user로 닫힘(닉네임 시트도 같은 NicknameForm).
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../../data/api/api_error.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../platform/haptics.dart';
+import '../../platform/keyboard.dart';
 import '../../ui/sheets/app_sheet.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/theme/tripin_colors.dart';
@@ -73,12 +75,16 @@ class NicknameForm extends ChangeNotifier {
       return null;
     }
     final user = ref.read(sessionProvider).user;
-    busy = false;
     if (user == null) {
+      busy = false;
       error = errorText(null);
       notifyListeners();
       return null;
     }
+    // 성공: 시트를 닫고 다음 화면으로 가기 전에 입력 포커스부터 푼다(키보드가 다음 화면으로 따라가지 않게 —
+    // 입력칸이 다시 켜지며 키보드를 다시 여는 일도 막음. 라우트 바뀜이 한 번 더 풀어 준다 — platform/keyboard.dart)
+    releaseTextFocus();
+    busy = false;
     notifyListeners();
     Haptics.success();
     return user;
