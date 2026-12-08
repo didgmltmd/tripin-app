@@ -52,17 +52,21 @@ void main() {
     expect(kRetryLabel, e['retry']);
   });
 
-  test('준비 중(SOON) 표 + 앱 3줄 + tripMenuSoon', () {
+  test('준비 중(SOON) 표 + 앱 줄(kAppOnlySoon) + tripMenuSoon', () {
     final soon = m(web['soon']);
     for (final e in soon.entries) {
       final id = SoonId.values.firstWhere((s) => s.wire == e.key);
+      expect(kAppOnlySoon.contains(id), isFalse, reason: e.key);
       expect(kSoon[id]!.label, m(e.value)['label'], reason: e.key);
       expect(kSoon[id]!.icon, m(e.value)['icon'], reason: e.key);
     }
-    expect(SoonId.values.length, soon.length + 3);
+    // 웹 표 + 앱 줄 = 전부, 모든 id에 글자가 있음
+    expect(SoonId.values.length, soon.length + kAppOnlySoon.length);
+    expect(kSoon.keys.toSet(), SoonId.values.toSet());
     expect(kSoon[SoonId.kakaoLink]!.label, '카카오 계정 연결');
     expect(kSoon[SoonId.googleLink]!.label, 'Google 계정 연결');
     expect(kSoon[SoonId.accountDelete]!.label, '계정 삭제');
+    expect(kSoon[SoonId.dataExport]!.label, '내 데이터 내보내기');
     expect(kSoonTag, web['soonTag']);
     final tm = m(web['tripMenuSoon']);
     List<String> w(bool? o) => tripMenuSoon(o).map((s) => s.wire).toList();

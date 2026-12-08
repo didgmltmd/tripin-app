@@ -139,8 +139,8 @@ class _TripInfoBody extends ConsumerWidget {
               ),
             ),
           ),
-        const SizedBox(height: T.s2),
-        if (kShowSoon) const SoonRow(SoonId.tripEdit),
+        // 준비 중 줄과 그 위 여백(숨김 빌드에서는 함께 빠짐)
+        const RowGroup(padding: EdgeInsets.only(top: T.s2), children: [SoonRow(SoonId.tripEdit)]),
       ],
     );
   }
@@ -280,7 +280,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> with SingleTickerP
             padding: const EdgeInsets.fromLTRB(T.gutter, T.s3, T.gutter, T.s2),
             child: Text('링크를 받은 친구는 투표와 준비물 체크를 같이 할 수 있어요.', style: t.caption.copyWith(color: c.text2)),
           ),
-          if (kShowSoon) const SoonRow(SoonId.kakaoShare),
+          const SoonRow(SoonId.kakaoShare),
         ],
       ),
       footer: CtaBar(
@@ -357,8 +357,7 @@ class _MemberRow extends StatelessWidget {
 List<MenuEntry> tripMenuEntries(BuildContext context, int tripId, {required String title, required bool? isOwner}) => [
       if (title.trim().isNotEmpty) MenuHeader(title),
       MenuAction(TI.info, '여행 정보', () => showTripInfo(context, tripId)),
-      if (kShowSoon)
-        for (final id in tripMenuSoon(isOwner)) MenuSoon(id),
+      for (final id in tripMenuSoon(isOwner)) MenuSoon(id),
     ];
 
 /// 받는 중인 여행(다시 꾹 눌러도 메뉴가 두 번 열리지 않게)

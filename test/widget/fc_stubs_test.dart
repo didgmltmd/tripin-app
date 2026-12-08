@@ -9,7 +9,6 @@ import 'package:tripin/app/shell.dart';
 import 'package:tripin/data/models/models.dart';
 import 'package:tripin/data/providers.dart';
 import 'package:tripin/features/trip/trip_map_screen.dart';
-import 'package:tripin/features/auth/account_sheet.dart';
 import 'package:tripin/features/connect/connect_screen.dart';
 import 'package:tripin/features/done/done_route.dart';
 import 'package:tripin/features/join/join_screen.dart';
@@ -18,6 +17,7 @@ import 'package:tripin/features/place/open_place_face.dart';
 import 'package:tripin/features/place/place_sheets.dart';
 import 'package:tripin/features/places/howto_sheet.dart';
 import 'package:tripin/features/places/places_screen.dart';
+import 'package:tripin/features/settings/settings_screen.dart';
 import 'package:tripin/features/status/status_screen.dart';
 import 'package:tripin/features/trip/tabs/check_tab.dart';
 import 'package:tripin/features/trip/tabs/places_tab.dart';
@@ -78,7 +78,7 @@ class _SlotCtx extends ViewerContext {
 }
 
 void main() {
-  testWidgets('S1 → 탭 셸 → 모든 URL stub(장소·여행·여행 상세·연결·초대·옮기기·상태 9·완료·갤러리)', (tester) async {
+  testWidgets('S1 → 탭 셸 → 모든 URL stub(장소·여행·여행 상세·연결·초대·옮기기·상태 9·완료·설정·갤러리)', (tester) async {
     final app = await pumpApp(tester);
     expect(find.byType(PlacesScreen), findsOneWidget);
     expect(find.byType(PillTabBar), findsOneWidget);
@@ -120,11 +120,16 @@ void main() {
     expect(find.byType(DoneScreen), findsOneWidget);
     await tester.binding.handlePopRoute(); // 완료만 걷기(뒤로) — 완료의 주 버튼은 맥락마다 다른 곳으로 감(W1)
     await settle(tester);
+    await app.push(kSettingsPath);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(ChromeController.instance.hidden, 1);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
     await app.push('/dev/gallery');
     expect(find.text('그래픽 갤러리'), findsOneWidget);
   });
 
-  testWidgets('명령형 stub 전부가 열리고 닫힌다(V1·V2·M1·P3·P4·P5·P6·F1·T4 push·R2~R9·A1)', (tester) async {
+  testWidgets('명령형 stub 전부가 열리고 닫힌다(V1·V2·M1·P3·P4·P5·P6·F1·T4 push·R2~R9)', (tester) async {
     final app = await pumpApp(tester);
     final c0 = app.branchContext(0);
     final saves = app.container.read(cacheProvider).peek<List<Save>>(ResKey.saves)!;
@@ -188,7 +193,6 @@ void main() {
       () => showAssignee(c1, 1, const ChecklistItem(id: 1, title: '우산')),
       () => showItemMenu(c1, 1, const ChecklistItem(id: 1, title: '우산')),
       () => promptItemName(c1, 1, const ChecklistItem(id: 1, title: '우산')),
-      () => showAccountSheet(c1),
     ]) {
       unawaited(open());
       await settle(tester);
