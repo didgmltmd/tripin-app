@@ -184,21 +184,19 @@ class _ViewerPageState extends ConsumerState<ViewerPage> with TickerProviderStat
     final alt = posterAlt(_save.id, peekMySaves(context));
     Widget photo;
     if (_photoMode) {
-      final size = MediaQuery.sizeOf(context);
-      final dpr = MediaQuery.devicePixelRatioOf(context);
-      DecorationImage img(int i) => DecorationImage(
-            image: SessionImage(_frames[i], width: size.width, dpr: dpr),
-            fit: BoxFit.cover,
-            onError: (_, _) {
-              if (!mounted || _framesDead) return;
-              if (_frames.length <= 1 || (_frame + 1) % _frames.length == 0) {
-                setState(() => _framesDead = true);
-                refreshAmbient();
-              } else {
-                setState(() => _frame = (_frame + 1) % _frames.length);
-              }
-            },
-          );
+      final width = MediaQuery.sizeOf(context).width;
+      void failed() {
+        if (!mounted || _framesDead) return;
+        if (_frames.length <= 1 || (_frame + 1) % _frames.length == 0) {
+          setState(() => _framesDead = true);
+          refreshAmbient();
+        } else {
+          setState(() => _frame = (_frame + 1) % _frames.length);
+        }
+      }
+
+      // SessionPhoto(gapless): 화면 폭 버킷이 아직이면 목록 카드가 이미 디코드한 같은 사진을 먼저 그린다
+      // → Hero가 내려앉는 순간 사진이 비어 검정이 비치지 않음.
       photo = ColoredBox(
         color: c.viewerBg,
         child: AnimatedBuilder(
@@ -208,8 +206,12 @@ class _ViewerPageState extends ConsumerState<ViewerPage> with TickerProviderStat
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (_fade.value < 1 && _prevFrame != _frame) DecoratedBox(decoration: BoxDecoration(image: img(_prevFrame))),
-                FadeTransition(opacity: _fade, child: DecoratedBox(decoration: BoxDecoration(image: img(_frame)))),
+                if (_fade.value < 1 && _prevFrame != _frame) SessionPhoto(_frames[_prevFrame], key: const ValueKey('prev'), width: width),
+                FadeTransition(
+                  key: const ValueKey('cur'),
+                  opacity: _fade,
+                  child: SessionPhoto(_frames[_frame], width: width, onError: failed),
+                ),
               ],
             ),
           ),
@@ -223,10 +225,14 @@ class _ViewerPageState extends ConsumerState<ViewerPage> with TickerProviderStat
     final hero = Hero(
       tag: reelHeroTag(widget.ctx.heroScope, _save.id),
       transitionOnUserGestures: true,
-      flightShuttleBuilder: (ctx, anim, dir, from, to) => AnimatedBuilder(
-        animation: anim,
-        builder: (context, _) => ReelFlight(save: _save, radius: T.rReel * (1 - anim.value), alt: alt),
-      ),
+      flightShuttleBuilder: (ctx, anim, dir, from, to) {
+        // 사진 디코드 폭은 비행 내내 목적지 폭으로 고정(ReelFlight 참고)
+        final photoWidth = ReelFlight.widthOf(to);
+        return AnimatedBuilder(
+          animation: anim,
+          builder: (context, _) => ReelFlight(save: _save, radius: T.rReel * (1 - anim.value), alt: alt, photoWidth: photoWidth),
+        );
+      },
       child: RepaintBoundary(key: _photo, child: photo),
     );
     final tapFrames = _multi;

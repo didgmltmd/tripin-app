@@ -250,10 +250,14 @@ class _ReelCardState extends State<ReelCard> with TickerProviderStateMixin, Ambi
       card = Hero(
         tag: tag,
         transitionOnUserGestures: true,
-        flightShuttleBuilder: (ctx, anim, dir, from, to) => AnimatedBuilder(
-          animation: anim,
-          builder: (context, _) => ReelFlight(save: save, radius: T.rReel * (1 - anim.value), alt: alt),
-        ),
+        flightShuttleBuilder: (ctx, anim, dir, from, to) {
+          // 사진 디코드 폭은 비행 내내 목적지 폭으로 고정(매 프레임 바뀌는 크기로 키를 만들지 않음)
+          final photoWidth = ReelFlight.widthOf(to);
+          return AnimatedBuilder(
+            animation: anim,
+            builder: (context, _) => ReelFlight(save: save, radius: T.rReel * (1 - anim.value), alt: alt, photoWidth: photoWidth),
+          );
+        },
         child: card,
       );
     }
@@ -662,34 +666,36 @@ class ReelPoster extends StatelessWidget {
   Widget build(BuildContext context) => ReelCard(save: save, size: size, poster: true, tripCount: tripCount, posterAltOverride: alt);
 }
 
-/// Hero 비행 중 모양: 사진(첫 프레임) 또는 포스터 바탕+무늬만, 반경 보간(글자 없음)
+/// Hero 비행 중 모양: 사진(첫 프레임) 또는 포스터 바탕+무늬만, 반경 보간(글자 없음).
+/// 사진은 [SessionPhoto](gapless) — 디코드 폭은 비행 내내 [photoWidth]로 고정한다(없으면 화면 폭 = 몰입 보기와 같은 키).
+/// 매 프레임 바뀌는 비행 크기로 키를 만들면 프레임마다 새로 읽느라 사진이 비고 아래 포스터가 깜빡인다(2026-12-08 원인).
 class ReelFlight extends StatelessWidget {
-  const ReelFlight({super.key, required this.save, required this.radius, this.alt = false});
+  const ReelFlight({super.key, required this.save, required this.radius, this.alt = false, this.photoWidth});
   final Save save;
   final double radius;
   final bool alt;
 
+  /// 사진 디코드 기준 폭(pt, 비행 내내 고정). null이면 화면 폭.
+  final double? photoWidth;
+
+  /// Hero 목적지 폭(flightShuttleBuilder의 toHeroContext) — 비행이 시작될 때 이미 배치돼 있다. 모르면 null.
+  static double? widthOf(BuildContext heroContext) {
+    final box = heroContext.findRenderObject();
+    if (box is RenderBox && box.hasSize && box.size.width > 0) return box.size.width;
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final frame = save.frames.isEmpty || SessionImage.recentlyFailed(save.frames.first) ? null : save.frames.first;
+    final w = photoWidth ?? MediaQuery.sizeOf(context).width;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Stack(
         fit: StackFit.expand,
         children: [
           PosterFace(save: save, alt: alt),
-          if (frame != null)
-            LayoutBuilder(
-              builder: (context, box) => DecoratedBox(
-                decoration: BoxDecoration(
-                  image: DecorationImage(
-                    image: SessionImage(frame, width: box.maxWidth.isFinite ? box.maxWidth : 390, dpr: MediaQuery.devicePixelRatioOf(context)),
-                    fit: BoxFit.cover,
-                    onError: (_, _) {},
-                  ),
-                ),
-              ),
-            ),
+          if (frame != null) SessionPhoto(frame, key: ValueKey(frame), width: w),
         ],
       ),
     );
