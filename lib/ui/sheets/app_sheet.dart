@@ -2,6 +2,8 @@
 // - 모양: 폭 = 화면 − 32(x 16), 아래 끝 = 알약 아래 끝(화면 높이 − 아래 안전 영역 − 8, 844 → 802), 위 모서리 28·아래 모서리 32,
 //   raised + shadow2(다크는 1pt line 테두리), 손잡이 36×4(위 8), 제목 title2(위 20, 옆 20), 바닥 footer(CtaBar) 고정(안전 영역을 더하지 않음).
 //   예외: fraction ≥ 0.9(플레이어)만 화면 끝에 붙는 판(폭 전체, 아래 끝 = 화면 끝, 위 모서리 28).
+//   화면 끝 판은 면만 화면 끝까지 칠하고, 본문은 아래 안전 영역(홈 표시줄) 위에서 끝난다 — 틀이 본문에서 뺀다(모든 화면 끝 시트 공통,
+//   본문·바닥 줄이 따로 더하지 않음 = 떠 있는 시트와 같은 InFloatingSheet 규칙). 키보드가 있으면 키보드 위가 끝이라 빼지 않는다.
 // - 높이: SheetHeight.fixed(px) · .fraction(f)(= f × maxSheetH, 화면 끝 판은 f × (화면 높이 − 위 안전 영역 − 12)) · .content(확인·입력 시트).
 //   키보드가 없을 때 시트마다 고정. 실제 높이 = min(지정 높이, 아래 끝 − (위 안전 영역 + 12)).
 // - 키보드(§5.4): 키보드가 있으면 아래 끝 = 키보드 위 − 8, 실제 높이 = min(지정, 키보드 위 − 8 − (위 안전 영역 + 12)). 넘치면 본문만 스크롤.
@@ -100,6 +102,9 @@ class SheetGeometry {
 
   /// 지금 쓸 수 있는 높이(키보드 반영)
   double get available => math.max(0, bottom - top);
+
+  /// 화면 끝 판의 본문이 아래에서 비워 둘 높이(아래 안전 영역 — 홈 표시줄 34). 떠 있는 시트·키보드가 있을 때는 0.
+  double edgeBodyInset(SheetHeight h, double safeBottom) => h.isEdge && keyboard <= 0 ? safeBottom : 0;
 
   /// 지정 높이 → 실제 높이(content면 null = 내용대로, 상한은 available)
   double? heightFor(SheetHeight h) {
@@ -322,10 +327,13 @@ class _SheetFrameState extends State<_SheetFrame> with SingleTickerProviderState
     content = MediaQuery.removePadding(
       context: context,
       removeTop: true,
-      removeBottom: !edge,
+      removeBottom: true,
       child: MediaQuery.removeViewInsets(context: context, removeBottom: true, child: content),
     );
-    if (!edge) content = InFloatingSheet(child: content);
+    // 본문·CtaBar는 아래 안전 영역을 더하지 않는다(떠 있는 시트는 알약 자리 위에서 끝나고, 화면 끝 판은 틀이 아래에서 뺌)
+    content = InFloatingSheet(child: content);
+    final double safeBottom = geo.edgeBodyInset(route.height, mq.padding.bottom);
+    if (safeBottom > 0) content = Padding(padding: EdgeInsets.only(bottom: safeBottom), child: content);
     content = NotificationListener<ScrollNotification>(onNotification: _onScroll, child: content);
     // 손잡이 36×4(위 8) — 손잡이·머리 줄 끌기는 SheetDragArea가 받는다(언제나)
     // passthrough: 고정 높이면 내용이 그 높이를 채우고, 내용 높이 시트면 Stack이 내용 크기로 줄어든다

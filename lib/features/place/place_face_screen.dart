@@ -312,7 +312,8 @@ class _CaptionBoxState extends State<_CaptionBox> {
   Widget build(BuildContext context) {
     final c = TripinColors.of(context);
     final t = TripinText.of(context);
-    final style = t.body2.copyWith(color: c.text1);
+    // 캡션 원문 = 일본어가 섞일 수 있는 글자(§3.3) — 잴 때와 그릴 때 같은 스타일
+    final style = TripinText.ja(t.body2.copyWith(color: c.text1));
     return Container(
       padding: const EdgeInsets.all(T.s4),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(T.rLg)),

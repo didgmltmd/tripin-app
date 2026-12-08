@@ -82,7 +82,8 @@ int overlayCaptionLines({
   final metaH = meta.isEmpty ? 0.0 : lines(meta, t.caption, 1, w) + T.s1;
   final fixed = chip + T.s2 + title + metaH + T.s2;
   for (final n in [2, 1]) {
-    if (fixed + lines(cap, t.body2, n, w - 56) <= budget) return n;
+    // 캡션 원문은 일본어 글꼴로 그리므로(§3.3) 같은 스타일로 잰다
+    if (fixed + lines(cap, TripinText.ja(t.body2), n, w - 56) <= budget) return n;
   }
   return 0;
 }
@@ -254,7 +255,8 @@ class _ViewerOverlayState extends ConsumerState<ViewerOverlay> with SingleTicker
                       Expanded(
                         child: Text(
                           reelCaptionText(save.caption, null),
-                          style: t.body2.copyWith(color: fg1),
+                          // 캡션 원문 = 일본어가 섞일 수 있는 글자(§3.3)
+                          style: TripinText.ja(t.body2.copyWith(color: fg1)),
                           maxLines: captionLines,
                           overflow: TextOverflow.ellipsis,
                         ),

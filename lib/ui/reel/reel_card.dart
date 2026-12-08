@@ -250,10 +250,7 @@ class _ReelCardState extends State<ReelCard> with TickerProviderStateMixin, Ambi
       card = Hero(
         tag: tag,
         transitionOnUserGestures: true,
-        flightShuttleBuilder: (ctx, anim, dir, from, to) => AnimatedBuilder(
-          animation: anim,
-          builder: (context, _) => ReelFlight(save: save, radius: T.rReel * (1 - anim.value), alt: alt),
-        ),
+        flightShuttleBuilder: ReelFlight.shuttle(save, alt: alt),
         child: card,
       );
     }
@@ -662,34 +659,56 @@ class ReelPoster extends StatelessWidget {
   Widget build(BuildContext context) => ReelCard(save: save, size: size, poster: true, tripCount: tripCount, posterAltOverride: alt);
 }
 
-/// Hero 비행 중 모양: 사진(첫 프레임) 또는 포스터 바탕+무늬만, 반경 보간(글자 없음)
+/// Hero 비행 중 모양: 사진(첫 프레임) 또는 포스터 바탕+무늬만, 반경 보간(글자 없음).
+/// 사진은 [SessionPhoto](gapless) — 디코드 폭은 비행 내내 [photoWidth]로 고정한다(없으면 화면 폭 = 몰입 보기와 같은 키).
+/// 매 프레임 바뀌는 비행 크기로 키를 만들면 프레임마다 새로 읽느라 사진이 비고 아래 포스터가 깜빡인다(2026-12-08 원인).
 class ReelFlight extends StatelessWidget {
-  const ReelFlight({super.key, required this.save, required this.radius, this.alt = false});
+  const ReelFlight({super.key, required this.save, required this.radius, this.alt = false, this.photoWidth});
   final Save save;
   final double radius;
   final bool alt;
 
+  /// 사진 디코드 기준 폭(pt, 비행 내내 고정). null이면 화면 폭.
+  final double? photoWidth;
+
+  /// 릴스 Hero의 비행 셔틀(목록 카드·장소 면 카드·몰입 보기 사진 층 공용 — 모든 릴스 Hero가 이것을 쓴다).
+  /// Flutter는 목적지 Hero의 builder를 먼저 쓰므로(heroes.dart: toHero ?? fromHero) 여는 쪽·닫는 쪽 어느 Hero의 builder가 불려도
+  /// 같은 셔틀이 나와야 한다. 사진 폭은 [flightPhotoWidth](출발·목적지 중 큰 폭)로 비행 내내 고정.
+  static HeroFlightShuttleBuilder shuttle(Save save, {required bool alt}) => (ctx, anim, dir, from, to) {
+        final photoWidth = flightPhotoWidth(from, to);
+        return AnimatedBuilder(
+          animation: anim,
+          builder: (context, _) => ReelFlight(save: save, radius: T.rReel * (1 - anim.value), alt: alt, photoWidth: photoWidth),
+        );
+      };
+
+  /// 비행 사진 디코드 폭 = 출발·목적지 Hero 중 큰 폭(몰입 보기가 끼면 화면 폭 — 이미 디코드해 둔 버킷).
+  /// 목적지 폭만 쓰면 몰입 보기 → 목록으로 돌아갈 때 카드 폭 버킷(작은 사진)을 첫 프레임부터 그려, 선명하다가 흐려진다.
+  /// 둘 다 모르면 null(화면 폭).
+  static double? flightPhotoWidth(BuildContext from, BuildContext to) {
+    final a = widthOf(from), b = widthOf(to);
+    if (a == null || b == null) return a ?? b;
+    return a > b ? a : b;
+  }
+
+  /// Hero 폭(flightShuttleBuilder의 from·to HeroContext) — 비행이 시작될 때 둘 다 배치돼 있다. 모르면 null.
+  static double? widthOf(BuildContext heroContext) {
+    final box = heroContext.findRenderObject();
+    if (box is RenderBox && box.hasSize && box.size.width > 0) return box.size.width;
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final frame = save.frames.isEmpty || SessionImage.recentlyFailed(save.frames.first) ? null : save.frames.first;
+    final w = photoWidth ?? MediaQuery.sizeOf(context).width;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Stack(
         fit: StackFit.expand,
         children: [
           PosterFace(save: save, alt: alt),
-          if (frame != null)
-            LayoutBuilder(
-              builder: (context, box) => DecoratedBox(
-                decoration: BoxDecoration(
-                  image: DecorationImage(
-                    image: SessionImage(frame, width: box.maxWidth.isFinite ? box.maxWidth : 390, dpr: MediaQuery.devicePixelRatioOf(context)),
-                    fit: BoxFit.cover,
-                    onError: (_, _) {},
-                  ),
-                ),
-              ),
-            ),
+          if (frame != null) SessionPhoto(frame, key: ValueKey(frame), width: w),
         ],
       ),
     );
