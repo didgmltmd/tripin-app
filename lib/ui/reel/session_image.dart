@@ -17,6 +17,7 @@ import 'package:flutter/widgets.dart';
 import '../../config/env.dart';
 import '../../data/api/api_client.dart';
 import '../../data/cache/disk_cache.dart';
+import '../../util/clock.dart';
 
 @immutable
 class SessionImageKey {
@@ -79,7 +80,8 @@ class SessionImage extends ImageProvider<SessionImageKey> {
 
   static ApiClient? _api;
   static DiskCache? _disk;
-  static final Map<String, DateTime> _failedUntil = {};
+  /// 404·401로 실패한 주소 → 실패한 시각(앱 시계 — failTtl 창은 AppClock.within으로 잰다)
+  static final Map<String, DateTime> _failedAt = {};
 
   /// 실패를 기억하는 시간
   static const failTtl = Duration(minutes: 5);
@@ -94,12 +96,11 @@ class SessionImage extends ImageProvider<SessionImageKey> {
   static Future<Uint8List> Function(String url)? debugFetch;
 
   /// 실패 목록 비우기(사용자 바뀜 등)
-  static void clearFailures() => _failedUntil.clear();
+  static void clearFailures() => _failedAt.clear();
 
   /// 이 주소가 최근 실패했는지(카드가 받기 전에 바로 포스터로)
   static bool recentlyFailed(String rel) {
-    final u = _failedUntil[frameUrl(rel)];
-    return u != null && DateTime.now().isBefore(u);
+    return AppClock.within(_failedAt[frameUrl(rel)], failTtl);
   }
 
   @override
@@ -111,8 +112,7 @@ class SessionImage extends ImageProvider<SessionImageKey> {
       OneFrameImageStreamCompleter(_load(key), informationCollector: () => [DiagnosticsProperty<String>('url', key.url)]);
 
   Future<ImageInfo> _load(SessionImageKey key) async {
-    final until = _failedUntil[key.url];
-    if (until != null && DateTime.now().isBefore(until)) {
+    if (AppClock.within(_failedAt[key.url], failTtl)) {
       throw StateError('최근 실패한 이미지: ${key.url}');
     }
     final bytes = await _bytes(key.url);
@@ -146,7 +146,7 @@ class SessionImage extends ImageProvider<SessionImageKey> {
     final res = await api.dio.get<List<int>>(url, options: Options(responseType: ResponseType.bytes));
     final status = res.statusCode ?? 0;
     if (status == 404 || status == 401) {
-      _failedUntil[url] = DateTime.now().add(failTtl);
+      _failedAt[url] = AppClock.now();
       throw StateError('이미지 $status: $url');
     }
     if (status < 200 || status >= 300) throw StateError('이미지 $status: $url');

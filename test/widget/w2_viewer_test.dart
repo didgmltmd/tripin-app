@@ -1,6 +1,7 @@
 // W2 몰입 보기(V1)·장소 면(V2)·M1·P3·P4·P5 위젯 시험(명세 §7 V1·V2·M1·P3·P4·P5, §8.2 SM3·SM7·SM18, §10.4).
 // 배치(위 줄·레일·덮개 아래 끝·재생 원) · 상태 블록 · 높이 고정(위치 블록 160·바닥 줄) · 글자 배율 · 쓰기 흐름(FakeApi) · 햅틱.
 import 'dart:async';
+import 'dart:io' show sleep;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,6 +202,33 @@ void main() {
       }
       expect(find.text('어느 여행에 담을까요?'), findsNothing);
       expect(find.bySemanticsLabel('여행 1곳에 담김, 여행에 담기'), findsOneWidget, reason: '레일 [담기]가 담김 n으로');
+    });
+
+    testWidgets('핀 뒤 120ms는 앱 시계로 잰다 — 여행 목록 받기가 실제로 오래 걸려도(기기 부하) 시트는 가짜 시간 120ms에 열림', (tester) async {
+      final api = FakeApi.fromFixtures(saves: 'api/hand/saves_unassigned.json');
+      final app = await _app(tester, api: api);
+      await _open(tester, app, [9]);
+      expect(app.container.read(cacheProvider).peek<List<Trip>>(ResKey.trips), isNull, reason: '캐시가 비어 받기를 기다리는 길');
+      var slow = 0;
+      api.gate = (m, p) async {
+        if (m == 'GET' && p == '/trips') {
+          slow++;
+          sleep(const Duration(milliseconds: 80)); // 실제 시간만 흐름(가짜 시간 0) — 실제 시간으로 재면 시트가 80ms 당겨짐
+        }
+      };
+      await tester.tapAt(const Offset(160, 360));
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(const Offset(160, 360));
+      await tester.pump();
+      expect(FlightHost.current!.activeCount, 1, reason: '핀이 튀어나옴');
+      await tester.pump(kAddPinLead - const Duration(milliseconds: 1));
+      expect(find.byType(PickTripBody), findsNothing, reason: '119ms: 아직 시트 없음');
+      expect(slow, 1, reason: '시트를 열기 전에 여행 목록을 한 번 받음(실제 시간 80ms)');
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.byType(PickTripBody), findsOneWidget, reason: '120ms: 시트 열림');
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
     });
 
     testWidgets('P5 실패: 기다림 풀림 + 토스트 + error, 시트 그대로', (tester) async {

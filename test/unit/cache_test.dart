@@ -8,6 +8,8 @@ import 'package:tripin/data/api/api_client.dart';
 import 'package:tripin/data/cache/resource_cache.dart';
 import 'package:tripin/data/models/models.dart';
 
+import '../support/clock.dart';
+
 List<Save> savesFx() => asModelList(
       (jsonDecode(File('test/fixtures/api/saves.json').readAsStringSync()) as Map)['saves'],
       Save.fromJson,
@@ -183,6 +185,43 @@ void main() {
     off();
     cache.emitPolled(ResKey.saves, null);
     expect(seen.length, 2);
+  });
+
+  test('수명(gcTime): 구독이 모두 풀린 뒤 앱 시계로 잰다 — 수명 안은 남고, 지나면 다음 접근 때 정리', () {
+    var now = DateTime(2026, 12, 8, 12);
+    fixClock(() => now);
+    final cache = ResourceCache(fetch: (k, {cancel, auth = ApiAuth.retry}) async => null, gcTime: const Duration(hours: 1));
+    void listener() {}
+    cache.listen(ResKey.saves).addListener(listener);
+    cache.put(ResKey.saves, savesFx());
+    cache.listen(ResKey.saves).removeListener(listener); // 여기서부터 쉬는 시간
+    now = now.add(const Duration(minutes: 59));
+    cache.listen(ResKey.trips); // 다음 접근 — 정리 판단
+    expect(cache.peek<List<Save>>(ResKey.saves), isNotNull, reason: '수명 안');
+    now = now.add(const Duration(minutes: 2));
+    cache.listen(ResKey.trips);
+    expect(cache.peek<List<Save>>(ResKey.saves), isNull, reason: '수명 1시간이 지나면 정리');
+  });
+
+  test('수명: 구독 중인 키는 시간이 지나도 남음 · 시계가 뒤로 가면 쉬던 키는 수명이 끝난 것', () {
+    var now = DateTime(2026, 12, 8, 12);
+    fixClock(() => now);
+    final cache = ResourceCache(fetch: (k, {cancel, auth = ApiAuth.retry}) async => null, gcTime: const Duration(hours: 1));
+    void listener() {}
+    cache.listen(ResKey.saves).addListener(listener);
+    cache.put(ResKey.saves, savesFx());
+    cache.listen(ResKey.trip(1)).addListener(listener);
+    cache.put(ResKey.trip(1), tripFx());
+    cache.listen(ResKey.trip(1)).removeListener(listener);
+    now = now.add(const Duration(hours: 5));
+    cache.listen(ResKey.trips);
+    expect(cache.peek<List<Save>>(ResKey.saves), isNotNull, reason: '구독 중');
+    cache.put(ResKey.trip(1), tripFx());
+    cache.listen(ResKey.trip(1)).addListener(listener);
+    cache.listen(ResKey.trip(1)).removeListener(listener);
+    now = now.subtract(const Duration(days: 1));
+    cache.listen(ResKey.trips);
+    expect(cache.peek<TripDetail>(ResKey.trip(1)), isNull, reason: '뒤로 간 시계에서 수명이 늘어나지 않음');
   });
 
   test('ResKey: 같음·디스크 이름·묶음', () {

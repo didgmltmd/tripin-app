@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../util/clock.dart';
 import '../api/api_client.dart';
 import '../models/models.dart';
 import 'resource_key.dart';
@@ -60,7 +61,7 @@ class _Entry extends ValueNotifier<ResState<Object?>> {
   @override
   void removeListener(VoidCallback listener) {
     super.removeListener(listener);
-    if (!hasListeners) idleSince = DateTime.now();
+    if (!hasListeners) idleSince = AppClock.now();
   }
 }
 
@@ -86,10 +87,10 @@ class ResourceCache {
   _Entry _entry(ResKey k) => _entries.putIfAbsent(k, () => _Entry(k));
 
   void _sweep() {
-    final now = DateTime.now();
     _entries.removeWhere((k, e) {
       final idle = e.idleSince;
-      final dead = !e.active && e.inflight == null && e.pending == 0 && idle != null && now.difference(idle) > gcTime;
+      // 앱 시계로 잰다(시험은 가짜 시간). 시계가 뒤로 갔으면 수명이 끝난 것으로 본다(AppClock.within) — 다음 구독 때 다시 받는다.
+      final dead = !e.active && e.inflight == null && e.pending == 0 && idle != null && !AppClock.within(idle, gcTime);
       if (dead) e.dispose();
       return dead;
     });

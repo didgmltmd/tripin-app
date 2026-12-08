@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tripin/app/deep_links.dart';
 import 'package:tripin/app/route_watch.dart';
 import 'package:tripin/copy/login_copy.dart';
 import 'package:tripin/features/connect/connect_screen.dart';
@@ -12,8 +13,10 @@ import 'package:tripin/features/link/link_screen.dart';
 import 'package:tripin/features/status/status_screen.dart';
 import 'package:tripin/features/trip/trip_screen.dart';
 import 'package:tripin/ui/sheets/app_sheet.dart';
+import 'package:tripin/util/clock.dart';
 
 import '../support/app_harness.dart';
+import '../support/clock.dart';
 
 void main() {
   testWidgets('로그인 · join/link → 탭 위에 흐름 화면(루트 push), 닫으면 탭이 아래에', (tester) async {
@@ -99,6 +102,23 @@ void main() {
     // 스트림이 같은 처음 링크를 다시 보내도 한 번만 처리
     await app.link(Uri.parse('tripin://trips/1'));
     expect(app.branchNav(1).canPop(), isTrue);
+  });
+
+  testWidgets('차가운 시작: 스트림이 다시 보낸 처음 링크는 붙인 뒤 10초 안이면 건너뜀(앱 시계)', (tester) async {
+    final app = await pumpApp(tester, initialLink: Uri.parse('tripin://trips/1'));
+    await app.link(Uri.parse('tripin://trips'));
+    expect(app.location, '/trips');
+    expect(AppClock.within(kTestNow, kInitialLinkEcho), isTrue, reason: '여기까지 가짜 시간 10초 안');
+    await app.link(Uri.parse('tripin://trips/1'));
+    expect(app.location, '/trips', reason: 'S1이 이미 받은 처음 링크');
+  });
+
+  testWidgets('차가운 시작: 10초가 지나 온 같은 주소는 새 링크로 처리(앱 시계 — 시험은 가짜 시간)', (tester) async {
+    final app = await pumpApp(tester, initialLink: Uri.parse('tripin://trips/1'));
+    await app.link(Uri.parse('tripin://trips'));
+    await tester.pump(kInitialLinkEcho);
+    await app.link(Uri.parse('tripin://trips/1'));
+    expect(app.location, '/trips/1');
   });
 
   testWidgets('차가운 시작(로그인): join → 분기 결과(탭) 위에 F2', (tester) async {

@@ -33,6 +33,7 @@ import '../../ui/widgets/run_action.dart';
 import '../../ui/widgets/skeleton.dart';
 import '../../ui/widgets/status_view.dart';
 import '../../ui/widgets/toast.dart';
+import '../../util/clock.dart';
 import '../../util/format.dart' show reelPlaceName;
 import '../places/filters.dart' show isPlace;
 import '../trip_new/open_new_trip.dart';
@@ -205,6 +206,9 @@ Future<void> startAddToTrip(BuildContext context, Save save, {Offset? fromPoint,
 
 /// 핀 크기(브랜드 40)
 const double kAddPinSize = 40;
+
+/// SM3 핀이 튀어나온 뒤 P5 시트가 열리기까지(누른 순간부터 — 여행 목록을 받느라 쓴 시간도 여기에 든다)
+const kAddPinLead = Duration(milliseconds: 120);
 
 /// SM3 핀 하나(FlightHost 위 긴 비행 — 튀어나옴 → 시트 위 가운데로 → 까딱이며 기다림 → 그루터기로 호 비행 / 사라짐)
 class AddPin {
@@ -441,8 +445,8 @@ Future<void> showPickTrip(BuildContext context, Save save, {Offset? pinFrom}) as
   final width = MediaQuery.sizeOf(context).width;
   Offset waitFor(double h) => Offset(width / 2, geo.bottom - (geo.heightFor(SheetHeight.fixed(h)) ?? h) - 36);
   var cached = cache.peek<List<Trip>>(ResKey.trips);
-  final clock = Stopwatch()..start();
-  // SM3: 핀은 누른 순간 튀어나오고, 120ms 뒤 시트가 열린다
+  // SM3: 핀은 누른 순간 튀어나오고, 120ms 뒤 시트가 열린다 — 앱 시계로 잰다(시험에서는 가짜 시간, 기기 부하와 무관)
+  final pressedAt = AppClock.now();
   final pin = pinFrom == null ? null : AddPin.start(context, from: pinFrom, waitAt: waitFor(pickTripHeight(context, cached?.length ?? 3)));
   if (cached == null) {
     // 높이는 여행 수로 한 번 정한다 — 캐시가 비면 핀이 튀어나오는 동안(최대 300ms) 받아 본다(못 받으면 3줄)
@@ -456,8 +460,8 @@ Future<void> showPickTrip(BuildContext context, Save save, {Offset? pinFrom}) as
   }
   final height = pickTripHeight(context, cached?.length ?? 3);
   pin?.waitAt = waitFor(height);
-  final left = 120 - clock.elapsedMilliseconds;
-  if (pin != null && left > 0) await Future<void>.delayed(Duration(milliseconds: left));
+  final left = AppClock.remaining(pressedAt, kAddPinLead);
+  if (pin != null && left > Duration.zero) await Future<void>.delayed(left);
   if (!context.mounted) {
     pin?.dispose();
     return;

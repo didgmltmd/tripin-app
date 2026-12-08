@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
 import '../features/auth/require_login.dart';
+import '../util/clock.dart';
 import 'entry.dart' show openDeepLocation;
 import 'route_watch.dart';
 
@@ -72,6 +73,9 @@ LoginReason deepLinkLoginReason(String location) {
   return LoginReason.view;
 }
 
+/// 붙인 뒤 이 시간 안에 스트림이 다시 보낸 처음 링크는 건너뛴다(app_links 6+가 처음 링크를 한 번 더 보냄 — S1이 이미 받음).
+const kInitialLinkEcho = Duration(seconds: 10);
+
 /// app_links 구독(앱에 하나). app.dart가 attach한다.
 class DeepLinks {
   DeepLinks._();
@@ -80,7 +84,8 @@ class DeepLinks {
   StreamSubscription<Uri>? _sub;
   Uri? _initial;
   bool _initialSeen = false;
-  DateTime _attachedAt = DateTime.now();
+  /// 붙인 시각(앱 시계 — 처음 링크 재전송 10초 창을 잰다)
+  DateTime? _attachedAt;
   Uri? _pending;
 
   /// S1이 분기를 마쳤는지(그 전에 온 링크는 보관)
@@ -98,7 +103,7 @@ class DeepLinks {
     _container = container;
     _initial = initial;
     _initialSeen = initial == null;
-    _attachedAt = DateTime.now();
+    _attachedAt = AppClock.now();
     unawaited(_sub?.cancel());
     Stream<Uri> s;
     try {
@@ -130,7 +135,7 @@ class DeepLinks {
     if (!_initialSeen && uri == _initial) {
       _initialSeen = true;
       // 붙인 직후(10초 안) 스트림이 다시 보낸 처음 링크면 S1이 이미 받음
-      if (DateTime.now().difference(_attachedAt) < const Duration(seconds: 10)) return;
+      if (AppClock.within(_attachedAt, kInitialLinkEcho)) return;
     }
     final router = _router;
     final container = _container;

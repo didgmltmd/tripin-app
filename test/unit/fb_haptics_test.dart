@@ -30,6 +30,17 @@ void main() {
     expect(rec, [Haptic.selection, Haptic.medium]);
   });
 
+  test('시계가 뒤로 가면(기기 시각 변경) 창이 끝난 것 — 뒤로 간 만큼 진동이 막히지 않음', () {
+    expect(Haptics.selection(), isTrue);
+    now = now.subtract(const Duration(minutes: 1));
+    expect(Haptics.light(), isTrue, reason: '뒤로 간 시계를 300ms 창 안으로 보면 1분 넘게 진동이 막힘');
+    now = now.add(const Duration(milliseconds: 100));
+    expect(Haptics.selection(), isFalse, reason: '새 시각 기준 300ms 창은 그대로');
+    now = now.add(const Duration(milliseconds: 200));
+    expect(Haptics.medium(), isTrue);
+    expect(rec, [Haptic.selection, Haptic.light, Haptic.medium]);
+  });
+
   test('heavy 뒤 80ms success는 도장 한 쌍으로 허용(한 번만)', () {
     Haptics.heavy();
     now = now.add(const Duration(milliseconds: 80));
