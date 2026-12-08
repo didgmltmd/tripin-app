@@ -10,6 +10,7 @@ import 'package:tripin/features/places/howto_sheet.dart';
 import 'package:tripin/features/places/places_grid.dart';
 import 'package:tripin/features/places/places_map.dart' show mapChipsTop;
 import 'package:tripin/features/places/places_screen.dart';
+import 'package:tripin/features/settings/settings_copy.dart' show kSettingsAvatarLabel;
 import 'package:tripin/features/viewer/open_viewer.dart';
 import 'package:tripin/platform/haptics.dart';
 import 'package:tripin/ui/graphics/flight_host.dart';
@@ -193,7 +194,7 @@ void main() {
       await settle(tester);
       expect(tester.getRect(find.byType(OfflineBand).first).top, 47 + 52);
       expect(tester.getRect(find.byKey(kPlacesChipsKey)).top, 169 + 36);
-      expectNotCoveredByBand(tester, find.bySemanticsLabel('내 계정'));
+      expectNotCoveredByBand(tester, find.bySemanticsLabel(kSettingsAvatarLabel));
     });
 
     testWidgets('글자 배율 2.0: 넘침 없음 · 격자 1열(카드 350 폭)', (tester) async {

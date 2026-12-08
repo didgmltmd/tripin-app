@@ -3,6 +3,9 @@
 /// 화면 제목
 const kSettingsTitle = '설정';
 
+/// 장소·여행 탭 머리 줄 아바타의 접근 이름(누르면 설정 전체 화면 — 가는 곳 이름 그대로)
+const kSettingsAvatarLabel = '설정';
+
 // ---------- 프로필·인스타 ----------
 const kProfileInstaLabel = '인스타 연결';
 const kConnectInsta = '인스타 계정 연결하기';

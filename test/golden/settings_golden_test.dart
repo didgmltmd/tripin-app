@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tripin/copy/soon.dart';
 import 'package:tripin/features/settings/profile_card.dart';
+import 'package:tripin/features/settings/settings_copy.dart' show kSettingsAvatarLabel;
 import 'package:tripin/features/settings/settings_screen.dart';
 
 import '../support/app_harness.dart';
@@ -23,7 +24,7 @@ Future<void> _shot(WidgetTester tester, String name) async {
 /// 장소 탭 아바타 → 설정(도장이 다 찍힌 끝 모습까지)
 Future<void> _open(WidgetTester tester, ThemeMode mode) async {
   await pumpApp(tester, themeMode: mode);
-  await tester.tap(find.bySemanticsLabel('내 계정'));
+  await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
   await settle(tester);
   expect(find.byType(SettingsScreen), findsOneWidget);
 }

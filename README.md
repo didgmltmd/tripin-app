@@ -36,7 +36,8 @@ lib/
   ui/                  토큰·테마·공용 위젯·시트·라우트 전환·그래픽(티켓·도장·도시 그림)·지도·릴스 카드
   features/
     entry/             S1 시작·O1 온보딩
-    auth/              A1 계정·A2 로그인·A3 닉네임·A4 로그아웃·requireLogin
+    auth/              A2 로그인·A3 닉네임·A4 로그아웃·requireLogin
+    settings/          설정 전체 화면(장소·여행 탭 머리 줄 아바타 → /settings, 옛 A1 계정 시트를 대신함)
     places/ place/     T1 장소 목록·T2 지도·P6 장소 더하기 / V2 장소 면·M1·P3·P4·P5
     viewer/            V1 몰입 보기(저장·notPlace·readonly 맥락, 재생 원·플레이어 시트)
     trips/ trip_new/   T3 여행 목록 / F1 새 여행 4단계

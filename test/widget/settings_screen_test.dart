@@ -40,7 +40,7 @@ const _tall = Size(390, 2600);
 /// 장소 탭 아바타를 눌러 설정을 연다
 Future<AppHarness> _open(WidgetTester tester, {Size size = _tall, ThemeMode themeMode = ThemeMode.light}) async {
   final app = await pumpApp(tester, size: size, themeMode: themeMode);
-  await tester.tap(find.bySemanticsLabel('내 계정'));
+  await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
   await settle(tester);
   return app;
 }
@@ -76,7 +76,7 @@ void main() {
     expect(ChromeController.instance.hidden, 0);
     // 여행 탭 아바타도 같은 화면
     await app.go('/trips');
-    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
     await settle(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
@@ -119,7 +119,7 @@ void main() {
     // 두 번째 열기: 도장은 끝 모습
     await tester.binding.handlePopRoute();
     await settle(tester);
-    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
     await settle(tester);
     expect(tester.widget<PassportStamp>(find.byType(PassportStamp)).play, isFalse);
     expect(app.location, kSettingsPath);
@@ -128,7 +128,7 @@ void main() {
   testWidgets('연결이 없으면 점선 원 → /connect, 해제 줄 없음', (tester) async {
     final api = await newUserApi();
     await pumpApp(tester, api: api, size: _tall);
-    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
     await settle(tester);
     expect(find.byType(PassportStamp), findsNothing);
     expect(find.text(kUnlinkInsta), findsNothing);
@@ -162,7 +162,7 @@ void main() {
     final app = await pumpApp(tester, size: _tall);
     app.api.serverSession['methods'] = ['kakao'];
     await app.container.read(sessionProvider.notifier).refresh();
-    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
     await settle(tester);
     expect(find.text('카카오 계정'), findsWidgets);
     expect(find.text(kProviderConnected), findsOneWidget);
@@ -229,7 +229,7 @@ void main() {
   testWidgets('사용 기록 보내기: 저장된 끔은 설정 첫 그림부터 끔', (tester) async {
     SharedPreferences.setMockInitialValues({DeviceToggle.usageReport.key: false});
     final app = await pumpApp(tester, size: _tall);
-    await tester.tap(find.bySemanticsLabel('내 계정'));
+    await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
     // 기기 값 읽기(마이크로태스크) → push → 첫 그림: 화면이 처음 보이는 프레임에 이미 끔
     for (var i = 0; i < 10 && find.byType(SettingsScreen).evaluate().isEmpty; i++) {
       await tester.pump();

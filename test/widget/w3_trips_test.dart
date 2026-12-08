@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/data/api/api_error.dart';
 import 'package:tripin/data/models/models.dart';
 import 'package:tripin/data/providers.dart';
+import 'package:tripin/features/settings/settings_copy.dart' show kSettingsAvatarLabel;
 import 'package:tripin/features/trip/trip_screen.dart';
 import 'package:tripin/features/trip_new/new_trip_screen.dart';
 import 'package:tripin/features/trips/trips_logic.dart';
@@ -219,7 +220,7 @@ void main() {
     final app = await pumpW3App(tester, api: _api(), location: '/trips');
     app.api.offline.set(true);
     await settle(tester);
-    expectNotCoveredByBand(tester, find.bySemanticsLabel('내 계정'));
+    expectNotCoveredByBand(tester, find.bySemanticsLabel(kSettingsAvatarLabel));
   });
 
   testWidgets('안 담은 장소 가로 줄: 첫 카드는 옆 여백 20에서 시작(탭 루트 — 뒤로 가기 띠 없음)', (tester) async {

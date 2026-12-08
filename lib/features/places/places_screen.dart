@@ -25,7 +25,6 @@ import '../../ui/reel/reel_state.dart' show posterAlt;
 import '../../ui/theme/tokens.dart';
 import '../../ui/theme/tripin_colors.dart';
 import '../../ui/theme/tripin_text.dart';
-import '../../ui/widgets/avatar.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/large_title.dart';
 import '../../ui/widgets/pressable.dart';
@@ -33,8 +32,8 @@ import '../../ui/widgets/segmented.dart';
 import '../../ui/widgets/toast.dart';
 import '../../ui/icons/tripin_icon.dart';
 import '../../util/format.dart' show JosaPair, catLabel, clipName;
-import '../auth/account_sheet.dart';
 import '../place/place_sheets.dart' show showPlaceMenu;
+import '../settings/settings_screen.dart' show SettingsAvatarButton;
 import '../viewer/open_viewer.dart';
 import '../viewer/viewer_context.dart';
 import 'filters.dart';
@@ -665,17 +664,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> with TickerProvider
               child: Text(placesTitle(res.data), style: t.body1.copyWith(fontWeight: FontWeight.w700, color: c.text1), maxLines: 1),
             ),
           ),
-          trailing: Pressable(
-            onTap: () => showAccountSheet(context),
-            semanticsLabel: '내 계정',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                width: T.tap,
-                height: T.tap,
-                child: Center(child: Avatar(user?.nickname ?? '', size: 36)),
-              ),
-            ),
-          ),
+          trailing: SettingsAvatarButton(name: user?.nickname ?? ''),
         ),
       ),
     );

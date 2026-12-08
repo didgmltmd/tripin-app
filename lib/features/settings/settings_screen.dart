@@ -1,5 +1,5 @@
 // 설정 전체 화면(주인 결정 2026-12-08: 머리 줄 아바타 → 설정 전체 화면, 계정 시트는 없앰). 라우트 /settings — 루트 Navigator의
-// coveredCupertinoPage(알약 숨김, 왼쪽 가장자리 밀어 뒤로).
+// coveredCupertinoPage(알약 숨김, 왼쪽 가장자리 밀어 뒤로). 들어오는 길은 장소·여행 탭 머리 줄의 SettingsAvatarButton 하나.
 //  47  (←) TopBar '설정'(불투명 bg) — 오프라인 띠는 이 바 아래, 본문은 띠만큼 내려감
 //  111 프로필·인스타 카드 → 묶음마다 [소제목 44 · 카드 · 안내 글] (표 settings_spec.dart 순서 그대로)
 //  … 맨 아래 = 아래 안전 영역 + 32
@@ -17,7 +17,9 @@ import '../../data/providers.dart';
 import '../../ui/motion/motion.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/theme/tripin_colors.dart';
+import '../../ui/widgets/avatar.dart';
 import '../../ui/widgets/offline_band.dart';
+import '../../ui/widgets/pressable.dart';
 import '../../ui/widgets/rows.dart';
 import '../../ui/widgets/top_bar.dart';
 import 'device_settings.dart';
@@ -43,6 +45,26 @@ Future<void> openSettings(BuildContext context) async {
     // 기본값으로 먼저 그리고, 다 읽히면 그 자리에서 바뀜
   }
   await router.push<void>(kSettingsPath);
+}
+
+/// 장소·여행 탭 머리 줄 오른쪽 내 아바타 36(누름 칸 44) → 설정 전체 화면. 이름이 없으면(로그아웃) 같은 자리만 비워 둔다.
+class SettingsAvatarButton extends StatelessWidget {
+  const SettingsAvatarButton({super.key, required this.name});
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = name;
+    if (n == null) return const SizedBox(width: T.tap, height: T.tap);
+    return Pressable(
+      onTap: () => openSettings(context),
+      semanticsLabel: kSettingsAvatarLabel,
+      scale: 0.92,
+      child: ExcludeSemantics(
+        child: SizedBox(width: T.tap, height: T.tap, child: Center(child: Avatar(n, size: 36))),
+      ),
+    );
+  }
 }
 
 class SettingsScreen extends ConsumerStatefulWidget {

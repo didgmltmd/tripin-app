@@ -1,4 +1,4 @@
-// T3 여행 목록(명세 §7 T3, 웹 screens/trips.tsx). 탭 루트(LargeTitleScaffold) — 머리 줄 오른쪽 내 아바타 36(→ 계정 시트),
+// T3 여행 목록(명세 §7 T3, 웹 screens/trips.tsx). 탭 루트(LargeTitleScaffold) — 머리 줄 오른쪽 내 아바타 36(→ 설정 전체 화면),
 // 큰 제목 '여행 {n}개' → (다가오는·지난 여행이 둘 다 있으면 섹션 이름) 보딩 티켓 list 222(옆 20, 사이 16)
 // → 여행 2개 이하면 '다음 여행' 빈 티켓(TicketSlot 112, 아래 24) → '아직 여행에 안 담은 장소 {n}곳' + '모두 보기 ›' + 릴스 s 가로 줄(최대 10).
 // - 티켓 누름(1.02배) → push('/trips/<id>', extra: TripOpen(fromTicket, seed)) — SM17 티켓 Hero, 다른 티켓은 아래로 24 밀리며 150ms 페이드.
@@ -28,7 +28,6 @@ import '../../ui/reel/reel_card.dart';
 import '../../ui/theme/tokens.dart';
 import '../../ui/theme/tripin_colors.dart';
 import '../../ui/theme/tripin_text.dart';
-import '../../ui/widgets/avatar.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/large_title.dart';
 import '../../ui/widgets/pressable.dart';
@@ -36,8 +35,8 @@ import '../../ui/widgets/rows.dart';
 import '../../ui/widgets/run_action.dart';
 import '../../ui/widgets/skeleton.dart';
 import '../../ui/widgets/status_view.dart';
-import '../auth/account_sheet.dart';
 import '../place/place_sheets.dart';
+import '../settings/settings_screen.dart' show SettingsAvatarButton;
 import '../trip/trip_header.dart';
 import '../trip/trip_sheets.dart';
 import '../trip/trip_tab_ctx.dart';
@@ -229,7 +228,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
 
     return LargeTitleScaffold(
       title: Text(tripsTitle(ready ? n : null)),
-      trailing: _MeButton(name: user?.nickname),
+      trailing: SettingsAvatarButton(name: user?.nickname),
       onRefresh: _refresh,
       slivers: slivers,
     );
@@ -469,24 +468,6 @@ class _SeeAll extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// 머리 줄 오른쪽 내 아바타 36 → 계정 시트
-class _MeButton extends StatelessWidget {
-  const _MeButton({required this.name});
-  final String? name;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = name;
-    if (n == null) return const SizedBox(width: T.tap, height: T.tap);
-    return Pressable(
-      onTap: () => showAccountSheet(context),
-      semanticsLabel: '내 계정',
-      scale: 0.92,
-      child: SizedBox(width: T.tap, height: T.tap, child: Center(child: Avatar(n, size: 36))),
     );
   }
 }
