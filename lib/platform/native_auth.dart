@@ -127,7 +127,13 @@ class DeviceNativeAuth implements NativeAuth {
   Future<NativeCredential> _google() async {
     final g = GoogleSignIn.instance;
     try {
-      await (_googleInit ??= g.initialize(clientId: Env.googleIosClientId));
+      try {
+        await (_googleInit ??= g.initialize(clientId: Env.googleIosClientId));
+      } on Object {
+        // 초기화 자체가 실패하면(종류와 상관없이) 비워 다음 누름에서 다시 초기화한다. 성공한 뒤에는 다시 부르지 않는다(SDK: 한 번만).
+        _googleInit = null;
+        rethrow;
+      }
       if (!g.supportsAuthenticate()) throw const NativeAuthException(NativeAuthFailure.unavailable, 'google: no authenticate');
       final account = await g.authenticate();
       final token = account.authentication.idToken;
@@ -136,7 +142,6 @@ class DeviceNativeAuth implements NativeAuth {
       if (token == null || token.isEmpty) throw const NativeAuthException(NativeAuthFailure.failed, 'google: no idToken');
       return NativeCredential({'idToken': token});
     } on GoogleSignInException catch (e) {
-      _googleInit = e.code == GoogleSignInExceptionCode.clientConfigurationError ? null : _googleInit;
       throw NativeAuthException(switch (e.code) {
         GoogleSignInExceptionCode.canceled || GoogleSignInExceptionCode.interrupted => NativeAuthFailure.cancelled,
         GoogleSignInExceptionCode.clientConfigurationError ||

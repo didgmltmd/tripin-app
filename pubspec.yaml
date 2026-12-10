@@ -41,6 +41,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   mocktail: ^1.0.5
+  google_sign_in_platform_interface: ^3.1.0  # Google SDK 초기화 재시도 시험(가짜 플랫폼 — 직접 import)
   fake_async: ^1.3.3               # 폴러 시험(직접 import — 전이 의존이면 info)
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.7

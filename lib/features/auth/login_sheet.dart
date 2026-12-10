@@ -232,10 +232,13 @@ class _LoginSheetState extends ConsumerState<_LoginSheet> {
   Future<void> _socialLogin(SocialProvider p) async {
     if (_social != null || _form.busy) return;
     setState(() => _social = p);
-    final r = await runSocialLogin(context, p);
-    if (!mounted) return;
-    setState(() => _social = null);
-    if (r == null) return;
+    NativeLoginResult? r;
+    try {
+      r = await runSocialLogin(context, p);
+    } finally {
+      if (mounted) setState(() => _social = null);
+    }
+    if (r == null || !mounted) return;
     SheetScope.close<User>(context, ref.read(sessionProvider).user ?? r.user);
   }
 
@@ -251,6 +254,7 @@ class _LoginSheetState extends ConsumerState<_LoginSheet> {
               title: loginTitle(widget.reason, noSocial: false),
               body: (context) => _ChooseBody(
                 reason: widget.reason,
+                social: availableSocial(ref.watch(sessionProvider)),
                 busy: _social,
                 onSocial: _socialLogin,
                 onNickname: () => _to(LoginStep.nickname),
@@ -275,8 +279,18 @@ class _LoginSheetState extends ConsumerState<_LoginSheet> {
 
 /// ① 고르기
 class _ChooseBody extends StatelessWidget {
-  const _ChooseBody({required this.reason, required this.busy, required this.onSocial, required this.onNickname, required this.onRecover});
+  const _ChooseBody({
+    required this.reason,
+    required this.social,
+    required this.busy,
+    required this.onSocial,
+    required this.onNickname,
+    required this.onRecover,
+  });
   final LoginReason reason;
+
+  /// 서버가 켜 둔 소셜 로그인(없으면 소셜 버튼·'또는'을 그리지 않음)
+  final List<SocialProvider> social;
   final SocialProvider? busy;
   final ValueChanged<SocialProvider> onSocial;
   final VoidCallback onNickname;
@@ -306,12 +320,15 @@ class _ChooseBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              social(SocialProvider.apple),
-              const SizedBox(height: T.s2),
-              social(SocialProvider.google),
-              const SizedBox(height: T.s4),
-              _OrLine(color: c.line, style: t.caption.copyWith(color: c.text2)),
-              const SizedBox(height: T.s4),
+              for (final (i, p) in this.social.indexed) ...[
+                if (i > 0) const SizedBox(height: T.s2),
+                social(p),
+              ],
+              if (this.social.isNotEmpty) ...[
+                const SizedBox(height: T.s4),
+                _OrLine(color: c.line, style: t.caption.copyWith(color: c.text2)),
+                const SizedBox(height: T.s4),
+              ],
               TButton(kNicknameStart, tone: TButtonTone.secondary, full: true, onPressed: idle ? onNickname : null),
             ],
           ),

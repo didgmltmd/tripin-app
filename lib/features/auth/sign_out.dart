@@ -6,8 +6,10 @@
 //      2단 보조 줄과 같은 규칙 signOutLosses. 하나도 없으면 카드 없이 '이 계정의 기록')
 //      · 안내 '로그인을 연결하고 로그아웃하면 언제든 다시 들어올 수 있어요' · [Apple로 계속하기] · [Google로 계속하기](주 길)
 //      · [로그아웃 안 함](보조, L) · 아래 글자 [그래도 로그아웃](danger 색). 바깥 누름·끌기 = 로그아웃 안 함.
+//      (서버가 켜 둔 로그인만 — providers. 하나도 없으면 안내·소셜 버튼 없이 [로그아웃 안 함]이 주 버튼)
 //      소셜: 지금 계정에 그 로그인을 붙임(features/auth/social_login.dart — 409·503·401은 토스트, 시트는 그대로) → 붙으면 시트가 닫히고
-//      확인 없이 signOut()(이제 다시 들어올 수 있으므로 소셜 계정과 같음).
+//      확인 없이 signOut()(이제 다시 들어올 수 있으므로 소셜 계정과 같음). 단 linked false(서버 세션이 이미 끊겨 서버가 그 로그인의
+//      계정으로 들여보냄)면 로그아웃하지 않고 '로그인이 풀려 있어서 … 새로 들어왔어요' + 시트만 닫음.
 //   ② [그래도 로그아웃] → ConfirmSheet '정말 로그아웃할까요?'(잃는 기록을 한 번 더) [취소] [로그아웃](danger) → 기다림(시트를 먼저 닫지 않음)
 //      → signOut(). 성공하면 §4.8 순서대로 열린 시트가 모두 닫히고 /onboarding + 토스트 '로그아웃했어요'(signOutUiProvider — app.dart).
 // 문구는 copy/sign_out_copy.dart · copy/social_copy.dart.
@@ -25,7 +27,8 @@ import '../../ui/theme/tripin_text.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/run_action.dart';
 import '../../ui/widgets/social_button.dart';
-import '../../copy/social_copy.dart' show socialContinue;
+import '../../copy/social_copy.dart' show socialContinue, socialRelogText;
+import '../../ui/widgets/toast.dart';
 import 'social_login.dart';
 
 export '../../copy/sign_out_copy.dart';
@@ -118,10 +121,21 @@ class _SignOutGuardBodyState extends State<SignOutGuardBody> {
   Future<void> _link(SocialProvider p) async {
     if (_busy != null) return;
     setState(() => _busy = p);
-    final r = await runSocialLogin(context, p);
-    if (!mounted) return;
-    setState(() => _busy = null);
-    if (r != null) widget.onLinked?.call();
+    NativeLoginResult? r;
+    try {
+      r = await runSocialLogin(context, p);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+    if (r == null || !mounted) return;
+    if (r.linked) {
+      widget.onLinked?.call();
+      return;
+    }
+    // linked false: 서버 세션이 이미 끊겨 있어 서버가 연결 대신 그 로그인의 계정으로 들여보냄(이 기기 계정이 바뀜, 세션은 반영됨).
+    // 그 계정을 바로 로그아웃시키지 않는다 — 알리고 시트만 닫는다.
+    toast(socialRelogText(p.wire), tone: ToastTone.info);
+    widget.onKeep();
   }
 
   @override
@@ -130,6 +144,7 @@ class _SignOutGuardBodyState extends State<SignOutGuardBody> {
     final t = TripinText.of(context);
     final counts = widget.counts;
     final idle = _busy == null;
+    final available = widget.onLinked == null ? const <SocialProvider>[] : availableSocial(ProviderScope.containerOf(context).read(sessionProvider));
     // 2단 보조 줄과 같은 규칙(signOutLosses — 0보다 큰 것만): 새로 만든 빈 계정에 '0개'를 잃는다고 보이지 않게
     final rows = signOutLosses(saves: counts.saves, trips: counts.trips);
     Widget social(SocialProvider p) => SocialButton(
@@ -173,17 +188,14 @@ class _SignOutGuardBodyState extends State<SignOutGuardBody> {
                 ),
               ),
             ],
-            if (widget.onLinked != null) ...[
+            if (available.isNotEmpty) ...[
               const SizedBox(height: T.s5),
               Text(TripinText.keepAll(kSignOutLinkLead), style: t.captionStrong.copyWith(color: c.text1)),
-              const SizedBox(height: T.s2),
-              social(SocialProvider.apple),
-              const SizedBox(height: T.s2),
-              social(SocialProvider.google),
+              for (final p in available) ...[const SizedBox(height: T.s2), social(p)],
               const SizedBox(height: T.s2),
             ] else
               const SizedBox(height: T.s6),
-            TButton(kSignOutKeep, tone: widget.onLinked != null ? TButtonTone.secondary : TButtonTone.primary, full: true, onPressed: idle ? widget.onKeep : null),
+            TButton(kSignOutKeep, tone: available.isNotEmpty ? TButtonTone.secondary : TButtonTone.primary, full: true, onPressed: idle ? widget.onKeep : null),
             const SizedBox(height: T.s1),
             Center(child: TTextButton(kSignOutAnyway, color: c.danger, onPressed: idle ? widget.onAnyway : null)),
           ],

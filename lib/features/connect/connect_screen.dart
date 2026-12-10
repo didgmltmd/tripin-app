@@ -32,8 +32,9 @@ import '../../copy/connect_copy.dart';
 import '../../copy/copy.dart';
 import '../../data/api/api_client.dart';
 import '../../data/api/endpoints.dart';
+import '../../data/models/models.dart' show User;
 import '../../data/poll/poll_scope.dart';
-import '../../copy/social_copy.dart' show recoveredText;
+import '../../copy/social_copy.dart' show kRecoveredGenericText, recoveredText;
 import '../../data/providers.dart';
 import '../../platform/haptics.dart';
 import '../../platform/launcher.dart';
@@ -201,7 +202,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
           }
           if (st.status == 'linked') {
             _prefs.connectCode = null;
-            await _finishLinked(st.username, withCells: false, recovered: st.recovered);
+            await _finishLinked(st.username, withCells: false, recovered: st.recovered, recoveredUserId: st.recoveredUserId);
             return;
           }
         } on ApiError catch (e) {
@@ -261,7 +262,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     switch (st.status) {
       case 'linked':
         _prefs.connectCode = null;
-        await _finishLinked(st.username, withCells: true, recovered: st.recovered);
+        await _finishLinked(st.username, withCells: true, recovered: st.recovered, recoveredUserId: st.recoveredUserId);
       case 'expired':
         _closeCode(ConnectPhase.expired);
       case 'invalid':
@@ -364,7 +365,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
   }
 
   /// 연결 완료: 세션 다시 확인 → SM16 끝(비행기 → 칸 접힘 → 도장) → 600ms 뒤 완료 connected
-  Future<void> _finishLinked(String? username, {required bool withCells, bool recovered = false}) async {
+  Future<void> _finishLinked(String? username, {required bool withCells, bool recovered = false, int? recoveredUserId}) async {
     if (_finished) return;
     _finished = true;
     _linkedName = username;
@@ -374,8 +375,13 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     unawaited(ref.read(cacheProvider).invalidate(ResKey.saves));
     if (!mounted) return;
     if (recovered) {
-      final nickname = ref.read(sessionProvider).user?.nickname;
-      if (nickname != null) toast(recoveredText(nickname), tone: ToastTone.success);
+      // 다시 확인한 세션이 정말 되찾은 계정인지 대조(확인이 실패하면 아직 새 빈 계정 이름이 남아 있다) — 다르면 한 번 더, 그래도 다르면 이름 없이
+      User? me() => ref.read(sessionProvider).user;
+      if (recoveredUserId != null && me()?.id != recoveredUserId) await ref.read(actionsProvider).adoptSession();
+      if (!mounted) return;
+      final u = me();
+      final sure = recoveredUserId != null && u != null && u.id == recoveredUserId;
+      toast(sure ? recoveredText(u.nickname) : kRecoveredGenericText, tone: ToastTone.success);
       Haptics.success();
       GoRouter.of(context).go('/places');
       return;

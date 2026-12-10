@@ -25,7 +25,7 @@ import '../../copy/soon.dart';
 import '../../data/session_controller.dart' show SessionState;
 import '../../ui/icons/tripin_icon.dart';
 import '../auth/sign_out.dart' show hasSocialMethod;
-import '../auth/social_login.dart' show SocialProvider;
+import '../auth/social_login.dart' show SocialProvider, socialAvailable;
 import '../../util/diag_log.dart';
 import 'device_settings.dart';
 import 'diagnostics_sheet.dart';
@@ -99,6 +99,10 @@ class SettingsSocialItem extends SettingsItem {
   final SocialProvider provider;
 
   bool connected(SettingsEnv env) => env.session.methods.contains(provider.wire);
+
+  /// 붙어 있으면 늘, 아니면 서버가 그 로그인을 켜 두었을 때만(503을 보지 않게)
+  @override
+  bool shownIn(SettingsEnv env) => connected(env) || socialAvailable(env.session, provider);
 }
 
 /// 로그인 수단 한 공급자(앱에서 아직 못 붙이는 것 — 카카오): 그 수단으로 가입했으면 '연결됨' 값 줄, 아니면 연결 준비 중 줄(soon)

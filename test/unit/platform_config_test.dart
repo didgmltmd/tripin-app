@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tripin/config/env.dart';
 
 String? plistValueAfter(String plist, String key) {
   final m = RegExp('<key>$key</key>\\s*(<[^>]+>)').firstMatch(plist);
@@ -43,13 +44,16 @@ void main() {
   });
 
   test('소셜 로그인(2026-12-10): GIDClientID = 앱 Env 값 · 뒤집은 클라이언트 ID URL 스킴(기존 tripin 스킴 유지) · Sign in with Apple 권한', () {
-    const clientId = '85590917328-676c6774h69o303gj0vhfj67q392sbmq.apps.googleusercontent.com';
-    expect(RegExp('<key>GIDClientID</key>\\s*<string>${RegExp.escape(clientId)}</string>').hasMatch(plist), isTrue);
-    final env = File('lib/config/env.dart').readAsStringSync();
-    expect(env, contains("defaultValue: '$clientId'"), reason: '앱이 넘기는 clientId와 Info.plist가 같아야 함');
+    // 앱이 SDK에 넘기는 clientId(Env — dart-define으로 못 바꾸는 상수)와 plist가 같아야 한다(어긋나면 google_sign_in_ios가 네이티브에서 앱을 끝냄)
+    const clientId = Env.googleIosClientId;
+    const suffix = '.apps.googleusercontent.com';
+    expect(clientId, endsWith(suffix));
+    expect(RegExp(r'<key>GIDClientID</key>\s*<string>([^<]*)</string>').firstMatch(plist)?[1], clientId);
     final types = RegExp(r'<key>CFBundleURLTypes</key>\s*<array>([\s\S]*?)</array>\s*<key>CFBundleVersion').firstMatch(plist)![1]!;
     expect(types, contains('<string>tripin</string>'));
-    expect(types, contains('<string>com.googleusercontent.apps.85590917328-676c6774h69o303gj0vhfj67q392sbmq</string>'));
+    final reversed = 'com.googleusercontent.apps.${clientId.substring(0, clientId.length - suffix.length)}';
+    expect(types, contains('<string>$reversed</string>'), reason: '뒤집은 클라이언트 ID URL 스킴');
+    expect(File('lib/config/env.dart').readAsStringSync(), isNot(contains("'TRIPIN_GOOGLE_IOS_CLIENT_ID'")), reason: '빌드 정의로 바꾸는 길 없음');
     final ent = File('ios/Runner/Runner.entitlements').readAsStringSync();
     expect(RegExp(r'<key>com\.apple\.developer\.applesignin</key>\s*<array>\s*<string>Default</string>\s*</array>').hasMatch(ent), isTrue);
     final p = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();

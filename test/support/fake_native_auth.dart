@@ -17,6 +17,9 @@ class FakeNativeAuth implements NativeAuth {
   /// Apple이 처음 주는 이름(서버가 새 계정 닉네임으로 씀)
   String? name;
 
+  /// 있으면 NativeAuthException이 아닌 이 예외를 던짐(플랫폼 채널의 뜻밖의 오류 흉내)
+  Object? throwOther;
+
   /// 있으면 SDK 창이 떠 있는 동안 이것을 기다림(기다림 모양 시험)
   Completer<void>? gate;
 
@@ -25,6 +28,8 @@ class FakeNativeAuth implements NativeAuth {
     calls.add(p);
     final g = gate;
     if (g != null) await g.future;
+    final o = throwOther;
+    if (o != null) throw o;
     final f = failWith;
     if (f != null) throw NativeAuthException(f, 'fake');
     return switch (p) {

@@ -44,6 +44,8 @@ void main() {
     expect(ConnectStatus.fromJson({'status': 'linked', 'username': 'a', 'recovered': true, 'recoveredUserId': 1}).recovered, isTrue);
     expect(ConnectStatus.fromJson({'status': 'linked', 'username': 'a'}).recovered, isFalse);
     expect(ConnectStatus.fromJson({'status': 'invalid', 'recovered': true}).recovered, isFalse);
+    expect(ConnectStatus.fromJson({'status': 'linked', 'recovered': true, 'recoveredUserId': 7}).recoveredUserId, 7);
+    expect(ConnectStatus.fromJson({'status': 'linked', 'recoveredUserId': 7}).recoveredUserId, isNull, reason: '되찾기가 아니면 버림');
   });
 
   test('소셜 문구: 이름·버튼·409·연결 줄', () {

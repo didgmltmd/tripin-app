@@ -402,7 +402,7 @@ class TripinActions {
   Future<ClaimResult> claimLink(String token) async {
     final r = await api.claimLink(token);
     if (r is ClaimOk) {
-      await ref.read(sessionProvider.notifier).refresh();
+      await ref.read(sessionProvider.notifier).refresh(fresh: true);
       unawaited(cache.invalidate(ResKey.saves));
     }
     return r;
@@ -411,7 +411,7 @@ class TripinActions {
   /// 닉네임 가입(A2·A3). 400 문구 '닉네임은 1~20자로 입력해 주세요'는 그대로 던진다. 성공하면 세션 다시 확인.
   Future<User> signup(String nickname) async {
     final user = await api.signup(nickname.trim());
-    await ref.read(sessionProvider.notifier).refresh();
+    await ref.read(sessionProvider.notifier).refresh(fresh: true);
     return ref.read(sessionProvider).user ?? user;
   }
 
@@ -423,18 +423,10 @@ class TripinActions {
     return r;
   }
 
-  /// 이 기기 세션이 가리키는 계정이 바뀌었을 수 있을 때(소셜 로그인·연결, 인스타 되찾기 — 서버가 세션을 예전 계정으로 옮김):
-  /// 세션을 다시 확인하고, 계정이 바뀌었으면 위치 찾기를 모두 풀고 보이는 자원(저장·여행·열린 여행)을 새 계정 것으로 다시 받는다.
-  /// (캐시 비우기·이미지 캐시 비우기는 SessionController.refresh가 계정이 바뀌면 함께 한다 — 옛 계정 값이 한 프레임도 남지 않게)
-  Future<void> adoptSession() async {
-    final before = ref.read(sessionProvider).user?.id;
-    await ref.read(sessionProvider.notifier).refresh();
-    final after = ref.read(sessionProvider).user?.id;
-    if (before != null && after != before) {
-      _relocating.stopAll();
-      unawaited(cache.refetchActive());
-    }
-  }
+  /// 서버가 이 기기 세션을 방금 바꿨을 때(소셜 로그인·연결, 인스타 되찾기 — 서버가 세션을 예전 계정으로 옮김): 진행 중인 낡은 확인을
+  /// 쓰지 않고 새로 확인한다(refresh(fresh: true)). 계정이 바뀌었을 때의 정리(캐시·위치 찾기·이미지 비우기 → 보이는 자원 다시 받기)는
+  /// SessionController.refresh 한 곳이 한다 — 앱 복귀의 확인이 먼저 바뀜을 봐도 같은 정리가 된다.
+  Future<SessionStatus> adoptSession() => ref.read(sessionProvider.notifier).refresh(fresh: true);
 
   /// 로그아웃: logout → relocating 모두 풀기 → 캐시 비움 → 세션 비움 → sid 지움 → 이미지·응답 디스크 캐시 지움
   /// → 기기 설정 정리 → 화면 쪽 정리(열린 시트 닫기 → go('/onboarding') → 토스트 '로그아웃했어요', signOutUiProvider).

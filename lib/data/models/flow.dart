@@ -113,12 +113,13 @@ class ConnectCode implements JsonModel {
 
 /// GET /connect-code/:code
 class ConnectStatus implements JsonModel {
-  const ConnectStatus({required this.status, this.username, this.recovered = false});
+  const ConnectStatus({required this.status, this.username, this.recovered = false, this.recoveredUserId});
 
   factory ConnectStatus.fromJson(Json j) => ConnectStatus(
         status: asString(j['status'], 'invalid'),
         username: asStringOrNull(j['username']),
         recovered: j['status'] == 'linked' && asBool(j['recovered']),
+        recoveredUserId: j['status'] == 'linked' && asBool(j['recovered']) ? asIntOrNull(j['recoveredUserId']) : null,
       );
 
   /// pending|linked|expired|invalid
@@ -129,8 +130,16 @@ class ConnectStatus implements JsonModel {
   /// 앱은 세션·캐시를 예전 계정 것으로 바꿔야 한다(actions.adoptSession).
   final bool recovered;
 
+  /// 되찾은 예전 계정 id(서버가 세션을 옮긴 뒤의 사용자) — 앱이 다시 확인한 세션이 정말 그 계정인지 대조한다
+  final int? recoveredUserId;
+
   @override
-  Json toJson() => {'status': status, 'username': username, if (recovered) 'recovered': true};
+  Json toJson() => {
+        'status': status,
+        'username': username,
+        if (recovered) 'recovered': true,
+        'recoveredUserId': ?recoveredUserId,
+      };
 }
 
 /// POST /auth/:provider/native — linked: 로그인돼 있던 계정에 그 수단을 붙임(true) / 그 수단의 계정으로 로그인·새로 만듦(false)

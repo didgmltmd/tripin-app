@@ -18,6 +18,7 @@ import 'package:tripin/data/providers.dart';
 import 'package:tripin/features/auth/login_sheet.dart';
 import 'package:tripin/features/auth/require_login.dart';
 import 'package:tripin/features/auth/sign_out.dart';
+import 'package:tripin/features/auth/social_login.dart' show socialAvailable;
 import 'package:tripin/features/connect/connect_screen.dart';
 import 'package:tripin/features/settings/settings_copy.dart';
 import 'package:tripin/features/settings/settings_screen.dart';
@@ -217,6 +218,140 @@ void main() {
       expect(find.text(kConnectLater), findsOneWidget);
       // 다음 로그인에는 찾기 요청이 남지 않음
       expect(takeRecoverAsked(), isFalse);
+    });
+  });
+
+  group('검토 후속: 겹침·linked false·뜻밖의 예외·서버가 끈 로그인', () {
+    testWidgets('[1] 앱 복귀 확인(로그인 전 값으로 정해진 낡은 GET /session)과 겹쳐도 로그인 뒤 세션은 새 계정(fresh 확인)', (tester) async {
+      final (app, f) = await _openLogin(tester);
+      final hold = Completer<void>();
+      var first = true;
+      app.api.lateGate = (m, p) async {
+        if (m == 'GET' && p == '/session' && first) {
+          first = false;
+          await hold.future;
+        }
+      };
+      unawaited(app.container.read(sessionProvider.notifier).refresh()); // 앱 복귀 확인 — 서버는 이미 '로그아웃'으로 답을 정함
+      await tester.pump();
+      await tester.tap(find.text(socialContinue('google')));
+      await tester.pump();
+      await tester.pump();
+      hold.complete();
+      await settle(tester);
+      expect(await f, isNotNull);
+      expect(app.container.read(sessionProvider).user, isNotNull, reason: '낡은 응답(user null)으로 끝나지 않음');
+      expect(app.container.read(sessionProvider).methods, ['google']);
+    });
+
+    testWidgets('[1] 계정 바뀜 정리는 한 곳: 앱 복귀의 보통 확인이 바뀜을 봐도 위치 찾기를 풀고 보이는 저장을 새 계정 것으로 다시 받음', (tester) async {
+      final api = await newUserApi();
+      final app = await pumpApp(tester, api: api);
+      final save = app.container.read(cacheProvider).peek<List<Save>>(ResKey.saves)!.first;
+      app.container.read(relocatingProvider).start(save);
+      expect(app.container.read(relocatingProvider).ids, isNotEmpty);
+      int gets() => app.api.calls.where((c) => c.method == 'GET' && c.path == '/saves').length;
+      final before = gets();
+      app.api.serverSession['user'] = {'id': 1, 'nickname': '지우'}; // 서버가 세션을 예전 계정으로 옮김(되찾기)
+      await app.container.read(sessionProvider.notifier).refresh(); // fresh 아님 — 앱 복귀 경로
+      await tester.pump();
+      expect(app.container.read(sessionProvider).user?.id, 1);
+      expect(app.container.read(relocatingProvider).ids, isEmpty);
+      expect(gets(), greaterThan(before));
+    });
+
+    testWidgets('[2] 막아 세우기: 서버 세션이 이미 끊겨 linked false면 로그아웃하지 않고 알림 + 시트만 닫음', (tester) async {
+      final app = await pumpApp(tester);
+      unawaited(confirmSignOut(app.rootContext));
+      await settle(tester);
+      app.api.serverSession['user'] = null; // 서버 쪽 세션 끊김(앱은 아직 로그인으로 앎)
+      await tester.tap(find.text(socialContinue('google')));
+      await settle(tester);
+      expect(_loggedOut(app), isFalse, reason: '서버가 들여보낸 새 계정을 바로 로그아웃시키지 않음');
+      expect(ToastController.instance.currentText, socialRelogText('google'));
+      expect(find.byType(SignOutGuardBody), findsNothing);
+      expect(app.container.read(sessionProvider).user?.id, isNot(1));
+    });
+
+    testWidgets('[2] 설정 연결: linked false면 연결했어요가 아니라 새로 들어왔어요', (tester) async {
+      final app = await _openSettings(tester);
+      app.api.serverSession['user'] = null;
+      await tester.tap(find.text(socialLinkLabel('google')));
+      await settle(tester);
+      expect(ToastController.instance.currentText, socialRelogText('google'));
+    });
+
+    testWidgets('[3] 되찾기 뒤 세션 확인이 실패해 아직 새 계정이면 그 이름으로 부르지 않음(한 번 더 확인 뒤 이름 없는 문구)', (tester) async {
+      final api = await newUserApi(nickname: '돌아온 곰');
+      final app = await pumpApp(tester, api: api);
+      await app.push('/connect');
+      final code = app.container.read(prefsProvider).connectCode!.code;
+      app.api.recoverOnStatus(code, {'id': 1, 'nickname': '지우'});
+      for (var i = 0; i < 4; i++) {
+        app.api.failNext('GET', '/session', status: 500); // 확인 두 번 × (GET 한 번 다시 보내기)
+      }
+      await tester.pump(const Duration(seconds: 2));
+      await settle(tester);
+      expect(ToastController.instance.currentText, kRecoveredGenericText);
+      expect(app.api.calls.where((c) => c.method == 'GET' && c.path == '/session').length, greaterThanOrEqualTo(4), reason: '한 번 더 확인');
+    });
+
+    testWidgets('[3] 첫 확인만 실패하면 한 번 더 확인해 예전 계정 이름으로', (tester) async {
+      final api = await newUserApi(nickname: '돌아온 곰');
+      final app = await pumpApp(tester, api: api);
+      await app.push('/connect');
+      final code = app.container.read(prefsProvider).connectCode!.code;
+      app.api.recoverOnStatus(code, {'id': 1, 'nickname': '지우'});
+      app.api.failNext('GET', '/session', status: 500);
+      app.api.failNext('GET', '/session', status: 500);
+      await tester.pump(const Duration(seconds: 2));
+      await settle(tester);
+      expect(ToastController.instance.currentText, recoveredText('지우'));
+    });
+
+    testWidgets('[4] SDK가 뜻밖의 예외를 던져도 버튼이 기다림으로 굳지 않고 일반 오류 토스트(시트·설정 줄)', (tester) async {
+      final (app, _) = await _openLogin(tester);
+      app.nativeAuth.throwOther = StateError('channel');
+      await tester.tap(find.text(socialContinue('google')));
+      await settle(tester);
+      expect(ToastController.instance.currentText, kSocialFailedText);
+      final google = tester.widget<SocialButton>(find.byWidgetPredicate((w) => w is SocialButton && w.provider == 'google'));
+      expect(google.loading, isFalse);
+      expect(google.onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('[6] 서버가 Apple을 켜지 않았으면(providers apple false) 시트·설정·막아 세우기에 Apple 버튼·줄이 없음', (tester) async {
+      final api = FakeApi.fromFixtures();
+      api.nativeConfigured.remove('apple');
+      final app = await pumpApp(tester, api: api, size: _tall);
+      expect(app.container.read(sessionProvider).providers['apple'], isFalse);
+      await tester.tap(find.bySemanticsLabel(kSettingsAvatarLabel));
+      await settle(tester);
+      expect(find.text(socialLinkLabel('apple')), findsNothing);
+      expect(find.text(socialLinkLabel('google')), findsOneWidget);
+      unawaited(confirmSignOut(app.rootContext));
+      await settle(tester);
+      expect(find.text(socialContinue('apple')), findsNothing);
+      expect(find.text(socialContinue('google')), findsOneWidget);
+    });
+
+    testWidgets('[6] 로그인 시트: 둘 다 꺼져 있으면 소셜 버튼·또는 없이 닉네임 시작만', (tester) async {
+      final api = FakeApi.fromFixtures(loggedIn: false);
+      api.nativeConfigured.clear();
+      final app = await pumpApp(tester, api: api, loggedIn: false);
+      unawaited(requireLogin(app.rootContext, LoginReason.start));
+      await settle(tester);
+      expect(find.byType(SocialButton), findsNothing);
+      expect(find.text(kLoginOr), findsNothing);
+      expect(find.text(kNicknameStart), findsOneWidget);
+    });
+
+    testWidgets('[6] providers에 값이 없으면(옛 서버) 그대로 그림', (tester) async {
+      final (app, _) = await _openLogin(tester);
+      expect(socialAvailable(app.container.read(sessionProvider), SocialProvider.apple), isTrue);
+      expect(find.byType(SocialButton), findsNWidgets(2));
+      expect(socialAvailable(const SessionState(), SocialProvider.google), isTrue);
     });
   });
 

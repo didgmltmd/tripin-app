@@ -18,12 +18,11 @@ abstract final class Env {
   /// 실기기에서만 나는 문제(2026-12-09 빌드 2 보고: 키보드가 따라옴·장소 목록이 실시간으로 안 바뀜)의 원인을 잡으려고(util/diag_log.dart).
   static const diagnostics = bool.fromEnvironment('TRIPIN_DIAG', defaultValue: flavor == 'beta');
 
-  /// Google 로그인 iOS 클라이언트 ID(공개 값 — Info.plist GIDClientID와 같아야 함, 서버 GOOGLE_IOS_CLIENT_ID와 같아야 토큰이 통과).
+  /// Google 로그인 iOS 클라이언트 ID(공개 값 — 서버 GOOGLE_IOS_CLIENT_ID와 같아야 토큰이 통과).
+  /// --dart-define으로 바꾸지 않는다: Info.plist의 GIDClientID·뒤집은 URL 스킴과 어긋나면 google_sign_in_ios(6.3.7+)가
+  /// 네이티브에서 바로 앱을 끝낸다. 바꿀 때는 Info.plist와 함께(platform_config_test가 plist를 읽어 대조).
   /// serverClientId는 주지 않는다: 주면 idToken의 aud가 서버용 ID로 바뀌어 서버 확인(aud = iOS 클라이언트 ID)에서 거절된다.
-  static const googleIosClientId = String.fromEnvironment(
-    'TRIPIN_GOOGLE_IOS_CLIENT_ID',
-    defaultValue: '85590917328-676c6774h69o303gj0vhfj67q392sbmq.apps.googleusercontent.com',
-  );
+  static const googleIosClientId = '85590917328-676c6774h69o303gj0vhfj67q392sbmq.apps.googleusercontent.com';
 
   /// 'readonly'면 ApiClient가 GET 아닌 요청을 보내기 전에 막는다.
   static bool get isReadonly => flavor == 'readonly';

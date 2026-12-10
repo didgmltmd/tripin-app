@@ -41,3 +41,10 @@ String socialLinkSemantics(String provider, {required bool connected}) =>
 // ---------- 인스타 되찾기(백엔드 #86) ----------
 /// 연결 코드 상태가 recovered로 끝났을 때(서버가 이 기기 세션을 예전 계정으로 옮김)
 String recoveredText(String nickname) => '예전 계정 $nickname님으로 돌아왔어요';
+
+/// 되찾기는 끝났는데 이 기기 세션이 아직 예전 계정으로 확인되지 않음(확인 실패) — 지금 계정 이름을 예전 계정으로 잘못 부르지 않게 이름 없이
+const kRecoveredGenericText = '예전 계정으로 돌아왔어요';
+
+/// 로그인 상태로 연결을 눌렀는데 서버 세션이 이미 끊겨 있어 서버가 연결 대신 그 로그인의 계정으로 들여보냄(linked false).
+/// 이 기기는 그 계정으로 바뀌었고, 앞 계정은 로그아웃하지 않는다(그 계정 그대로 남음 — 다시 들어갈 길은 없을 수 있음).
+String socialRelogText(String provider) => '로그인이 풀려 있어서 ${socialName(provider)} 계정으로 새로 들어왔어요';

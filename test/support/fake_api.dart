@@ -116,6 +116,9 @@ class FakeApi extends ApiClient {
   /// 응답 전에 부른다(순서 시험: 완료를 쥐고 있다가 풀기).
   Future<void> Function(String method, String path)? gate;
 
+  /// 서버가 답을 '정한 뒤' 돌려주기 전에 부른다 — 그사이 서버 상태가 바뀌어도 이 응답은 낡은 값(앱 복귀 확인과 로그인이 겹침 재현).
+  Future<void> Function(String method, String path)? lateGate;
+
   final _fails = <_Fail>[];
 
   /// 다음 한 번 그 요청을 실패시킨다(status 500이면 server, 400이면 badRequest, offline이면 연결 실패).
@@ -175,7 +178,10 @@ class FakeApi extends ApiClient {
       }
     }
     final r = _route(method, path, body is Map ? body.cast<String, Object?>() : null);
-    return RawResponse(r.$1, jsonDecode(jsonEncode(r.$2)));
+    final snapshot = jsonDecode(jsonEncode(r.$2));
+    final lg = lateGate;
+    if (lg != null) await lg(method, path);
+    return RawResponse(r.$1, snapshot);
   }
 
   (int, Object?) _err(int status, String msg) => (status, {'error': msg});
@@ -186,7 +192,14 @@ class FakeApi extends ApiClient {
     (int, Object?)? needUser() => me == null ? _err(401, '로그인이 필요해요') : null;
 
     // 세션·계정
-    if (method == 'GET' && path == '/session') return (200, _session);
+    // providers: 서버가 켠 로그인(운영 /api/session과 같은 키) — 이 가짜 서버의 nativeConfigured를 따른다
+    if (method == 'GET' && path == '/session') {
+      final p = (_session['providers'] as Map?)?.cast<String, Object?>() ?? const <String, Object?>{};
+      return (200, {
+        ..._session,
+        'providers': {...p, for (final x in const ['google', 'apple']) x: nativeConfigured.contains(x)},
+      });
+    }
     if (method == 'POST' && path == '/signup') {
       final nick = ((body?['nickname'] as String?) ?? '').trim();
       if (nick.isEmpty || nick.length > 20) return _err(400, '닉네임은 1~20자로 입력해 주세요');
