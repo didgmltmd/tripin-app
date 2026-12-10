@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/app/route_watch.dart';
 import 'package:tripin/app/shell.dart';
 import 'package:tripin/copy/copy.dart' show kOsmAttribution, kOsmCopyrightUrl, kPageOpenFailText;
+import 'package:tripin/copy/social_copy.dart';
 import 'package:tripin/copy/soon.dart';
 import 'package:tripin/data/providers.dart';
 import 'package:tripin/features/auth/sign_out.dart';
@@ -83,7 +84,7 @@ void main() {
     final app = await _open(tester);
     expect(find.text(kSettingsTitle), findsOneWidget);
     expect(find.text('지우'), findsWidgets);
-    expect(find.text('닉네임으로 가입했어요'), findsOneWidget);
+    expect(find.text(kNickMethodCaption), findsOneWidget);
     expect(find.text(kProfileInstaLabel), findsOneWidget);
     expect(find.text('@jiwoo.trip'), findsOneWidget);
     expect(find.text(kConnectInstaMore), findsOneWidget);
@@ -100,7 +101,7 @@ void main() {
     expect(_y(tester, kUnlinkInsta), lessThan(_y(tester, kSectionLogin)));
     expect(_y(tester, kSectionAbout), lessThan(_y(tester, kSettingsSignOut)));
     // 서버 API가 필요한 줄은 준비 중
-    for (final id in [SoonId.kakaoLink, SoonId.googleLink, SoonId.notifications, SoonId.dataExport, SoonId.accountDelete]) {
+    for (final id in [SoonId.kakaoLink, SoonId.notifications, SoonId.dataExport, SoonId.accountDelete]) {
       expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == id), findsOneWidget, reason: id.wire);
     }
     // 닉네임 계정 경고는 프로필 카드 바로 아래(로그인 수단 묶음보다 위 — 준비 중 줄과 상관없는 자리)
@@ -165,14 +166,19 @@ void main() {
     expect(find.text('카카오 계정'), findsWidgets);
     expect(find.text(kProviderConnected), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == SoonId.kakaoLink), findsNothing);
-    expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == SoonId.googleLink), findsOneWidget);
+    // Apple·Google은 준비 중이 아니라 [연결하기] 줄
+    expect(find.text(socialLinkLabel('google')), findsOneWidget);
+    expect(find.text(socialLinkLabel('apple')), findsOneWidget);
     expect(findText(kNickAccountNote), findsNothing);
   });
 
   testWidgets('닉네임 계정 경고: 준비 중 숨김 빌드에서 로그인 수단 묶음이 빠져도 프로필 카드 아래에 남음', (tester) async {
     debugShowSoon = false;
     final app = await _open(tester);
-    expect(find.text(kSectionLogin), findsNothing, reason: '줄이 모두 준비 중이라 묶음째 빠짐');
+    // 로그인 수단 묶음은 Apple·Google 연결 줄이 있어 남고, 카카오 준비 중 줄만 빠짐
+    expect(find.text(kSectionLogin), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is SoonRow && w.id == SoonId.kakaoLink), findsNothing);
+    expect(find.text(socialLinkLabel('apple')), findsOneWidget);
     expect(findText(kNickAccountNote), findsOneWidget);
     expect(tester.getTopLeft(findText(kNickAccountNote)).dy, greaterThan(_y(tester, kUnlinkInsta)));
     // 소셜 수단이 생기면 경고는 없어짐
@@ -354,11 +360,13 @@ void main() {
   });
 
   testWidgets('가입 수단 caption: 소셜 수단·켜진 공급자(웹 methodCaption)', (tester) async {
-    expect(methodCaption(methods: const [], providers: const {}), '닉네임으로 가입했어요');
-    expect(methodCaption(methods: const ['kakao'], providers: const {}), '카카오 계정');
-    expect(methodCaption(methods: const ['kakao', 'google'], providers: const {}), '카카오 계정 · Google 계정');
-    expect(methodCaption(methods: const [], providers: const {'kakao': true}), '카카오 계정을 연결하면 다른 기기에서도 이어 써요');
-    expect(methodCaption(methods: const [], providers: const {'google': true}), 'Google 계정을 연결하면 다른 기기에서도 이어 써요');
+    // 닉네임 계정은 앱에서 붙일 수 있는 Apple·Google을 권함(서버 providers 표와 상관없이 — 카카오는 앱에서 아직 못 붙임)
+    expect(methodCaption(methods: const []), kNickMethodCaption);
+    expect(kNickMethodCaption, 'Apple이나 Google을 연결하면 다른 기기에서도 이어 써요');
+    expect(methodCaption(methods: const ['kakao']), '카카오 계정');
+    expect(methodCaption(methods: const ['kakao', 'google']), '카카오 계정 · Google 계정');
+    expect(methodCaption(methods: const ['apple']), 'Apple 계정');
+    expect(methodCaption(methods: const ['nickname']), kNickMethodCaption);
   });
 
   testWidgets('글자 배율 2.0 · 다크 · 390 폭: 넘침 없음(맨 아래까지)', (tester) async {

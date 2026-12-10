@@ -109,6 +109,14 @@ void main() {
       await _shot(tester, 'w1_d4_connected_$tag');
     });
 
+    // 찾기 모드(로그인 시트 '인스타로 찾기' → 막 만든 빈 계정): 제목·안내가 '코드를 글로 보내기'(서버 되찾기 조건)
+    testWidgets('F4 찾기 모드 $tag', (tester) async {
+      final app = await pumpApp(tester, api: await newUserApi(), themeMode: mode);
+      await app.push('/connect?from=recover');
+      await pumpFor(tester, const Duration(milliseconds: 800));
+      await _shot(tester, 'w1_f4_recover_$tag');
+    });
+
     testWidgets('F4 만료 $tag', (tester) async {
       final app = await pumpApp(tester, api: await newUserApi(), themeMode: mode);
       await app.push('/connect?from=start');

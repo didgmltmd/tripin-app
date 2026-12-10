@@ -15,6 +15,11 @@
 // SM16: [DM 보내러 가기] = 복사(light) → 150ms에 인스타 열기, 종이비행기 24는 버튼에서 오른쪽 위 화면 밖으로(500ms, 꼬리 점선).
 //   돌아와 linked: 비행기가 오른쪽 위에서 날아와 코드 칸 위에 앉음(500ms) → 칸이 오른쪽부터 빈 칸으로 접힘(80ms 간격)
 //   → 그 자리 가운데 도장 96 쾅(heavy + 80ms success) → 600ms 뒤 완료 connected(도장이 같은 자리에서 이어짐).
+// 인스타 되찾기(백엔드 #86): 상태가 linked + recovered면 서버가 이 기기 세션을 그 인스타의 예전 계정으로 옮긴 것 —
+//   actions.adoptSession(세션 다시 확인 → 계정이 바뀌면 캐시·위치 찾기 비우고 보이는 자원 다시 받기) → 토스트 '예전 계정 ○○님으로 돌아왔어요'
+//   + success → /places(완료 화면 없이 — 연결이 아니라 계정이 바뀐 것이라서).
+// 찾기 모드(from=recover — 로그인 시트 '인스타로 찾기'): 제목·안내가 찾기 글, 주 버튼 [인스타 DM 열기] = 복사 → ref 없는 DM 열기
+//   (서버 되찾기는 코드를 글로 보낼 때만 열림). ←·'나중에 할게요'는 from=start와 같음.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -28,6 +33,7 @@ import '../../copy/copy.dart';
 import '../../data/api/api_client.dart';
 import '../../data/api/endpoints.dart';
 import '../../data/poll/poll_scope.dart';
+import '../../copy/social_copy.dart' show recoveredText;
 import '../../data/providers.dart';
 import '../../platform/haptics.dart';
 import '../../platform/launcher.dart';
@@ -53,6 +59,7 @@ import '../../util/prefs.dart';
 import '../done/done_route.dart';
 import '../done/done_scene.dart';
 import '../entry/timeline.dart';
+import '../place/open_link.dart' show cleanAccount, dmUrl;
 import 'code_cells.dart';
 
 export '../../copy/connect_copy.dart';
@@ -97,10 +104,13 @@ abstract final class Sm16 {
 }
 
 class ConnectScreen extends ConsumerStatefulWidget {
-  const ConnectScreen({super.key, this.fromStart = false});
+  const ConnectScreen({super.key, this.fromStart = false, this.recover = false});
 
-  /// 가입 직후(`/connect?from=start`) — ←·가장자리 = /places
+  /// 가입 직후(`/connect?from=start`·`from=recover`) — ←·가장자리 = /places
   final bool fromStart;
+
+  /// 찾기 모드(`/connect?from=recover`): 코드를 글로 보내 예전 계정을 되찾는 안내
+  final bool recover;
 
   @override
   ConsumerState<ConnectScreen> createState() => _ConnectScreenState();
@@ -191,7 +201,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
           }
           if (st.status == 'linked') {
             _prefs.connectCode = null;
-            await _finishLinked(st.username, withCells: false);
+            await _finishLinked(st.username, withCells: false, recovered: st.recovered);
             return;
           }
         } on ApiError catch (e) {
@@ -251,7 +261,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     switch (st.status) {
       case 'linked':
         _prefs.connectCode = null;
-        await _finishLinked(st.username, withCells: true);
+        await _finishLinked(st.username, withCells: true, recovered: st.recovered);
       case 'expired':
         _closeCode(ConnectPhase.expired);
       case 'invalid':
@@ -292,7 +302,9 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
     await _copy();
     if (!mounted) return;
     _planeOut();
-    final link = code.deepLink;
+    // 찾기 모드: ref 없는 DM(코드를 글로 보내야 되찾기가 열림). 보통: 서버가 준 ig.me ?ref= 링크
+    final account = cleanAccount(code.account);
+    final link = widget.recover ? (account == null ? null : dmUrl(account)) : code.deepLink;
     if (link == null) return;
     await Future<void>.delayed(Sm16.openDelay);
     await openInstagram(link); // 못 열면 '인스타를 열지 못했어요'(공용 launcher)
@@ -352,14 +364,22 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
   }
 
   /// 연결 완료: 세션 다시 확인 → SM16 끝(비행기 → 칸 접힘 → 도장) → 600ms 뒤 완료 connected
-  Future<void> _finishLinked(String? username, {required bool withCells}) async {
+  Future<void> _finishLinked(String? username, {required bool withCells, bool recovered = false}) async {
     if (_finished) return;
     _finished = true;
     _linkedName = username;
     _tick?.cancel();
-    await ref.read(sessionProvider.notifier).refresh();
+    // 세션 다시 확인(되찾기면 계정이 바뀜 → 옛 계정 캐시를 비우고 보이는 자원을 예전 계정 것으로 다시 받음)
+    await ref.read(actionsProvider).adoptSession();
     unawaited(ref.read(cacheProvider).invalidate(ResKey.saves));
     if (!mounted) return;
+    if (recovered) {
+      final nickname = ref.read(sessionProvider).user?.nickname;
+      if (nickname != null) toast(recoveredText(nickname), tone: ToastTone.success);
+      Haptics.success();
+      GoRouter.of(context).go('/places');
+      return;
+    }
     if (withCells && _code != null) {
       await _planeIn();
       if (!mounted) return;
@@ -554,7 +574,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
           secondary: TButton(kConnectCopy, tone: TButtonTone.secondary, icon: TI.copy, onPressed: code == null ? null : _copy),
           primary: KeyedSubtree(
             key: _dmKey,
-            child: TButton(kConnectDm, full: true, icon: TI.send, onPressed: code == null ? null : _sendDm),
+            child: TButton(widget.recover ? kConnectOpenDm : kConnectDm, full: true, icon: TI.send, onPressed: code == null ? null : _sendDm),
           ),
         ),
       ];
@@ -587,17 +607,27 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> with TickerProvid
                   children: [
                     Semantics(
                       header: true,
-                      child: Text(_initialLinks.isNotEmpty ? kConnectTitleMore : kConnectTitle, style: t.title1.copyWith(color: c.text1)),
+                      child: Text(
+                        widget.recover ? kConnectRecoverTitle : (_initialLinks.isNotEmpty ? kConnectTitleMore : kConnectTitle),
+                        style: t.title1.copyWith(color: c.text1),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     // 안내(지금 동작·#85 뒤 동작 둘 다에 맞는 글 — copy/connect_copy.dart). [DM 보내러 가기]가 있을 때만 '안 열리면' 보조 줄
                     Text(
-                      TripinText.keepAll(dmReady ? connectGuide(account) : connectGuideCodeOnly(account)),
+                      TripinText.keepAll(
+                        widget.recover
+                            ? (dmReady ? connectRecoverGuide(account) : connectRecoverGuideCodeOnly(account))
+                            : (dmReady ? connectGuide(account) : connectGuideCodeOnly(account)),
+                      ),
                       style: t.body2.copyWith(color: c.text2),
                     ),
-                    if (dmReady) ...[
+                    if (dmReady || widget.recover) ...[
                       const SizedBox(height: 6),
-                      Text(TripinText.keepAll(kConnectGuideFallback), style: t.caption.copyWith(color: c.text2)),
+                      Text(
+                        TripinText.keepAll(widget.recover ? kConnectRecoverNote : kConnectGuideFallback),
+                        style: t.caption.copyWith(color: c.text2),
+                      ),
                     ],
                     if (linked != null) ...[const SizedBox(height: 6), Text(linked, style: t.caption.copyWith(color: c.text2))],
                     const SizedBox(height: 20),

@@ -34,9 +34,9 @@ enum _Surface { login, howto, settings, saveMenu, tripPlaceMenu, tripInfo, tripM
 
 /// 이 준비 중 줄이 그려지는 화면(새 SoonId를 더하면 여기서 컴파일이 막힌다 — 자리를 정하고 이 시험에 넣는다)
 _Surface _surfaceOf(SoonId id) => switch (id) {
-      SoonId.kakaoLogin || SoonId.googleLogin => _Surface.login,
+      SoonId.kakaoLogin => _Surface.login,
       SoonId.googleMapsImport || SoonId.screenshotSave => _Surface.howto,
-      SoonId.notifications || SoonId.kakaoLink || SoonId.googleLink || SoonId.accountDelete || SoonId.dataExport => _Surface.settings,
+      SoonId.notifications || SoonId.kakaoLink || SoonId.accountDelete || SoonId.dataExport => _Surface.settings,
       SoonId.saveDelete => _Surface.saveMenu,
       SoonId.reservation => _Surface.tripPlaceMenu,
       SoonId.tripEdit => _Surface.tripInfo,
@@ -50,14 +50,15 @@ _Surface _surfaceOf(SoonId id) => switch (id) {
 /// 그 화면에서 준비 중 줄만 품은 소제목·안내 글(숨김이면 함께 사라져야 함)
 List<String> _headersOf(_Surface s) => switch (s) {
       _Surface.login => [kOtherWaysText],
-      _Surface.settings => [kSectionLogin, kSectionNotify],
+      // 로그인 수단 묶음은 Apple·Google 연결 줄(준비 중 아님)이 있어 숨김 빌드에서도 남는다(_keptOf)
+      _Surface.settings => [kSectionNotify],
       _ => const [],
     };
 
 /// 그 화면에서 준비 중과 상관없이 늘 남아야 하는 글(숨김 빌드에서 묶음과 함께 사라지면 안 됨)
 List<String> _keptOf(_Surface s) => switch (s) {
       // 닉네임 계정이 설정에서 보는 하나뿐인 계정 잃음 경고
-      _Surface.settings => [kNickAccountNote],
+      _Surface.settings => [kNickAccountNote, kSectionLogin],
       _ => const [],
     };
 

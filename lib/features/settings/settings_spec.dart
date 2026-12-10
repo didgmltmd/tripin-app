@@ -4,7 +4,8 @@
 // | 묶음        | 줄                                                                   | 서버 API가 필요해 준비 중인 것        |
 // | (프로필)    | 머리(닉네임·가입 수단) · 인스타 도장 줄(연결) · 인스타 연결 해제     | (해제는 봇 DM 안내 — 앱 API 없음)     |
 // |             | + 닉네임 계정이면 계정 잃음 경고(안내 글 — 준비 중 숨김과 상관없이 늘) |                                       |
-// | 로그인 수단 | 카카오·Google: 가입했으면 '연결됨', 아니면 준비 중                   | 소셜 연결(백엔드 앱 소셜 로그인)      |
+// | 로그인 수단 | Apple·Google: 붙어 있으면 '연결됨', 아니면 [연결하기](SDK 로그인 →   |                                       |
+// |             |   지금 계정에 붙임 — social_link_row.dart) · 카카오: '연결됨' 또는 준비 중 | 카카오 앱 키(네이티브 SDK)            |
 // | 알림        | 알림 설정                                                            | 푸시·알림 설정 API                    |
 // | 화면        | 다크 모드 · 동작 줄이기(iPhone 설정을 따르는 값 줄 — 누름 없음)      |                                       |
 // | 내 데이터   | 사용 기록 보내기(기기 설정값, 기본 켬) · 내 데이터 내보내기          | 내보내기 API                          |
@@ -24,6 +25,7 @@ import '../../copy/soon.dart';
 import '../../data/session_controller.dart' show SessionState;
 import '../../ui/icons/tripin_icon.dart';
 import '../auth/sign_out.dart' show hasSocialMethod;
+import '../auth/social_login.dart' show SocialProvider;
 import '../../util/diag_log.dart';
 import 'device_settings.dart';
 import 'diagnostics_sheet.dart';
@@ -91,11 +93,19 @@ class SettingsSoonItem extends SettingsItem {
   bool shownIn(SettingsEnv env) => soonShown(id);
 }
 
-/// 로그인 수단 한 공급자: 그 수단으로 가입했으면 '연결됨' 값 줄, 아니면 연결 준비 중 줄(soon)
+/// 앱에서 붙일 수 있는 로그인(Apple·Google): 붙어 있으면 '연결됨', 아니면 [연결하기] — 준비 중 숨김과 상관없이 늘 보임
+class SettingsSocialItem extends SettingsItem {
+  const SettingsSocialItem(this.provider);
+  final SocialProvider provider;
+
+  bool connected(SettingsEnv env) => env.session.methods.contains(provider.wire);
+}
+
+/// 로그인 수단 한 공급자(앱에서 아직 못 붙이는 것 — 카카오): 그 수단으로 가입했으면 '연결됨' 값 줄, 아니면 연결 준비 중 줄(soon)
 class SettingsProviderItem extends SettingsItem {
   const SettingsProviderItem(this.provider, this.soon);
 
-  /// 'kakao' | 'google'
+  /// 'kakao'
   final String provider;
   final SoonId soon;
 
@@ -188,8 +198,9 @@ const List<SettingsSection> kSettingsSpec = [
     SettingsSectionId.login,
     title: kSectionLogin,
     items: [
+      SettingsSocialItem(SocialProvider.apple),
+      SettingsSocialItem(SocialProvider.google),
       SettingsProviderItem('kakao', SoonId.kakaoLink),
-      SettingsProviderItem('google', SoonId.googleLink),
     ],
   ),
   SettingsSection(

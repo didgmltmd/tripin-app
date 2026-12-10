@@ -22,6 +22,7 @@ import '../../ui/theme/tripin_colors.dart';
 import '../../ui/theme/tripin_text.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/graphics/kinetic_title.dart';
+import '../auth/login_sheet.dart' show takeRecoverAsked;
 import '../auth/require_login.dart';
 import 'onboarding_scene.dart';
 import 'timeline.dart';
@@ -141,11 +142,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
     try {
       final router = GoRouter.of(context);
       final user = await requireLogin(context, LoginReason.start, from: _rectOfStart()); // 시트가 [시작하기]에서 자람
+      // 시트에서 '인스타로 찾기'로 가입했으면 연결 화면을 찾기 모드로(코드를 글로 보내는 안내 — 서버 되찾기 조건)
+      final recover = takeRecoverAsked();
       if (user == null || !mounted) return;
       final links = ref.read(sessionProvider).links;
       // 같은 동기 호출 안에서 go → push(연결 화면의 ←·가장자리·'나중에 할게요'가 모두 /places로 pop)
       router.go('/places');
-      if (links.isEmpty) unawaited(router.push('/connect?from=start'));
+      if (links.isEmpty) unawaited(router.push(recover ? '/connect?from=recover' : '/connect?from=start'));
     } finally {
       _starting = false;
     }

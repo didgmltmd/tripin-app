@@ -125,6 +125,7 @@ void main() {
     final app = await pumpApp(tester, loggedIn: false, location: '/onboarding');
     await tester.tap(find.text('시작하기'));
     await settle(tester);
+    await chooseNickname(tester);
     await tester.enterText(find.byType(EditableText), '새 친구');
     await tester.pump();
     DiagLog.clear();

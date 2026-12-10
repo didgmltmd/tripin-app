@@ -74,6 +74,7 @@ void main() {
     app.api.latency = const Duration(milliseconds: 300); // 실기기처럼 가입 요청이 시간이 걸림(그동안 입력칸은 잠김)
     await tester.tap(find.text('시작하기'));
     await settle(tester);
+    await chooseNickname(tester);
     _keyboard(tester, up: true);
     await tester.enterText(find.byType(EditableText), '새 친구');
     await tester.pump();
@@ -328,6 +329,7 @@ void main() {
       app.api.latency = const Duration(milliseconds: 300);
       await tester.tap(find.text('시작하기'));
       await settle(tester);
+      await chooseNickname(tester);
       await tester.enterText(find.byType(EditableText), '새 친구');
       await tester.pump();
       expect(tester.testTextInput.isVisible, isTrue);

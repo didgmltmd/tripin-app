@@ -63,6 +63,7 @@ void main() {
   testWidgets('키보드 규칙(SE 375×667 · 키보드 300): A2 로그인 시트 넘침 0 · 입력칸이 키보드 위 · 높이 = 키보드 위 − 8 − (위 안전 영역 + 12)', (tester) async {
     final app = await pumpApp(tester, size: const Size(375, 667), padding: const EdgeInsets.only(top: 20));
     await _open(tester, () => showLoginSheet(app.rootContext, LoginReason.view));
+    await chooseNickname(tester);
     setKeyboard(tester, 300);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -84,10 +85,12 @@ void main() {
     expectAboveKeyboard(tester, find.text('저장'));
   });
 
-  testWidgets('A2 높이 460: 390×844 + 키보드 336 → 441로 줄어듦(§5.4 예)', (tester) async {
+  testWidgets('A2 높이 고정(kLoginSheetHeight — 단계가 바뀌어도 같음): 390×844 + 키보드 336 → 441로 줄어듦(§5.4 예)', (tester) async {
     final app = await pumpApp(tester);
     await _open(tester, () => showLoginSheet(app.rootContext, LoginReason.start));
-    expect(tester.getRect(find.byType(AppSheetBody)).height, 460);
+    expect(tester.getRect(find.byType(AppSheetBody)).height, kLoginSheetHeight);
+    await chooseNickname(tester);
+    expect(tester.getRect(find.byType(AppSheetBody)).height, kLoginSheetHeight, reason: '닉네임 단계로 바뀌어도 높이 그대로');
     setKeyboard(tester, 336);
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byType(AppSheetBody)).height, 844 - 336 - 8 - 59);

@@ -11,8 +11,7 @@ import '../../ui/theme/tripin_colors.dart';
 import '../../ui/theme/tripin_text.dart';
 import 'login_sheet.dart';
 
-const kNicknameTitle = '어떻게 불러 드릴까요?';
-const kNicknameSub = '여행 친구들에게 이 이름으로 보여요.';
+// 제목·보조(kNicknameTitle·kNicknameSub)는 copy/login_copy.dart — 로그인 시트의 닉네임 단계와 같은 글자.
 
 /// A3를 연다(소셜이 생기면 로그인 시트의 [닉네임으로 시작하기]가 부른다). 가입되면 user, 닫으면 null.
 Future<User?> showNicknameSheet(BuildContext context, {LoginReason reason = LoginReason.start}) => showSheet<User>(

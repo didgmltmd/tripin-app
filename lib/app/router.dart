@@ -7,7 +7,7 @@
 // | /places         | T1·T2  | 가지 0    | NoTransitionPage(view=list|map, filter=…) — 행동 '장소 더하기' |
 // | /trips          | T3     | 가지 1    | NoTransitionPage — 행동 '새 여행 만들기' |
 // | /trips/:id      | T4     | 가지 1    | extra TripOpen.fromTicket이면 HeroFadePage, 아니면 coveredCupertinoPage(tab·focus·day·invite) |
-// | /connect        | F4     | 루트      | coveredCupertinoPage(from=start) |
+// | /connect        | F4     | 루트      | coveredCupertinoPage(from=start·recover) |
 // | /join · /link   | F2·F3  | 루트      | FlowPage(t) |
 // | /status/:kind   | X      | 루트      | FlowPage |
 // | /done           | D1~D4  | 루트      | DonePage(extra DoneState — 없으면 /places) |
@@ -172,7 +172,10 @@ GoRouter buildRouter({Uri? initialLink, String initialLocation = '/', List<Navig
       GoRoute(
         path: '/connect',
         pageBuilder: (context, state) => coveredCupertinoPage<void>(
-          ConnectScreen(fromStart: state.uri.queryParameters['from'] == 'start'),
+          ConnectScreen(
+            fromStart: const {'start', 'recover'}.contains(state.uri.queryParameters['from']),
+            recover: state.uri.queryParameters['from'] == 'recover',
+          ),
           key: state.pageKey,
           name: state.matchedLocation,
         ),

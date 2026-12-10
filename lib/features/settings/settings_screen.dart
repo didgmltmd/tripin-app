@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../copy/social_copy.dart' show socialName;
 import '../../data/providers.dart';
 import '../../ui/motion/motion.dart';
 import '../../ui/theme/tokens.dart';
@@ -28,6 +29,7 @@ import 'settings_actions.dart';
 import 'settings_copy.dart';
 import 'settings_rows.dart';
 import 'settings_spec.dart';
+import 'social_link_row.dart';
 
 /// 라우트 경로
 const kSettingsPath = '/settings';
@@ -138,14 +140,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return switch (item) {
       SettingsProfileItem() => ProfileHeader(
           nickname: s.user?.nickname ?? '',
-          caption: methodCaption(methods: s.methods, providers: s.providers),
+          caption: methodCaption(methods: s.methods),
         ),
       SettingsStampsItem() => StampStrip(links: s.links, play: _playStamps),
       SettingsSoonItem(:final id) => SoonRow(id),
+      final SettingsSocialItem p => SocialLinkRow(key: ValueKey(p.provider), provider: p.provider, connected: p.connected(env)),
       final SettingsProviderItem p => p.connected(env)
           ? SettingsRow(
               leading: ProviderMark(p.provider, size: 22, color: TripinColors.of(context).text1),
-              label: '${kProviderName[p.provider]} 계정',
+              label: '${socialName(p.provider)} 계정',
               value: kProviderConnected,
             )
           : SoonRow(p.soon),

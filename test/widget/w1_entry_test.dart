@@ -162,6 +162,7 @@ void main() {
       await tester.tap(find.text('시작하기'));
       await tester.pumpAndSettle();
       expect(find.byType(AppSheetBody), findsOneWidget);
+      await chooseNickname(tester);
       await tester.enterText(find.byType(EditableText), '새 친구');
       await tester.pump();
       await tester.tap(find.descendant(of: find.byType(AppSheetBody), matching: find.text('시작하기')));

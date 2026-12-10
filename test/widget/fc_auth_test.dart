@@ -28,19 +28,26 @@ void main() {
     expect(RouteWatch.root.popups, isEmpty);
   });
 
-  testWidgets('로그아웃: A2 시트(제목·보조·도움·다른 방법 준비 중 2줄) → 닉네임 → [시작하기] → user + success 햅틱', (tester) async {
+  testWidgets('로그아웃: A2 고르기(제목·보조·Apple·Google·닉네임으로 시작하기·카카오 준비 중) → 닉네임 단계 → [시작하기] → user + success 햅틱', (tester) async {
     final rec = recordHaptics(tester);
     final app = await pumpApp(tester, loggedIn: false);
     expect(app.location, '/onboarding');
     User? u;
     unawaited(requireLogin(app.rootContext, LoginReason.view).then((v) => u = v));
     await tester.pumpAndSettle();
-    expect(find.text(loginTitle(LoginReason.view)), findsOneWidget);
-    expect(find.text(loginSub(LoginReason.view)), findsOneWidget);
-    expect(find.text(kNewAccountNote), findsOneWidget);
+    expect(find.text(loginTitle(LoginReason.view, noSocial: false)), findsOneWidget);
+    expect(findText(kLoginChoiceSub), findsOneWidget);
+    expect(find.text('Apple로 계속하기'), findsOneWidget);
+    expect(find.text('Google로 계속하기'), findsOneWidget);
+    expect(find.text(kNicknameStart), findsOneWidget);
     expect(find.text('다른 방법'), findsOneWidget);
     expect(find.text('카카오로 시작하기'), findsOneWidget);
-    expect(find.text('Google로 시작하기'), findsOneWidget);
+    expect(find.text('Google로 시작하기'), findsNothing, reason: 'Google은 준비 중이 아님');
+    expect(find.text(kRecoverEntry), findsNothing, reason: '인스타로 찾기는 시작하기(start)에서만');
+    expect(find.byType(EditableText), findsNothing, reason: '고르기 단계에는 입력칸·키보드 없음');
+    await chooseNickname(tester);
+    expect(find.text(kNicknameTitle), findsOneWidget);
+    expect(find.text(kNewAccountNote), findsOneWidget);
     // 빈 값이면 [시작하기] 꺼짐
     await tester.tap(find.descendant(of: find.byType(AppSheetBody), matching: find.text('시작하기')));
     await tester.pump();
@@ -61,6 +68,7 @@ void main() {
     unawaited(requireLogin(app.rootContext, LoginReason.start));
     await tester.pumpAndSettle();
     app.api.failNext('POST', '/signup', status: 400, error: 'nickname required');
+    await chooseNickname(tester);
     await tester.enterText(find.byType(EditableText), 'x');
     await tester.pump();
     await tester.tap(find.descendant(of: find.byType(AppSheetBody), matching: find.text('시작하기')));
@@ -89,6 +97,8 @@ void main() {
     unawaited(app.api.loginAgain());
     await tester.pumpAndSettle();
     expect(find.text(loginTitle(LoginReason.expired)), findsOneWidget);
+    // 닉네임 단계로 가면 '새 계정이 만들어져요'(예전 계정은 Apple·Google로)
+    await chooseNickname(tester);
     expect(find.text(kNewAccountNote), findsOneWidget);
     await tester.tapAt(const Offset(195, 120));
     await tester.pumpAndSettle();

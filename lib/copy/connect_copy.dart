@@ -15,3 +15,23 @@ const kConnectGuideFallback = '안 열리면 아래 코드를 DM으로 보내도
 
 /// 안내 줄 — 서비스 계정을 모를 때([코드 복사]만 있음): 코드를 DM으로 보내는 길만
 String connectGuideCodeOnly(String? account) => '${accountTo(account)} 아래 코드를 DM으로 보내고, 안내대로 하면 연결돼요';
+
+// ---------- 찾기 모드(/connect?from=recover — 로그인 시트 '인스타로 찾기'로 막 만든 빈 계정) ----------
+// 서버 되찾기(백엔드 #86)는 코드를 '글로' 보낼 때만 열린다(ig.me ?ref= 링크로 보내면 보통 연결만 됨). 그래서 이 모드의 주 버튼은
+// ref 없는 DM 열기이고, 안내는 코드를 붙여 넣어 보내라고 말한다. 인스타가 예전 계정에 붙어 있으면 트리핀 DM에 [예전 계정으로 돌아가기]가 온다.
+
+const kConnectRecoverTitle = '인스타로 예전 계정을 찾아요';
+
+/// 주 버튼(코드 복사 + ref 없는 DM 열기)
+const kConnectOpenDm = '인스타 DM 열기';
+
+/// 안내 줄(서비스 계정을 앎)
+String connectRecoverGuide(String? account) =>
+    "'$kConnectOpenDm'를 누르면 코드가 복사돼요. ${igName(account)}에게 코드를 붙여 넣어 보내고, [예전 계정으로 돌아가기]를 누르면 돼요";
+
+/// 안내 줄(서비스 계정을 모름)
+String connectRecoverGuideCodeOnly(String? account) =>
+    '${accountTo(account)} 아래 코드를 직접 입력해 보내고, [예전 계정으로 돌아가기]를 누르면 돼요';
+
+/// 안내 아래 보조 줄
+const kConnectRecoverNote = '예전 계정이 없으면 이 계정에 인스타가 연결돼요';

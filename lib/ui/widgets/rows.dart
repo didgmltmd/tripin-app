@@ -2,9 +2,11 @@
 // RowGroup = 소제목 + 줄 묶음 — 안의 준비 중 줄이 모두 숨으면 소제목까지 빠진다(MaybeShown).
 import 'package:flutter/widgets.dart';
 import 'package:path_drawing/path_drawing.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart' show AppleLogoPainter;
 
 import '../../copy/soon.dart';
 import '../icons/tripin_icon.dart';
+import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
 import '../theme/tripin_colors.dart';
 import '../theme/tripin_text.dart';
@@ -266,23 +268,27 @@ const _googleD = [
 ];
 
 class ProviderMark extends StatelessWidget {
-  const ProviderMark(this.name, {super.key, this.size = 20, required this.color});
+  const ProviderMark(this.name, {super.key, this.size = 20, required this.color, this.brand = false});
 
-  /// 'kakao' 또는 'google'
+  /// 'kakao' · 'google' · 'apple'
   final String name;
   final double size;
   final Color color;
 
+  /// Google 'G'를 네 색 그대로(로그인 버튼·설정 연결 줄). false면 한 색(준비 중 줄).
+  final bool brand;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: SizedBox.square(dimension: size, child: CustomPaint(painter: _MarkPainter(name, color))),
+        child: SizedBox.square(dimension: size, child: CustomPaint(painter: _MarkPainter(name, color, brand))),
       );
 }
 
 class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.name, this.color);
+  const _MarkPainter(this.name, this.color, this.brand);
   final String name;
   final Color color;
+  final bool brand;
 
   static final _kakao = parseSvgPathData(_kakaoD);
   static final _google = [for (final d in _googleD) parseSvgPathData(d)];
@@ -293,14 +299,19 @@ class _MarkPainter extends CustomPainter {
     if (name == 'kakao') {
       canvas.scale(size.width / 24);
       canvas.drawPath(_kakao, p);
+    } else if (name == 'apple') {
+      // Apple 로고(SDK 패키지의 그리기 — 상자 안 폭을 조금 줄여 글자 높이와 맞춤)
+      final w = size.width * 0.82;
+      canvas.translate((size.width - w) / 2, 0);
+      AppleLogoPainter(color: color).paint(canvas, Size(w, size.height));
     } else {
       canvas.scale(size.width / 48);
-      for (final g in _google) {
-        canvas.drawPath(g, p);
+      for (final (i, g) in _google.indexed) {
+        canvas.drawPath(g, brand ? (Paint()..color = BrandColors.googleMark[i]) : p);
       }
     }
   }
 
   @override
-  bool shouldRepaint(_MarkPainter old) => old.name != name || old.color != color;
+  bool shouldRepaint(_MarkPainter old) => old.name != name || old.color != color || old.brand != brand;
 }

@@ -55,16 +55,21 @@ void main() {
   test('준비 중(SOON) 표 + 앱 줄(kAppOnlySoon) + tripMenuSoon', () {
     final soon = m(web['soon']);
     for (final e in soon.entries) {
+      // 웹 표에 있었지만 앱에서 실제 기능이 된 줄(google-login — 로그인 시트 [Google로 계속하기])은 목록에서 빠짐
+      if (kReleasedSoonWires.contains(e.key)) {
+        expect(SoonId.values.where((s) => s.wire == e.key), isEmpty, reason: e.key);
+        continue;
+      }
       final id = SoonId.values.firstWhere((s) => s.wire == e.key);
       expect(kAppOnlySoon.contains(id), isFalse, reason: e.key);
       expect(kSoon[id]!.label, m(e.value)['label'], reason: e.key);
       expect(kSoon[id]!.icon, m(e.value)['icon'], reason: e.key);
     }
     // 웹 표 + 앱 줄 = 전부, 모든 id에 글자가 있음
-    expect(SoonId.values.length, soon.length + kAppOnlySoon.length);
+    expect(kReleasedSoonWires.every(soon.containsKey), isTrue, reason: '실제 기능이 된 줄은 웹 표에 있던 글자');
+    expect(SoonId.values.length, soon.length - kReleasedSoonWires.length + kAppOnlySoon.length);
     expect(kSoon.keys.toSet(), SoonId.values.toSet());
     expect(kSoon[SoonId.kakaoLink]!.label, '카카오 계정 연결');
-    expect(kSoon[SoonId.googleLink]!.label, 'Google 계정 연결');
     expect(kSoon[SoonId.accountDelete]!.label, '계정 삭제');
     expect(kSoon[SoonId.dataExport]!.label, '내 데이터 내보내기');
     expect(kSoonTag, web['soonTag']);

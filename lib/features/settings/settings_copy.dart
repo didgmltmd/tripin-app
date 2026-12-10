@@ -1,4 +1,5 @@
 // 설정 화면 문구·주소(로드맵 2026-12-08 '설정 9묶음'). 줄 이름은 표(settings_spec.dart)가 이 상수를 쓴다.
+import '../../copy/social_copy.dart' show kSocialConnected;
 
 /// 화면 제목
 const kSettingsTitle = '설정';
@@ -30,10 +31,11 @@ const kSectionDev = '개발';
 
 // ---------- 프로필(계정 보호) ----------
 /// 닉네임 계정(소셜 수단 없음)에게 늘 보이는 계정 잃음 경고. '준비 중' 숨김과 상관없이 프로필 카드 아래에 둔다(settings_spec.dart).
-const kNickAccountNote = '닉네임 계정은 로그아웃하거나 휴대폰을 바꾸면 다시 들어올 수 없어요.';
+/// 아래 '로그인 수단'에서 Apple·Google을 붙이도록 민다(그 줄은 준비 중이 아니라 늘 보임).
+const kNickAccountNote = '닉네임 계정은 로그아웃하거나 휴대폰을 바꾸면 다시 들어올 수 없어요. 아래에서 Apple이나 Google을 연결해 두세요.';
 
-// ---------- 로그인 수단 ----------
-const kProviderConnected = '연결됨';
+// ---------- 로그인 수단(Apple·Google 줄 문구는 copy/social_copy.dart) ----------
+const kProviderConnected = kSocialConnected;
 
 // ---------- 화면(iPhone 설정을 따르는 값 — 앱 안에서 바꾸지 않음) ----------
 const kDarkMode = '다크 모드';

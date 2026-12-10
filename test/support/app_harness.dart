@@ -17,7 +17,9 @@ import 'package:tripin/app/app.dart';
 import 'package:tripin/app/deep_links.dart';
 import 'package:tripin/app/router.dart';
 import 'package:tripin/app/shell.dart';
+import 'package:tripin/copy/login_copy.dart' show kNicknameStart;
 import 'package:tripin/data/providers.dart';
+import 'package:tripin/platform/native_auth.dart' show nativeAuthProvider;
 import 'package:tripin/util/prefs.dart';
 
 import 'fake_api.dart';
@@ -31,6 +33,9 @@ class AppHarness {
   final GoRouter router;
   final ProviderContainer container;
   final StreamController<Uri> _links;
+
+  /// 가짜 기기 로그인 SDK(pumpApp이 넣은 것)
+  FakeNativeAuth get nativeAuth => container.read(nativeAuthProvider) as FakeNativeAuth;
 
   NavigatorState get rootNav => AppNav.rootKey.currentState!;
   NavigatorState branchNav(int i) => AppNav.branchKeys[i].currentState!;
@@ -69,6 +74,12 @@ class AppHarness {
   }
 }
 
+/// 로그인 시트 고르기 단계 → [닉네임으로 시작하기](닉네임 입력칸이 나옴 — 자동 포커스)
+Future<void> chooseNickname(WidgetTester tester) async {
+  await tester.tap(find.text(kNicknameStart));
+  await settle(tester);
+}
+
 /// pumpAndSettle과 같되 배경 루프(장면·구름 — 끝나지 않는 움직임)가 있어도 max 뒤에 멈춘다.
 Future<void> settle(WidgetTester tester, {Duration max = const Duration(seconds: 3)}) async {
   var t = Duration.zero;
@@ -94,6 +105,7 @@ Future<AppHarness> pumpApp(
   bool settleFirst = true,
   bool liveTyping = false,
   List<NavigatorObserver> extraObservers = const [],
+  FakeNativeAuth? nativeAuth,
 }) async {
   setPhone(tester, size: size, padding: padding);
   final a = api ?? FakeApi.fromFixtures(loggedIn: loggedIn);
@@ -103,7 +115,7 @@ Future<AppHarness> pumpApp(
   addTearDown(links.close);
   final container = ProviderContainer(
     overrides: [
-      ...fakeDataOverrides(a, prefs: prefs, liveTyping: liveTyping),
+      ...fakeDataOverrides(a, prefs: prefs, liveTyping: liveTyping, nativeAuth: nativeAuth ?? FakeNativeAuth()),
       signOutUiProvider.overrideWithValue(defaultSignOutUi),
     ],
   );

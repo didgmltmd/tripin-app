@@ -16,7 +16,6 @@ bool soonShown(SoonId id) => debugShowSoon ?? kShowSoon;
 
 enum SoonId {
   kakaoLogin('kakao-login'),
-  googleLogin('google-login'),
   googleMapsImport('google-maps-import'),
   screenshotSave('screenshot-save'),
   notifications('notifications'),
@@ -32,7 +31,6 @@ enum SoonId {
   kakaoShare('kakao-share'),
   // 앱에서 더한 줄
   kakaoLink('kakao-link'),
-  googleLink('google-link'),
   accountDelete('account-delete'),
   dataExport('data-export');
 
@@ -43,7 +41,11 @@ enum SoonId {
 }
 
 /// 앱에서 더한 줄(웹 SOON 표에 없음)
-const Set<SoonId> kAppOnlySoon = {SoonId.kakaoLink, SoonId.googleLink, SoonId.accountDelete, SoonId.dataExport};
+const Set<SoonId> kAppOnlySoon = {SoonId.kakaoLink, SoonId.accountDelete, SoonId.dataExport};
+
+/// 웹 SOON 표에 있었지만 앱에서 실제 기능이 된 줄(웹 글자). 'google-login' = 로그인 시트 [Google로 계속하기](2026-12-10).
+/// 앱 줄이던 'google-link'(설정 Google 계정 연결)도 같은 날 실제 줄(settings/social_link_row.dart)이 되어 목록에서 뺐다.
+const Set<String> kReleasedSoonWires = {'google-login'};
 
 /// 줄 하나: 글자 + 회색 아이콘(아이콘 이름 또는 공급자 마크 'kakao'·'google').
 typedef SoonItem = ({String label, String icon});
@@ -51,7 +53,6 @@ typedef SoonItem = ({String label, String icon});
 const Map<SoonId, SoonItem> kSoon = {
   // 로그인 시트 '다른 방법'
   SoonId.kakaoLogin: (label: '카카오로 시작하기', icon: 'kakao'),
-  SoonId.googleLogin: (label: 'Google로 시작하기', icon: 'google'),
   // 장소 더하기 시트(저장 방법)
   SoonId.googleMapsImport: (label: '구글맵 저장 목록 가져오기', icon: 'download'),
   SoonId.screenshotSave: (label: '스크린샷 자동 저장', icon: 'image'),
@@ -74,9 +75,8 @@ const Map<SoonId, SoonItem> kSoon = {
   SoonId.autoChecklist: (label: '일정에 맞춰 준비물 채우기', icon: 'list-checks'),
   // 함께하는 사람 시트
   SoonId.kakaoShare: (label: '카카오톡으로 보내기', icon: 'message'),
-  // 앱: 설정 '로그인 수단'(그 공급자로 아직 가입하지 않았을 때)
+  // 앱: 설정 '로그인 수단'(카카오로 아직 가입하지 않았을 때 — Apple·Google은 실제 연결 줄)
   SoonId.kakaoLink: (label: '카카오 계정 연결', icon: 'kakao'),
-  SoonId.googleLink: (label: 'Google 계정 연결', icon: 'google'),
   // 앱: 설정 맨 아래(백엔드 계정 삭제 API가 생기면 2단 확인 흐름 — features/settings/account_delete.dart)
   SoonId.accountDelete: (label: '계정 삭제', icon: 'trash'),
   // 앱: 설정 '내 데이터'(백엔드 내보내기 API가 생기면 바꿈)

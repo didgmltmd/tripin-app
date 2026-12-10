@@ -41,6 +41,17 @@ void main() {
       await _shot(tester, 'fc_login_sheet_$tag');
     });
 
+    // 같은 시트의 닉네임 단계(높이 그대로 — 키보드 없이 그린 모습)
+    testWidgets('A2 닉네임 단계 $tag', (tester) async {
+      final app = await pumpApp(tester, loggedIn: false, themeMode: mode);
+      unawaited(showLoginSheet(app.rootContext, LoginReason.view));
+      await tester.pumpAndSettle();
+      await chooseNickname(tester);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await _shot(tester, 'fc_login_nickname_$tag');
+    });
+
     testWidgets('확인 시트 $tag', (tester) async {
       final app = await pumpApp(tester, themeMode: mode);
       unawaited(showConfirmSheet(app.rootContext, title: '로그아웃할까요?', sub: '닉네임 계정은 로그아웃하면 다시 들어올 수 없어요.', confirm: '로그아웃', danger: true));

@@ -71,7 +71,8 @@ void main() {
     expect(app.location, '/onboarding');
     await app.link(Uri.parse('tripin://trips/1'));
     expect(app.location, '/onboarding');
-    expect(find.text(loginTitle(LoginReason.viewTrip)), findsOneWidget);
+    expect(find.text(loginTitle(LoginReason.viewTrip, noSocial: false)), findsOneWidget);
+    await chooseNickname(tester);
     await tester.enterText(find.byType(EditableText), '새 친구');
     await tester.pump();
     await tester.tap(find.descendant(of: find.byType(AppSheetBody), matching: find.text('시작하기')));
@@ -132,6 +133,6 @@ void main() {
   testWidgets('차가운 시작(로그아웃): trips/1 → 온보딩 위 로그인 시트', (tester) async {
     final app = await pumpApp(tester, loggedIn: false, initialLink: Uri.parse('tripin://trips/1'));
     expect(app.location, '/onboarding');
-    expect(find.text(loginTitle(LoginReason.viewTrip)), findsOneWidget);
+    expect(find.text(loginTitle(LoginReason.viewTrip, noSocial: false)), findsOneWidget);
   });
 }

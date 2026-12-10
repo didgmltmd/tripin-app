@@ -6,6 +6,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:path_drawing/path_drawing.dart';
 
+import '../../copy/social_copy.dart';
 import '../../data/models/models.dart';
 import '../../ui/graphics/passport_stamp.dart';
 import '../../ui/icons/tripin_icon.dart';
@@ -18,17 +19,16 @@ import '../../util/format.dart';
 import 'settings_actions.dart';
 import 'settings_copy.dart';
 
-/// 공급자 이름(웹 PROVIDER_NAME)
-const Map<String, String> kProviderName = {'kakao': '카카오', 'google': 'Google'};
-
-/// 머리 caption: 가입 수단, 또는 닉네임 계정에 소셜 연결 권유(키가 있을 때) — 웹 methodCaption 그대로
-String methodCaption({required List<String> methods, required Map<String, bool> providers}) {
-  final social = methods.where((m) => m == 'kakao' || m == 'google').toList();
-  if (social.isNotEmpty) return social.map((p) => '${kProviderName[p]} 계정').join(' · ');
-  if (providers['kakao'] ?? false) return '카카오 계정을 연결하면 다른 기기에서도 이어 써요';
-  if (providers['google'] ?? false) return 'Google 계정을 연결하면 다른 기기에서도 이어 써요';
-  return '닉네임으로 가입했어요';
+/// 머리 caption: 붙은 로그인 수단('Apple 계정 · Google 계정'), 없으면(닉네임 계정) 앱에서 붙일 수 있는 Apple·Google을 권함.
+/// (웹 methodCaption은 서버 providers 표를 봤지만, 앱은 Apple·Google을 늘 붙일 수 있고 카카오는 아직 못 붙여 권하지 않는다)
+String methodCaption({required List<String> methods}) {
+  final social = methods.where(kSocialName.containsKey).toList();
+  if (social.isNotEmpty) return social.map((p) => '${socialName(p)} 계정').join(' · ');
+  return kNickMethodCaption;
 }
+
+/// 닉네임 계정 머리 caption
+const kNickMethodCaption = 'Apple이나 Google을 연결하면 다른 기기에서도 이어 써요';
 
 /// epoch ms → 'YYYY.MM.DD'(기기 시간대)
 String linkStampDate(int epochMs) {
