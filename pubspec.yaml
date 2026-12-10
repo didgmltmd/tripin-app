@@ -31,6 +31,8 @@ dependencies:
   package_info_plus: ^10.2.2       # User-Agent에 앱 버전
   collection: ^1.19.1
   crypto: ^3.0.8                   # 디스크 캐시 파일 이름(sha1)
+  sign_in_with_apple: ^8.1.0       # Apple 로그인(identityToken + nonce — platform/native_auth.dart)
+  google_sign_in: ^7.2.0           # Google 로그인 idToken(7.x: GoogleSignIn.instance.initialize + authenticate)
 
 dev_dependencies:
   flutter_test:

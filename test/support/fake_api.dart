@@ -19,8 +19,13 @@ import 'package:tripin/data/cache/resource_cache.dart';
 import 'package:tripin/data/offline.dart';
 import 'package:tripin/data/poll/poller.dart';
 import 'package:tripin/data/providers.dart';
+import 'package:tripin/platform/native_auth.dart';
+
+import 'fake_native_auth.dart';
 import 'package:tripin/util/clock.dart';
 import 'package:tripin/util/prefs.dart';
+
+export 'fake_native_auth.dart';
 
 typedef J = Map<String, Object?>;
 
@@ -128,6 +133,32 @@ class FakeApi extends ApiClient {
   void addLink(String token, J body) => _links[token] = body;
   void setConnectStatus(String code, String status) => _connect[code] = status;
 
+  // ---------- 소셜 로그인(POST /auth/:provider/native) ----------
+  // 가짜 토큰: 'ok:<subject>'만 통과(그 밖은 401). apple은 nonce가 비면 401. 설정 안 된 공급자는 503(서버 문구 그대로).
+
+  /// 서버에 설정된 공급자(운영 2026-12-10처럼 Apple이 아직 없으면 remove('apple'))
+  final nativeConfigured = <String>{'google', 'apple'};
+  final _identities = <String, J>{};
+  final _userLinks = <int, List<Object?>>{};
+
+  /// 그 로그인이 이미 붙은 계정을 둔다(409·예전 계정으로 로그인 시험). links: 그 계정의 인스타 연결
+  void addIdentity(String provider, String subject, J user, {List<Object?> links = const []}) {
+    _identities['$provider:$subject'] = user;
+    _userLinks[user['id']! as int] = links;
+  }
+
+  List<String> _methodsOf(Object? userId) => [
+        for (final e in _identities.entries)
+          if (e.value['id'] == userId) e.key.split(':').first,
+      ];
+
+  // ---------- 인스타 되찾기(백엔드 #86) ----------
+  final _recoveries = <String, ({J user, String? username, List<Object?> links, List<J>? saves})>{};
+
+  /// 이 코드 상태를 물으면 서버가 세션을 예전 계정(user)으로 옮긴 것처럼 linked + recovered를 준다(saves를 주면 서버 저장 목록도 그 계정 것으로).
+  void recoverOnStatus(String code, J user, {String? username, List<Object?> links = const [], List<J>? saves}) =>
+      _recoveries[code] = (user: user, username: username, links: links, saves: saves);
+
   @override
   Future<RawResponse> send(String path, {required String method, Object? body, CancelToken? cancel}) async {
     calls.add(FakeCall(method, path, body));
@@ -163,6 +194,27 @@ class FakeApi extends ApiClient {
       _session = {..._session, 'user': user, 'links': <Object?>[], 'methods': <Object?>[]};
       return (200, {'user': user});
     }
+    if (method == 'POST' && seg.length == 3 && seg[0] == 'auth' && seg[2] == 'native') {
+      final p = seg[1];
+      const names = {'google': '구글', 'kakao': '카카오', 'apple': 'Apple'};
+      if (!names.containsKey(p)) return _err(404, '지원하지 않는 로그인이에요');
+      if (!nativeConfigured.contains(p)) return _err(503, '${names[p]} 로그인이 아직 설정되지 않았어요');
+      final b = body ?? const <String, Object?>{};
+      final token = b[p == 'google' ? 'idToken' : 'identityToken'] as String?;
+      final nonceOk = p != 'apple' || ((body?['nonce'] as String?) ?? '').isNotEmpty;
+      if (token == null || !token.startsWith('ok:') || !nonceOk) return _err(401, '로그인을 확인하지 못했어요');
+      final key = '$p:${token.substring(3)}';
+      final owner = _identities[key];
+      if (me != null && owner != null && owner['id'] != me['id']) return _err(409, '이미 다른 계정에 연결된 로그인이에요');
+      final J user = owner ?? (me != null ? me.cast<String, Object?>() : {'id': _nextId++, 'nickname': (body?['name'] as String?) ?? '여행자'});
+      _identities[key] = {'id': user['id'], 'nickname': user['nickname']};
+      if (me != null) {
+        _session = {..._session, 'methods': _methodsOf(me['id'])};
+        return (200, {'user': user, 'linked': true});
+      }
+      _session = {..._session, 'user': user, 'links': _userLinks[user['id']] ?? <Object?>[], 'methods': _methodsOf(user['id'])};
+      return (200, {'user': user, 'linked': false});
+    }
     if (method == 'POST' && path == '/logout') {
       _session = {..._session, 'user': null, 'links': <Object?>[], 'methods': <Object?>[]};
       return (200, {'ok': true});
@@ -196,6 +248,16 @@ class FakeApi extends ApiClient {
     }
     if (method == 'GET' && seg.length == 2 && seg[0] == 'connect-code') {
       if (needUser() case final e?) return e;
+      final rec = _recoveries.remove(Uri.decodeComponent(seg[1]));
+      if (rec != null) {
+        _session = {..._session, 'user': rec.user, 'links': rec.links, 'methods': _methodsOf(rec.user['id'])};
+        if (rec.saves != null) {
+          _saves
+            ..clear()
+            ..addAll(rec.saves!);
+        }
+        return (200, {'status': 'linked', 'username': rec.username, 'recovered': true, 'recoveredUserId': rec.user['id']});
+      }
       return (200, {'status': _connect[Uri.decodeComponent(seg[1])] ?? 'invalid', 'username': null});
     }
 
@@ -391,9 +453,18 @@ class FakeApi extends ApiClient {
 
 /// FakeApi 하나로 데이터 계층 공급자를 모두 채운다(위젯 시험 공통). poller는 isEditing 없이(바인딩 무관).
 /// liveTyping이면 앱과 같은 '입력 중' 판정(platform/keyboard.dart userIsTyping)을 쓴다(키보드·포커스 시험).
-List<Override> fakeDataOverrides(FakeApi api, {Prefs? prefs, Poller? poller, ResourceCache? cache, bool liveTyping = false}) {
+List<Override> fakeDataOverrides(
+  FakeApi api, {
+  Prefs? prefs,
+  Poller? poller,
+  ResourceCache? cache,
+  bool liveTyping = false,
+  NativeAuth? nativeAuth,
+}) {
   final c = cache ?? fakeCache(api);
   return [
+    // 기기 로그인 SDK는 위젯 시험에 없다 — 늘 가짜(시험이 FakeNativeAuth로 결과를 정함)
+    nativeAuthProvider.overrideWithValue(nativeAuth ?? FakeNativeAuth()),
     apiProvider.overrideWithValue(api),
     cacheProvider.overrideWithValue(c),
     pollerProvider.overrideWithValue(

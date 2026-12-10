@@ -42,6 +42,22 @@ void main() {
     expect(p, isNot(contains('com.tripin.tripin')));
   });
 
+  test('소셜 로그인(2026-12-10): GIDClientID = 앱 Env 값 · 뒤집은 클라이언트 ID URL 스킴(기존 tripin 스킴 유지) · Sign in with Apple 권한', () {
+    const clientId = '85590917328-676c6774h69o303gj0vhfj67q392sbmq.apps.googleusercontent.com';
+    expect(RegExp('<key>GIDClientID</key>\\s*<string>${RegExp.escape(clientId)}</string>').hasMatch(plist), isTrue);
+    final env = File('lib/config/env.dart').readAsStringSync();
+    expect(env, contains("defaultValue: '$clientId'"), reason: '앱이 넘기는 clientId와 Info.plist가 같아야 함');
+    final types = RegExp(r'<key>CFBundleURLTypes</key>\s*<array>([\s\S]*?)</array>\s*<key>CFBundleVersion').firstMatch(plist)![1]!;
+    expect(types, contains('<string>tripin</string>'));
+    expect(types, contains('<string>com.googleusercontent.apps.85590917328-676c6774h69o303gj0vhfj67q392sbmq</string>'));
+    final ent = File('ios/Runner/Runner.entitlements').readAsStringSync();
+    expect(RegExp(r'<key>com\.apple\.developer\.applesignin</key>\s*<array>\s*<string>Default</string>\s*</array>').hasMatch(ent), isTrue);
+    final p = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    // Runner 세 구성(Debug·Release·Profile) 모두, 시험 대상(RunnerTests)에는 없음
+    expect(RegExp(r'CODE_SIGN_ENTITLEMENTS = Runner/Runner\.entitlements;').allMatches(p).length, 3);
+    expect(p, contains('path = Runner.entitlements;'));
+  });
+
   test('AppDelegate: 햅틱 채널 등록', () {
     final s = File('ios/Runner/AppDelegate.swift').readAsStringSync();
     expect(s, contains('registrar(forPlugin: "TripinHaptics")'));

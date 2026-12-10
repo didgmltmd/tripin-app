@@ -1,6 +1,7 @@
 // 흐름 화면 응답: DM 링크(/link)·옮기기·연결 코드·초대(/join).
 import 'json.dart';
 import 'save.dart';
+import 'session.dart' show User;
 import 'trip.dart';
 
 /// GET /link/:token
@@ -112,17 +113,37 @@ class ConnectCode implements JsonModel {
 
 /// GET /connect-code/:code
 class ConnectStatus implements JsonModel {
-  const ConnectStatus({required this.status, this.username});
+  const ConnectStatus({required this.status, this.username, this.recovered = false});
 
-  factory ConnectStatus.fromJson(Json j) =>
-      ConnectStatus(status: asString(j['status'], 'invalid'), username: asStringOrNull(j['username']));
+  factory ConnectStatus.fromJson(Json j) => ConnectStatus(
+        status: asString(j['status'], 'invalid'),
+        username: asStringOrNull(j['username']),
+        recovered: j['status'] == 'linked' && asBool(j['recovered']),
+      );
 
   /// pending|linked|expired|invalid
   final String status;
   final String? username;
 
+  /// 인스타 되찾기로 끝남(백엔드 #86): 서버가 이 기기 세션을 그 인스타가 붙은 예전 계정으로 옮겼다(코드를 만든 빈 새 계정은 지워짐).
+  /// 앱은 세션·캐시를 예전 계정 것으로 바꿔야 한다(actions.adoptSession).
+  final bool recovered;
+
   @override
-  Json toJson() => {'status': status, 'username': username};
+  Json toJson() => {'status': status, 'username': username, if (recovered) 'recovered': true};
+}
+
+/// POST /auth/:provider/native — linked: 로그인돼 있던 계정에 그 수단을 붙임(true) / 그 수단의 계정으로 로그인·새로 만듦(false)
+class NativeLoginResult implements JsonModel {
+  const NativeLoginResult({required this.user, required this.linked});
+
+  factory NativeLoginResult.fromJson(Json j) => NativeLoginResult(user: User.fromJson(reqMap(j, 'user')), linked: asBool(j['linked']));
+
+  final User user;
+  final bool linked;
+
+  @override
+  Json toJson() => {'user': user.toJson(), 'linked': linked};
 }
 
 /// GET /join/:token

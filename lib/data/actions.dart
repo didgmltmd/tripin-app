@@ -415,6 +415,27 @@ class TripinActions {
     return ref.read(sessionProvider).user ?? user;
   }
 
+  /// 소셜 로그인·연결(Apple·Google 앱 SDK 토큰 — platform/native_auth.dart). 로그아웃 상태면 그 수단의 계정으로 로그인(없으면 새로 만듦),
+  /// 로그인 상태면 지금 계정에 붙인다(그 수단이 다른 계정 것이면 409 그대로 던짐). 성공하면 adoptSession.
+  Future<NativeLoginResult> nativeLogin(String provider, Map<String, Object?> body) async {
+    final r = await api.nativeLogin(provider, body);
+    await adoptSession();
+    return r;
+  }
+
+  /// 이 기기 세션이 가리키는 계정이 바뀌었을 수 있을 때(소셜 로그인·연결, 인스타 되찾기 — 서버가 세션을 예전 계정으로 옮김):
+  /// 세션을 다시 확인하고, 계정이 바뀌었으면 위치 찾기를 모두 풀고 보이는 자원(저장·여행·열린 여행)을 새 계정 것으로 다시 받는다.
+  /// (캐시 비우기·이미지 캐시 비우기는 SessionController.refresh가 계정이 바뀌면 함께 한다 — 옛 계정 값이 한 프레임도 남지 않게)
+  Future<void> adoptSession() async {
+    final before = ref.read(sessionProvider).user?.id;
+    await ref.read(sessionProvider.notifier).refresh();
+    final after = ref.read(sessionProvider).user?.id;
+    if (before != null && after != before) {
+      _relocating.stopAll();
+      unawaited(cache.refetchActive());
+    }
+  }
+
   /// 로그아웃: logout → relocating 모두 풀기 → 캐시 비움 → 세션 비움 → sid 지움 → 이미지·응답 디스크 캐시 지움
   /// → 기기 설정 정리 → 화면 쪽 정리(열린 시트 닫기 → go('/onboarding') → 토스트 '로그아웃했어요', signOutUiProvider).
   Future<void> signOut() async {

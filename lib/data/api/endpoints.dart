@@ -25,6 +25,17 @@ extension TripinEndpoints on ApiClient {
         parse: (j) => User.fromJson(reqMap(asMap(j), 'user')),
       );
 
+  /// 25. 앱 SDK 토큰으로 로그인·연결(provider 'apple'|'google' — 본문은 platform/native_auth.dart). JSON으로만 보낸다(서버가 로그인 CSRF를 막음).
+  /// 로그인돼 있으면 지금 계정에 붙이고(linked true — 그 수단이 다른 계정 것이면 409), 아니면 그 수단의 계정으로 로그인·새로 만들고 set-cookie sid.
+  /// 401(토큰 거절)은 '세션 끊김'이 아니므로 다시 로그인 시트를 열지 않는다(auth none). 503(서버 설정 없음)·502는 서버 문구 그대로 던진다.
+  Future<NativeLoginResult> nativeLogin(String provider, Map<String, Object?> body) => call(
+        '/auth/${_enc(provider)}/native',
+        method: 'POST',
+        body: body,
+        auth: ApiAuth.none,
+        parse: (j) => NativeLoginResult.fromJson(asMap(j)),
+      );
+
   /// 5.
   Future<void> logout() => call('/logout', method: 'POST', auth: ApiAuth.none, parse: (_) {});
 
