@@ -33,6 +33,9 @@ class DiskCache {
   /// 프레임 이미지 디스크 캐시 폴더(SessionImage가 씀).
   Future<Directory> imageDir() async => Directory('${(await _cacheDir()).path}${Platform.pathSeparator}img');
 
+  /// 릴스 영상 디스크 캐시 폴더(ReelVideoStore가 씀).
+  Future<Directory> videoDir() async => Directory('${(await _cacheDir()).path}${Platform.pathSeparator}vid');
+
   /// 값 쓰기 예약(500ms 모아서 한 번). userId가 없으면(로그아웃) 쓰지 않는다.
   void scheduleWrite(ResKey k, Object? body, {required int? userId}) {
     if (userId == null) return;
@@ -112,6 +115,9 @@ class DiskCache {
 
   /// 프레임 이미지 폴더를 지운다(로그아웃).
   Future<void> clearImages() async => _deleteDir(await imageDir());
+
+  /// 릴스 영상 폴더를 지운다(로그아웃).
+  Future<void> clearVideos() async => _deleteDir(await videoDir());
 
   Future<void> _deleteDir(Directory d) async {
     try {

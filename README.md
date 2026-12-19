@@ -39,7 +39,7 @@ lib/
     auth/              A2 로그인·A3 닉네임·A4 로그아웃·requireLogin
     settings/          설정 전체 화면(장소·여행 탭 머리 줄 아바타 → /settings, 옛 A1 계정 시트를 대신함)
     places/ place/     T1 장소 목록·T2 지도·P6 장소 더하기 / V2 장소 면·M1·P3·P4·P5
-    viewer/            V1 몰입 보기(저장·notPlace·readonly 맥락, 재생 원·플레이어 시트)
+    viewer/            V1 몰입 보기(저장·notPlace·readonly 맥락, 릴스 영상 자동 재생, 재생 원·플레이어 시트)
     trips/ trip_new/   T3 여행 목록 / F1 새 여행 4단계
     trip/              T4 여행 상세 틀·R4~R6 / tabs(T4a·T4b·T4c)·V1 여행 맥락·R2·R3·R7~R9
     join/ link/ connect/ done/ status/   F2 초대장·F3 릴스 옮기기·F4 인스타 연결·D1~D4 완료·X 상태 화면
@@ -73,7 +73,7 @@ $f = "C:\Users\PC-1\.puro\envs\stable\flutter\bin\flutter.bat"; Set-Location D:\
 이 PC(Windows)에서는 iOS를 빌드하거나 실행할 수 없습니다.
 
 - `.github/workflows/app-ios.yml`(서명 없이 빌드 확인)과 `app-ios-testflight.yml`은 **파일만 있습니다**. 맥 러너는 분 단위 비용이 10배라서 주인이 승인(O10)한 뒤에만 손으로 실행합니다.
-- 햅틱 손맛, 120Hz, 웹뷰 재생, 키체인, 유니버설 링크는 TestFlight 실기기에서만 확인할 수 있습니다.
+- 햅틱 손맛, 120Hz, 릴스 영상 재생(video_player), 웹뷰 재생, 키체인, 유니버설 링크는 TestFlight 실기기에서만 확인할 수 있습니다.
 - 로그인(2026-12-10): Apple·Google 앱 SDK 토큰을 `POST /api/auth/:provider/native`로 보냅니다(`lib/platform/native_auth.dart`). Google iOS 클라이언트 ID는 `Info.plist` `GIDClientID`·URL 스킴과 `Env.googleIosClientId`가 같아야 하고, Apple은 `Runner.entitlements`(Sign in with Apple)가 필요합니다. 서버에 설정이 없는 공급자는 503 문구를 토스트로 보여 줍니다. 실제 SDK 로그인은 실기기에서만 확인할 수 있습니다.
 - 시험 빌드 진단: TestFlight(`TRIPIN_FLAVOR=beta`) 빌드는 설정 > 개발 > **진단**이 보입니다. 폴링 회차(키마다 마지막 회차·건너뛴 이유·받은 건수·마지막 오류)와 키보드·포커스·라우트 기록을 보여 주고 [복사]로 붙여 보냅니다. `--dart-define=TRIPIN_DIAG=true|false`로 켜고 끕니다(스토어 빌드는 끔).
 

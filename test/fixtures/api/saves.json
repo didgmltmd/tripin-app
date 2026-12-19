@@ -11,6 +11,7 @@
       "duration": 30,
       "createdAt": 1796604354230,
       "frames": [],
+      "videoUrl": null,
       "place": {
         "status": "found",
         "source": "ai",
@@ -52,6 +53,7 @@
       "duration": 30,
       "createdAt": 1796593554230,
       "frames": [],
+      "videoUrl": null,
       "place": {
         "status": "found",
         "source": "ai",
@@ -92,6 +94,7 @@
       "duration": 30,
       "createdAt": 1796517954230,
       "frames": [],
+      "videoUrl": null,
       "place": {
         "status": "found",
         "source": "ai",
@@ -132,6 +135,7 @@
       "duration": 30,
       "createdAt": 1796438754230,
       "frames": [],
+      "videoUrl": null,
       "place": {
         "status": "found",
         "source": "ai",
@@ -172,6 +176,7 @@
       "duration": 30,
       "createdAt": 1796341554230,
       "frames": [],
+      "videoUrl": null,
       "place": {
         "status": "found",
         "source": "ai",
@@ -212,6 +217,7 @@
       "duration": 58,
       "createdAt": 1796323554230,
       "frames": [],
+      "videoUrl": null,
       "place": {
         "status": "not_place",
         "source": "ai",

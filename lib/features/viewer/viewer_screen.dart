@@ -6,7 +6,7 @@
 // - 덮개·레일·막대는 Hero가 끝난 뒤 150ms 페이드 인, 닫기(뒤로·손가락 뒤로 가기)가 시작되면 바로 숨음. 위에 장소 면이 덮이면 150ms에 사라짐(SM18).
 // - ViewerControls: pointerDown(화면 전체 Listener) · nextIfIdle(VoiceOver면 아무것도 안 함) · next·prev·jumpTo·close.
 // - 페이지가 멈출 때마다 ctx.onSettled + onClosingTo(saveId)(SM1 — 아래 격자가 그 칸이 화면 밖이면 그때 jumpTo).
-// - 미리 받기: 지금 ±1 장의 첫 프레임을 precacheImage(화면 폭 디코드).
+// - 미리 받기: 지금 ±1 장의 첫 프레임을 precacheImage(화면 폭 디코드) + 다음 장의 영상 파일(ReelVideoStore.prefetch).
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/poll/poll_scope.dart';
 import '../../ui/icons/tripin_icon.dart';
 import '../../ui/motion/motion.dart';
+import '../../ui/reel/reel_video_store.dart';
 import '../../ui/reel/session_image.dart';
 import '../../ui/theme/theme.dart' show StatusBarRegion;
 import '../../ui/theme/tokens.dart';
@@ -201,6 +202,8 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> with TickerProvider
       if (f.isEmpty || SessionImage.recentlyFailed(f.first)) continue;
       unawaited(precacheImage(SessionImage(f.first, width: size.width, dpr: dpr), context, onError: (_, _) {}));
     }
+    // 다음 장의 영상은 미리 받아 둔다(넘기자마자 재생). 이전 장은 방금 본 것이라 이미 있다.
+    if (i + 1 < items.length) ReelVideoStore.prefetch(items[i + 1].save.videoUrl);
   }
 
   void _onPageChanged(int i) {

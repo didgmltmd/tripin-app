@@ -440,6 +440,7 @@ class TripinActions {
     if (disk != null) {
       await disk.clearResponses();
       await disk.clearImages();
+      await disk.clearVideos();
     }
     await ref.read(prefsProvider).clearOnSignOut();
     await ref.read(signOutUiProvider)();

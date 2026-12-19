@@ -24,6 +24,7 @@ dependencies:
   connectivity_plus: ^7.3.2        # 오프라인 띠 보조 신호(주 신호는 요청 실패)
   app_links: ^7.0.0                # tripin:// 딥링크(UIScene 지원)
   webview_flutter: ^4.14.1         # 인스타 임베드 플레이어 하나
+  video_player: ^2.11.1             # 서버가 받아 둔 릴스 영상(Save.videoUrl)을 몰입 보기에서 바로 재생
   webview_flutter_wkwebview: ^3.25.1  # WebKitWebViewControllerCreationParams를 직접 import(전이 의존이면 depend_on_referenced_packages info)
   path_drawing: ^1.0.1             # parseSvgPathData(웹 SVG path를 그대로 Path로)
   flutter_slidable: 4.0.3          # 준비물 행 왼쪽 밀기(G7)

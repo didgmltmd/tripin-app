@@ -19,6 +19,11 @@ bool ambientAllowed(BuildContext context) =>
     !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
     _appForeground();
 
+/// 지금 이 자리가 보이는지(앱 앞·탭 보임·덮이지 않음). '움직임 줄이기'는 보지 않는다 —
+/// 릴스 영상 재생처럼 배경 장식이 아닌 것용(움직임 줄이기면 부른 쪽이 자동 재생만 끈다). 의존을 등록한다.
+bool playbackVisible(BuildContext context) =>
+    TickerMode.valuesOf(context).enabled && !CoveredScope.isCovered(context) && _appForeground();
+
 /// State에 섞어 '배경 움직임 켜짐'이 바뀔 때 알림을 받는다(Timer로 도는 것용).
 mixin AmbientGate<W extends StatefulWidget> on State<W> {
   bool _gateOn = false;

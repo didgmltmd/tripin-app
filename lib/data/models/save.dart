@@ -146,6 +146,7 @@ class Save implements JsonModel {
     this.duration,
     this.createdAt = 0,
     this.frames = const [],
+    this.videoUrl,
     this.place = const Place(),
     this.reelUrl,
     this.embedUrl,
@@ -164,6 +165,7 @@ class Save implements JsonModel {
         duration: asIntOrNull(j['duration']),
         createdAt: asInt(j['createdAt']),
         frames: asStringList(j['frames']),
+        videoUrl: asStringOrNull(j['videoUrl']),
         place: Place.fromJson(asMap(j['place'])),
         reelUrl: asStringOrNull(j['reelUrl']),
         embedUrl: asStringOrNull(j['embedUrl']),
@@ -186,6 +188,9 @@ class Save implements JsonModel {
 
   /// '/api/saves/1/frames/0' 같은 상대 경로. 그리는 쪽이 frameUrl()로 출처를 붙인다.
   final List<String> frames;
+
+  /// '/api/saves/1/video' 같은 상대 경로. 서버가 릴스 영상을 받아 두었을 때만 있다(없으면 프레임·임베드로 보여 준다).
+  final String? videoUrl;
   final Place place;
   final String? reelUrl;
   final String? embedUrl;
@@ -204,6 +209,7 @@ class Save implements JsonModel {
         duration: duration,
         createdAt: createdAt,
         frames: frames,
+        videoUrl: videoUrl,
         place: place ?? this.place,
         reelUrl: reelUrl,
         embedUrl: embedUrl,
@@ -222,6 +228,7 @@ class Save implements JsonModel {
         'duration': duration,
         'createdAt': createdAt,
         'frames': frames,
+        'videoUrl': videoUrl,
         'place': place.toJson(),
         'reelUrl': reelUrl,
         'embedUrl': embedUrl,

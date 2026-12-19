@@ -20,6 +20,7 @@ import 'package:tripin/ui/reel/session_image.dart';
 
 import '../support/app_harness.dart';
 import '../support/fake_api.dart';
+import '../support/fake_reel_video.dart';
 import '../support/golden.dart';
 import '../support/samples.dart';
 
@@ -162,6 +163,31 @@ void main() {
     unawaited(openViewer(app.branchContext(0), saveViewerContext(filter: null, orderSaveIds: [s.id]), initialIndex: 0));
     await _load(tester, rounds: 8);
     await _shot(tester, 'w2_v1_frames');
+  });
+
+  testWidgets('V1 몰입 보기(영상): 재생 중(소리 끔) · 멈춤(소리 켬)', (tester) async {
+    installFakeReelVideo();
+    addTearDown(uninstallFakeReelVideo);
+    final api = FakeApi.fromFixtures();
+    final id = api.serverSaves.first['id'] as int;
+    api.serverSaves[0] = {
+      ...api.serverSaves[0],
+      'frames': ['/api/saves/$id/frames/0', '/api/saves/$id/frames/1', '/api/saves/$id/frames/2'],
+      'videoUrl': '/api/saves/$id/video',
+    };
+    final app = await _app(tester, api: api);
+    final s = _saves(app).firstWhere((x) => x.id == id);
+    unawaited(openViewer(app.branchContext(0), saveViewerContext(filter: null, orderSaveIds: [s.id]), initialIndex: 0));
+    await _load(tester, rounds: 8);
+    fakeReelPlayers[id]!.at(const Duration(seconds: 7));
+    await tester.pump();
+    await _shot(tester, 'w2_v1_video');
+
+    await tester.tap(find.bySemanticsLabel('소리 켜기'));
+    await tester.tapAt(const Offset(120, 420));
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    await _shot(tester, 'w2_v1_video_paused');
   });
 
   testWidgets('V1 상태 블록: 맞나요?(위치 없음 + 이름 추측)', (tester) async {

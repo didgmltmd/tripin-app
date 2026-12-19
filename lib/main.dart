@@ -14,12 +14,14 @@ import 'config/user_agent.dart';
 import 'data/bootstrap.dart';
 import 'data/providers.dart';
 import 'ui/map/paper_tile_provider.dart';
+import 'ui/reel/reel_video_store.dart';
 import 'ui/reel/session_image.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final data = await openDataLayer();
   SessionImage.configure(api: data.api, disk: data.disk);
+  ReelVideoStore.configure(api: data.api, disk: data.disk);
   try {
     final info = await PackageInfo.fromPlatform();
     PaperTileProvider.userAgent = tileUserAgent(version: info.version, build: info.buildNumber);
