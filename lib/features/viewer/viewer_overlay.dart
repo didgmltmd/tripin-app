@@ -1,7 +1,7 @@
 // 몰입 보기 덮개(명세 §7 V1 '덮개 순서·덮개 띠·상태 블록').
-// - 덮개 띠: scrim 단색(블러·그라데이션 없음). 윗변 = 종류 칩 줄 위 24(상태 블록과 무관하게 고정), 아래로 화면 끝까지.
+// - 덮개 띠: 사진·영상 위에서는 위가 투명하고 아래로 짙어지는 scrim(영상을 덩어리로 가리지 않게, 블러 없음). 윗변 = 종류 칩 줄 위 24(상태 블록과 무관하게 고정), 아래로 화면 끝까지.
 //   높이 상한 = 화면 높이 × 0.40. 넘치면 캡션 1줄 → 그래도 넘치면 캡션을 숨기고 '더보기'만(메타 줄 끝). vote 맥락은 처음부터 '더보기'만.
-//   전체 화면 포스터면 띠는 scrim 대신 종류 색 단색(포스터 면과 다른 번갈이 톤).
+//   전체 화면 포스터면 띠는 종류 색 단색(포스터 면과 다른 번갈이 톤).
 // - 내용(위→아래): 종류 칩 24 + 현지 이름 → 제목 title2 2줄 + › → 메타 1줄 → 캡션 body2 2줄 + '더보기'.
 //   옆 16, 오른쪽 84(레일과 겹치지 않음). 아래 끝 = 화면 − 아래 안전 영역 − 16(overlayFooter가 있으면 그 위 12).
 // - 상태 블록: 띠 밖(사진 위), 아래 끝 = 띠 윗변 − 12, 위로만 자람. 상태가 바뀌면 150ms 크로스페이드.
@@ -167,7 +167,17 @@ class _ViewerOverlayState extends ConsumerState<ViewerOverlay> with SingleTicker
     );
     final hasCaption = (save.caption ?? '').trim().isNotEmpty;
     final cat = c.cat(save.place.category);
-    final bandColor = widget.poster ? cat.face(alt: !widget.alt) : c.scrim;
+    // 사진·영상 위: 위 끝은 투명, 제목 줄쯤에서 글씨가 읽힐 만큼 짙어지고 아래 끝이 가장 짙다
+    final bandPaint = widget.poster
+        ? BoxDecoration(color: cat.face(alt: !widget.alt))
+        : BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [c.scrim.withValues(alpha: 0), c.scrim.withValues(alpha: 0.5), c.scrim.withValues(alpha: 0.66)],
+              stops: const [0, 0.32, 1],
+            ),
+          );
     final fg1 = c.onScrim;
     final fg2 = c.onViewer2;
     final notPlace = save.place.status == PlaceStatus.notPlace;
@@ -287,7 +297,7 @@ class _ViewerOverlayState extends ConsumerState<ViewerOverlay> with SingleTicker
     }
 
     final band = DecoratedBox(
-      decoration: BoxDecoration(color: bandColor),
+      decoration: bandPaint,
       child: Padding(
         padding: EdgeInsets.fromLTRB(kOverlaySide, kBandTopPad, kOverlaySide, mq.padding.bottom + T.s4),
         child: Column(
