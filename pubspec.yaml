@@ -34,6 +34,9 @@ dependencies:
   crypto: ^3.0.8                   # 디스크 캐시 파일 이름(sha1)
   sign_in_with_apple: ^8.1.0       # Apple 로그인(identityToken + nonce — platform/native_auth.dart)
   google_sign_in: ^7.2.0           # Google 로그인 idToken(7.x: GoogleSignIn.instance.initialize + authenticate)
+  flutter_local_notifications: ^22.3.3  # 따로 다니다 다시 만날 시각 15분 전 기기 알림(platform/meet_alarm.dart)
+  timezone: ^0.11.2                # 알림 시각(절대 시각 UTC로 건다)
+  kakao_flutter_sdk_share: ^2.1.0  # 카카오톡 공유(platform/kakao.dart — TRIPIN_KAKAO_KEY가 든 빌드만)
 
 dev_dependencies:
   flutter_test:

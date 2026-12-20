@@ -37,7 +37,9 @@ import '../../ui/widgets/toast.dart';
 import '../../util/clock.dart';
 import '../../util/format.dart';
 import 'facts/facts_sheets.dart' show showTripFacts;
+import 'more/kakao_row.dart';
 import 'more/money_sheet.dart' show kMoneyTitle, showMoneySheet;
+import 'more/recap_sheet.dart' show kRecapTitle, showRecapSheet;
 import 'more/more_sheets.dart';
 import 'more/share_sheet.dart' show kShareTitle, showShareSheet;
 import 'more/split_sheets.dart' show kSplitsTitle, showSplitsSheet;
@@ -297,7 +299,11 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> with SingleTickerP
             padding: const EdgeInsets.fromLTRB(T.gutter, T.s3, T.gutter, T.s2),
             child: Text('링크를 받은 친구는 투표와 준비물 체크를 같이 할 수 있어요.', style: t.caption.copyWith(color: c.text2)),
           ),
-          const SoonRow(SoonId.kakaoShare),
+          KakaoShareRow(
+            card: d == null || d.inviteUrl.isEmpty
+                ? null
+                : (title: '${d.trip.title} 같이 계획해요', description: '링크로 들어오면 장소에 투표하고 준비물을 같이 챙길 수 있어요.', url: d.inviteUrl, button: '여행에 참여하기'),
+          ),
         ],
       ),
       footer: CtaBar(
@@ -378,6 +384,7 @@ List<MenuEntry> tripMenuEntries(BuildContext context, int tripId, {required Stri
       MenuAction(TI.wallet, kMoneyTitle, () => showMoneySheet(context, tripId)),
       MenuAction(TI.split, kSplitsTitle, () => showSplitsSheet(context, tripId)),
       MenuAction(TI.share, kShareTitle, () => showShareSheet(context, tripId)),
+      MenuAction(TI.reel, kRecapTitle, () => showRecapSheet(context, tripId)),
       for (final id in tripMenuSoon(isOwner)) MenuSoon(id),
     ];
 

@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../platform/meet_alarm.dart';
 import 'api/api_client.dart';
 import 'api/endpoints.dart';
 import 'cache/resource_cache.dart';
@@ -576,6 +577,22 @@ class TripinActions {
   // ---------- 따로 다니는 시간 · 동선 공유 ----------
 
   /// 따로 다니는 시간 만들기. 일정이 그 구간을 묶음별로 다시 짠다.
+  // ---------- 공유 시트로 저장 · 여행 기록 영상 ----------
+
+  /// 공유 시트로 받은 글(릴스 주소가 든)을 저장. 저장 목록을 다시 받는다.
+  Future<SharedSaveResult> saveSharedUrl(String text) async {
+    final r = await api.createSave(text);
+    unawaited(cache.invalidate(ResKey.saves));
+    return r;
+  }
+
+  /// 기록 영상 만들기 시작. 상태를 다시 받게 한다.
+  Future<RecapInfo> startRecap(int tripId) async {
+    final r = await api.startRecap(tripId);
+    ref.invalidate(recapProvider(tripId));
+    return r;
+  }
+
   Future<void> addSplit(int tripId, SplitInput input) async {
     await api.addSplit(tripId, input);
     ref.invalidate(splitsProvider(tripId));
@@ -681,6 +698,7 @@ class TripinActions {
       await disk.clearVideos();
     }
     await ref.read(prefsProvider).clearOnSignOut();
+    unawaited(meetAlarms.cancelAll()); // 이 기기에 걸어 둔 '다시 만날 시각' 알림
     await ref.read(signOutUiProvider)();
   }
 }

@@ -674,3 +674,71 @@ class RouteSuggestions {
   final int? recId;
   final List<RouteSuggestion> routes;
 }
+
+// ---------- 여행 기록 영상(GET/POST /trips/:id/recap) ----------
+
+/// 여행 기록 영상 상태. 서버가 다녀온 곳(없으면 담은 곳)의 릴스 영상을 몇 초씩 이어 붙인 세로 mp4 하나를 만든다(소리 없음).
+class RecapInfo {
+  const RecapInfo({
+    this.status = 'none',
+    this.clips = 0,
+    this.minClips = 2,
+    this.usedClips = 0,
+    this.seconds,
+    this.videoUrl,
+    this.stale = false,
+  });
+
+  factory RecapInfo.fromJson(Json j) => RecapInfo(
+        status: asString(j['status'], 'none'),
+        clips: asInt(j['clips']),
+        minClips: asInt(j['minClips'], 2),
+        usedClips: asInt(j['usedClips']),
+        seconds: asDoubleOrNull(j['seconds']),
+        videoUrl: asStringOrNull(j['videoUrl']),
+        stale: asBool(j['stale']),
+      );
+
+  /// 'none' | 'making' | 'ready' | 'failed'
+  final String status;
+
+  /// 지금 쓸 수 있는 영상 수(만들 때 많아야 12개)
+  final int clips;
+  final int minClips;
+
+  /// 만든 영상에 들어간 수
+  final int usedClips;
+  final double? seconds;
+
+  /// 재생 주소(상대 경로, ready일 때만)
+  final String? videoUrl;
+
+  /// 만든 뒤 재료(다녀온 곳·담은 곳)가 바뀌어 다시 만들 수 있다
+  final bool stale;
+
+  bool get making => status == 'making';
+  bool get ready => status == 'ready' && videoUrl != null;
+  bool get canMake => clips >= minClips;
+}
+
+// ---------- 공유 시트로 저장(POST /saves) ----------
+
+/// 공유 시트로 받은 릴스 주소를 저장한 결과. created가 false면 이미 있던 저장.
+class SharedSaveResult {
+  const SharedSaveResult({required this.created, required this.saveId, required this.title, this.tripIds = const []});
+
+  factory SharedSaveResult.fromJson(Json j) {
+    final s = asMap(j['save']);
+    return SharedSaveResult(
+      created: asBool(j['created']),
+      saveId: reqInt(s, 'id'),
+      title: asString(s['title']),
+      tripIds: asIntListOrNull(s['tripIds']) ?? const [],
+    );
+  }
+
+  final bool created;
+  final int saveId;
+  final String title;
+  final List<int> tripIds;
+}

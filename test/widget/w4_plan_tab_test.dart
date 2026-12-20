@@ -21,7 +21,7 @@ int _planGets(AppHarness app) => app.api.calls.where((c) => c.method == 'GET' &&
 void main() {
   w4NoTiles();
 
-  testWidgets('내용: 머리 줄 · 일차 칩 4 · 그날 지도 260 · 합계 · 정류장 · 지도 앱 버튼 · 준비 중', (tester) async {
+  testWidgets('내용: 머리 줄 · 일차 칩 4 · 그날 지도 260 · 합계 · 정류장 · 지도 앱 버튼 · 준비 중 줄 없음(여행 중 모드는 실제 기능)', (tester) async {
     await openTripTab(tester, 'plan');
     expect(find.text('적당히 · 하루 4곳'), findsOneWidget);
     for (var i = 1; i <= 4; i++) {
@@ -36,7 +36,7 @@ void main() {
     expect(find.text('11:00 – 12:15'), findsOneWidget);
     expect(find.text('숙소에서 출발 · 걸어서 3분 · 0.2km', findRichText: true), findsOneWidget);
     expect(find.text('이 날 경로를 지도 앱에서 열기'), findsOneWidget);
-    expect(find.byType(SoonRow), findsOneWidget);
+    expect(find.byType(SoonRow), findsNothing);
     expect(find.bySemanticsLabel('길찾기'), findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });

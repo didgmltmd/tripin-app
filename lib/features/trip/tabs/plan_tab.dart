@@ -1,7 +1,8 @@
 // T4b 일정 탭(명세 §7 T4b, W4 — 웹 screens/trip/plan-tab.tsx 순서·문구·상태 그대로, 앱에서 바뀐 것만 다름).
 // 틀(T4)의 CustomScrollView 안에 들어가는 Sliver를 돌려준다. 서명은 바꾸지 않는다: const PlanTab({super.key, required this.ctx})
 // 머리 줄 44(→ R4) → 8 → 일차 칩 52 → 12 → 그날 지도 260 → 12 → '이동 약 {km}km' 18 → 정류장 목록 → 16
-// → [이 날 경로를 지도 앱에서 열기] → 24 → '일정에 없는 곳 {n}' → 24 → 준비 중 '이동 수단 고르기'.
+// → [이 날 경로를 지도 앱에서 열기] → 24 → '일정에 없는 곳 {n}' → 24 → 다녀온 곳 체크 → (여행이 끝났으면) 여행 기록 영상.
+// - 여행 중(오늘 날짜의 일정이 있음): 머리 줄 위에 '오늘' 카드(today/today_card.dart)와 처음 고른 날 = 오늘.
 // - 데이터: planProvider(id) — 탭이 보일 때만 받는다. 다시 받는 조건(웹 그대로): 장소 서명이 바뀌면 즉시, 투표 합계만 바뀌면 3초 디바운스,
 //   안 보이는 동안 바뀌면 보일 때 한 번. 다시 계산 중 = 칩 줄 위 2pt 흐름 줄 + 머리 줄 '동선을 다시 짜는 중이에요'.
 // - 일차를 바꾸면(또는 이 탭이 첫 그림이면) SM12: 경로가 그려지며 번호 핀이 그 자리를 지날 때 떨어지고, 아래 정류장 줄이 40ms 간격으로 올라옴.
@@ -14,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/hero_tags.dart';
 import '../../../copy/copy.dart' show kPlanFailText;
-import '../../../copy/soon.dart';
 import '../../../data/models/models.dart';
 import '../../../data/providers.dart';
 import '../../../ui/graphics/scenes/empty_scene.dart';
@@ -36,7 +36,10 @@ import '../facts/facts_logic.dart';
 import '../facts/facts_sheets.dart' show showTripFacts;
 import '../more/more_logic.dart' show dayCalendarNote, daySplitText, planHasCalendar;
 import '../more/split_sheets.dart' show showSplitsSheet;
+import '../more/recap_sheet.dart' show showRecapSheet;
 import '../more/visit_sheet.dart';
+import '../today/today_card.dart';
+import '../today/today_logic.dart' show todayIndex, tripEnded;
 import 'route_suggest.dart';
 import '../../viewer/viewer_context.dart' show ViewerItem;
 import '../trip_contexts.dart' show TripViewerContext, sortTripPlaceIds;
@@ -331,7 +334,9 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
     final t = TripinText.of(context);
     final days = plan.days;
     final n = days.length;
-    final init = ctx.initialDay ?? 0;
+    final now = AppClock.now();
+    final today = todayIndex(plan, now);
+    final init = ctx.initialDay ?? today ?? 0;
     final sel = n == 0 ? 0 : (_sel ?? init).clamp(0, n - 1);
     final day = n == 0 ? null : days[sel];
     final pace = paceInfo(d.trip.pace);
@@ -350,6 +355,16 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: T.s2),
+          // 여행 중: 오늘의 다음 정류장·길찾기·다녀왔어요·다시 만날 시각 알림
+          if (today != null)
+            TodayCard(
+              key: ValueKey('today-$today'),
+              tripId: ctx.tripId,
+              day: days[today],
+              dayIndex: today,
+              lastDay: today == n - 1,
+              onOpenStop: (i) => _openStop(today, i),
+            ),
           PlanHead(
             alert: alert,
             paceText: '${pace.label} · 하루 ${pace.perDay}곳',
@@ -442,7 +457,7 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
           // 같은 도시를 다녀온 사람들의 공개 동선(없으면 자리도 없음)
           TripRouteSuggestions(tripId: ctx.tripId, city: d.trip.city),
           // 여행이 시작되면(날짜 없는 여행은 언제나) 다녀온 곳 체크
-          if (visitsOpen(d.trip, AppClock.now())) ...[
+          if (visitsOpen(d.trip, now)) ...[
             const SizedBox(height: T.s5),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: T.gutter),
@@ -456,8 +471,22 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
               ),
             ),
           ],
+          // 여행이 끝나면 기록 영상
+          if (tripEnded(d.trip, now)) ...[
+            const SizedBox(height: T.s3),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: T.gutter),
+              child: TButton(
+                '여행 기록 영상 만들기',
+                size: TButtonSize.m,
+                tone: TButtonTone.secondary,
+                icon: TI.reel,
+                full: true,
+                onPressed: () => unawaited(showRecapSheet(context, ctx.tripId)),
+              ),
+            ),
+          ],
           const SizedBox(height: T.s6),
-          const SoonRow(SoonId.travelMode),
         ],
       ),
     );

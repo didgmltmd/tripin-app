@@ -31,6 +31,7 @@ import '../features/link/link_screen.dart';
 import '../features/places/howto_sheet.dart';
 import '../features/places/places_screen.dart';
 import '../features/route/route_screen.dart';
+import '../features/save_share/save_share_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/status/status_screen.dart';
 import '../features/trip/trip_screen.dart';
@@ -75,6 +76,7 @@ const List<String> kRoutePatterns = [
   '/done',
   kSettingsPath,
   '/routes/:slug',
+  '/save',
 ];
 
 /// 라우터를 만든다(앱 시작 때 한 번, 시험마다 새로). initialLink = 차가운 시작 딥링크(S1이 받음).
@@ -210,6 +212,15 @@ GoRouter buildRouter({Uri? initialLink, String initialLocation = '/', List<Navig
         path: '/routes/:slug',
         pageBuilder: (context, state) => coveredCupertinoPage<void>(
           RouteScreen(slug: state.pathParameters['slug'] ?? '', recId: int.tryParse(state.uri.queryParameters['rec'] ?? '')),
+          key: state.pageKey,
+          name: state.matchedLocation,
+        ),
+      ),
+      GoRoute(
+        path: '/save',
+        pageBuilder: (context, state) => coveredCupertinoPage<void>(
+          // 같은 화면 위에 또 공유하면(글이 다르면) 새로 저장한다
+          SaveShareScreen(key: ValueKey(state.uri.queryParameters['url'] ?? ''), text: state.uri.queryParameters['url'] ?? ''),
           key: state.pageKey,
           name: state.matchedLocation,
         ),

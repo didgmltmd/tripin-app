@@ -23,6 +23,8 @@ import '../../../ui/widgets/run_action.dart';
 import '../../../ui/widgets/skeleton.dart';
 import '../../../ui/widgets/status_view.dart';
 import '../../../ui/widgets/toast.dart';
+import '../../../platform/kakao.dart' show kakaoShareReady;
+import 'kakao_row.dart';
 import 'more_logic.dart';
 
 const kShareTitle = '동선 공유';
@@ -183,6 +185,11 @@ class _ShareBodyState extends ConsumerState<_ShareBody> {
         ),
         const SizedBox(height: T.s4),
         KeyedSubtree(key: _sendKey, child: TButton('링크 보내기', icon: TI.share, full: true, onPressed: () => _send(s, title))),
+        // 카카오 앱 키가 든 빌드에서만 버튼이 생긴다(이 시트에는 원래 준비 중 줄이 없었다)
+        if (kakaoShareReady) ...[
+          const SizedBox(height: T.s2),
+          KakaoShareButton(card: (title: '$title 동선이에요', description: '날마다 갈 곳과 동선을 보고 내 여행에 가져갈 수 있어요.', url: s.url, button: '동선 보기')),
+        ],
         if (!owner && s.myConsent == 'pending') ...[
           const SizedBox(height: T.s5),
           Text('방장이 이 동선을 다른 여행자에게도 공개하려고 해요. 동의할까요?', style: t.body2.copyWith(color: c.text1)),

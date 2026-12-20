@@ -82,6 +82,10 @@ extension TripinEndpoints on ApiClient {
         parse: (j) => Save.fromJson(asMap(j)),
       );
 
+  /// 66. 공유 시트(인스타 → 공유 → 트리핀)로 받은 글 속 릴스 주소를 저장. 같은 게시물이면 있던 저장을 돌려준다(created false).
+  Future<SharedSaveResult> createSave(String url) =>
+      call('/saves', method: 'POST', body: {'url': url}, parse: (j) => SharedSaveResult.fromJson(asMap(j)));
+
   // ---------- 여행 ----------
 
   /// 13. 내 여행 목록(memberCount·placeCount 있음, isOwner 없음).
@@ -309,6 +313,16 @@ extension TripinEndpoints on ApiClient {
   /// 65. 목적지 규칙으로 준비물 채우기(더하기만). 돌려주는 값: 새로 넣은 수.
   Future<int> autoChecklist(int tripId) =>
       call('/trips/$tripId/checklist/auto', method: 'POST', parse: (j) => asInt(asMap(j)['added']));
+
+  // ---------- 여행 기록 영상 ----------
+
+  /// 67. 기록 영상 상태.
+  Future<RecapInfo> getRecap(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/recap', cancel: cancel, parse: (j) => RecapInfo.fromJson(asMap(j)));
+
+  /// 68. 기록 영상 만들기 시작(같은 재료로 이미 만들었으면 그대로). 409 = 영상이 모자람.
+  Future<RecapInfo> startRecap(int tripId) =>
+      call('/trips/$tripId/recap', method: 'POST', parse: (j) => RecapInfo.fromJson(asMap(j)));
 
   // ---------- 따로 다니는 시간 ----------
 

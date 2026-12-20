@@ -24,6 +24,10 @@ abstract final class Env {
   /// serverClientId는 주지 않는다: 주면 idToken의 aud가 서버용 ID로 바뀌어 서버 확인(aud = iOS 클라이언트 ID)에서 거절된다.
   static const googleIosClientId = '85590917328-676c6774h69o303gj0vhfj67q392sbmq.apps.googleusercontent.com';
 
+  /// 카카오 네이티브 앱 키(카카오 디벨로퍼스 → 내 애플리케이션 → 앱 키). 비어 있으면 카카오톡 공유 버튼 대신 '준비 중' 줄이 보인다.
+  /// 공개 값이지만 저장소에는 쓰지 않고 CI 변수(KAKAO_NATIVE_APP_KEY)로만 넣는다.
+  static const kakaoNativeKey = String.fromEnvironment('TRIPIN_KAKAO_KEY');
+
   /// 'readonly'면 ApiClient가 GET 아닌 요청을 보내기 전에 막는다.
   static bool get isReadonly => flavor == 'readonly';
 

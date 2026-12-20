@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 다시 만날 시각 기기 알림(flutter_local_notifications): 기기를 다시 켜도 걸어 둔 알림을 되살린다 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="트리핀"
         android:name="${applicationName}"
@@ -34,7 +36,23 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="tripin"/>
             </intent-filter>
+            <!-- 공유 받기: 인스타 릴스 → 공유 → 트리핀. MainActivity가 tripin://save?url= 딥링크로 바꿔 app_links 한 길로 넘긴다 -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
         </activity>
+        <!-- 다시 만날 시각 기기 알림(flutter_local_notifications 예약 알림) -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -56,5 +74,6 @@
             <data android:scheme="https"/>
         </intent>
         <package android:name="com.instagram.android"/>
+        <package android:name="com.kakao.talk"/>
     </queries>
 </manifest>

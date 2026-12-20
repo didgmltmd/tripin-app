@@ -324,6 +324,16 @@ class FakeApi extends ApiClient {
   /// GET /trips/:id/route-suggestions의 routes(기본은 비어 있음 — 기존 일정 화면에 줄이 생기지 않게)
   List<J> routeSuggestions = [];
 
+  // ---------- 여행 기록 영상(GET/POST /trips/:id/recap) ----------
+
+  /// 지금 상태(시험이 바꿔 끼움). POST하면 'making', 그 뒤 recapMakingGets번째 GET부터 'ready'(첫 GET은 POST 뒤 바로 다시 받는 것).
+  J recap = {'status': 'none', 'clips': 3, 'minClips': 2, 'usedClips': 0, 'seconds': null, 'videoUrl': null, 'stale': false, 'updatedAt': null};
+  int recapMakingGets = 2;
+  int _recapGets = 0;
+
+  /// POST /saves로 받은 글(차례대로)
+  final List<String> sharedSaves = [];
+
   // ---------- 추천(GET /trips/:id/suggestions) ----------
 
   /// true면 내 저장 가운데 그 여행에 안 담은 장소를 추천으로 준다(기본은 빈 목록).
@@ -479,6 +489,32 @@ class FakeApi extends ApiClient {
     if (method == 'GET' && path == '/saves') {
       if (needUser() case final e?) return e;
       return (200, {'saves': _saves});
+    }
+    // 공유 시트로 저장: 글 속 인스타 게시물 주소 → 새 저장(같은 게시물이면 있던 것, created false)
+    if (method == 'POST' && path == '/saves') {
+      if (needUser() case final e?) return e;
+      final text = (body?['url'] as String?) ?? '';
+      final m = RegExp(r'https://(?:www\.)?instagram\.com/(?:reel|reels|p|tv)/([\w-]{5,})').firstMatch(text);
+      if (m == null) return (400, {'error': '인스타그램 릴스나 게시물 주소만 저장할 수 있어요', 'code': 'bad_url'});
+      sharedSaves.add(text);
+      final reelUrl = 'https://www.instagram.com/reel/${m[1]}/';
+      final had = _saves.where((x) => x['reelUrl'] == reelUrl).firstOrNull;
+      if (had != null) return (200, {'created': false, 'save': had});
+      final save = {
+        ..._copy(_saves.first),
+        'id': _nextId++,
+        'title': '',
+        'placeGuess': null,
+        'placeConfirmed': null,
+        'caption': null,
+        'frames': <Object?>[],
+        'videoUrl': null,
+        'reelUrl': reelUrl,
+        'embedUrl': '${reelUrl}embed/',
+        'tripIds': <Object?>[],
+      };
+      _saves.insert(0, save);
+      return (201, {'created': true, 'save': save});
     }
     if (method == 'PATCH' && seg.length == 2 && seg[0] == 'saves') {
       if (needUser() case final e?) return e;
@@ -924,6 +960,18 @@ class FakeApi extends ApiClient {
       if (seg.length == 4 && seg[2] == 'share' && seg[3] == 'consent' && method == 'PUT') {
         share?['myConsent'] = body?['agree'] == true ? 'agree' : 'decline';
         return (200, {'visibility': share?['visibility'] ?? 'link'});
+      }
+      if (seg.length == 3 && seg[2] == 'recap' && method == 'GET') {
+        if (recap['status'] == 'making' && ++_recapGets >= recapMakingGets) {
+          recap = {...recap, 'status': 'ready', 'usedClips': recap['clips'], 'seconds': (recap['clips']! as int) * 3.0, 'videoUrl': '/api/trips/${seg[1]}/recap/video?v=abc123', 'stale': false};
+        }
+        return (200, recap);
+      }
+      if (seg.length == 3 && seg[2] == 'recap' && method == 'POST') {
+        if ((recap['clips']! as int) < (recap['minClips']! as int)) return (409, {'error': '릴스 영상이 2개 이상 있어야 만들 수 있어요', 'code': 'not_enough_clips'});
+        _recapGets = 0;
+        recap = {...recap, 'status': 'making'};
+        return (202, recap);
       }
       if (seg.length == 3 && seg[2] == 'route-suggestions' && method == 'GET') {
         return (200, {'recId': routeSuggestions.isEmpty ? null : 31, 'algoVersion': 'route-1', 'routes': routeSuggestions, 'emptyReason': routeSuggestions.isEmpty ? 'not_enough_routes' : null});

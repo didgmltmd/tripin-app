@@ -120,6 +120,7 @@ class Prefs {
   static const kLastSignedIn = 'tripin.lastSignedIn';
   static const kLastUserId = 'tripin.lastUserId';
   static const kConnectCode = 'tripin.connectCode';
+  static const kMeetAlarmPrefix = 'tripin.meetAlarm.';
 
   /// 마지막 장소 보기 'list' | 'map'(기본 list).
   String get placesView => _store.getString(kPlacesView) == 'map' ? 'map' : 'list';
@@ -166,9 +167,15 @@ class Prefs {
 
   void setSetting(String key, bool on) => unawaited(_store.setString(key, on ? '1' : '0'));
 
-  /// 로그아웃 때 지울 것: 여행마다 탭·마지막 사용자 id·연결 코드(명세 §4.10).
+  /// 따로 다니는 구간(splitId)의 '다시 만날 시각' 알림을 걸어 둔 시각(epoch ms). 없으면 null.
+  int? meetAlarmAt(int splitId) => int.tryParse(_store.getString('$kMeetAlarmPrefix$splitId') ?? '');
+
+  void setMeetAlarm(int splitId, int? at) =>
+      unawaited(at == null ? _store.remove('$kMeetAlarmPrefix$splitId') : _store.setString('$kMeetAlarmPrefix$splitId', '$at'));
+
+  /// 로그아웃 때 지울 것: 여행마다 탭·마지막 사용자 id·연결 코드·만날 시각 알림 표시(명세 §4.10).
   Future<void> clearOnSignOut() async {
-    for (final k in _store.keys.where((k) => k.startsWith(kTripTabPrefix)).toList()) {
+    for (final k in _store.keys.where((k) => k.startsWith(kTripTabPrefix) || k.startsWith(kMeetAlarmPrefix)).toList()) {
       await _store.remove(k);
     }
     await _store.remove(kLastUserId);

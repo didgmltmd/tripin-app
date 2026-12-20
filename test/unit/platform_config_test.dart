@@ -35,8 +35,9 @@ void main() {
 
   test('pbxproj: iOS 15 · 아이폰 전용 · 번들 ID', () {
     final p = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
-    expect(RegExp('IPHONEOS_DEPLOYMENT_TARGET = 15.0;').allMatches(p).length, 3);
-    expect(RegExp('TARGETED_DEVICE_FAMILY = 1;').allMatches(p).length, 3);
+    // 프로젝트 세 구성 + 공유 확장 세 구성
+    expect(RegExp('IPHONEOS_DEPLOYMENT_TARGET = 15.0;').allMatches(p).length, 6);
+    expect(RegExp('TARGETED_DEVICE_FAMILY = 1;').allMatches(p).length, 6);
     expect(RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = kr\.tripin\.app;').allMatches(p).length, 3);
     expect(RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = kr\.tripin\.app\.RunnerTests;').allMatches(p).length, 3);
     expect(p, isNot(contains('com.tripin.app')));
@@ -60,6 +61,42 @@ void main() {
     // Runner 세 구성(Debug·Release·Profile) 모두, 시험 대상(RunnerTests)에는 없음
     expect(RegExp(r'CODE_SIGN_ENTITLEMENTS = Runner/Runner\.entitlements;').allMatches(p).length, 3);
     expect(p, contains('path = Runner.entitlements;'));
+  });
+
+  test('공유 확장(2026-12-20): 인스타 → 공유 → 트리핀이 tripin://save?url= 로 앱을 연다', () {
+    final p = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    expect(RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = kr\.tripin\.app\.share;').allMatches(p).length, 3);
+    expect(RegExp('APPLICATION_EXTENSION_API_ONLY = YES;').allMatches(p).length, 3);
+    expect(p, contains('productType = "com.apple.product-type.app-extension";'));
+    // 확장 담기는 Thin Binary 앞(뒤에 두면 Xcode 15+가 빌드 순환으로 멈춘다)
+    final phases = RegExp(r'97C146ED1CF9000F007C117D /\* Runner \*/ = \{[\s\S]*?buildPhases = \(([\s\S]*?)\);').firstMatch(p)![1]!;
+    expect(phases.indexOf('Embed Foundation Extensions'), lessThan(phases.indexOf('Thin Binary')));
+    expect(phases.indexOf('Embed Foundation Extensions'), greaterThan(phases.indexOf('Embed Frameworks')));
+    final ext = File('ios/ShareExtension/Info.plist').readAsStringSync();
+    expect(ext, contains('<string>com.apple.share-services</string>'));
+    expect(ext, contains('<string>\$(PRODUCT_MODULE_NAME).ShareViewController</string>'));
+    expect(RegExp(r'<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>\s*<integer>1</integer>').hasMatch(ext), isTrue);
+    expect(RegExp(r'<key>CFBundleVersion</key>\s*<string>\$\(FLUTTER_BUILD_NUMBER\)</string>').hasMatch(ext), isTrue, reason: '앱과 같은 빌드 번호');
+    final swift = File('ios/ShareExtension/ShareViewController.swift').readAsStringSync();
+    expect(swift, contains('c.scheme = "tripin"'));
+    expect(swift, contains('c.host = "save"'));
+    expect(swift, contains('URLQueryItem(name: "url"'));
+    // 안드로이드: 글 공유를 받아 같은 딥링크로
+    expect(manifest, contains('<action android:name="android.intent.action.SEND"/>'));
+    final main = File('android/app/src/main/kotlin/kr/tripin/app/MainActivity.kt').readAsStringSync();
+    expect(main, contains('scheme("tripin").authority("save").appendQueryParameter("url", text)'));
+    // TestFlight가 확장에도 팀을 붙인다
+    final wf = File('.github/workflows/app-ios-testflight.yml').readAsStringSync();
+    expect(wf, contains('PRODUCT_BUNDLE_IDENTIFIER = kr.tripin.app.share; DEVELOPMENT_TEAM'));
+  });
+
+  test('카카오톡 공유·기기 알림 설정(2026-12-20)', () {
+    expect(plist, contains('<string>kakaolink</string>'));
+    expect(manifest, contains('<package android:name="com.kakao.talk"/>'));
+    expect(manifest, contains('com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver'));
+    expect(File('android/app/build.gradle.kts').readAsStringSync(), contains('isCoreLibraryDesugaringEnabled = true'));
+    expect(File('ios/Runner/AppDelegate.swift').readAsStringSync(), contains('UNUserNotificationCenter.current().delegate'));
+    expect(File('.github/workflows/app-ios-testflight.yml').readAsStringSync(), contains('--dart-define=TRIPIN_KAKAO_KEY=\${{ vars.KAKAO_NATIVE_APP_KEY }}'));
   });
 
   test('AppDelegate: 햅틱 채널 등록', () {

@@ -32,7 +32,7 @@ lib/
   config/              주소·빌드 상수(TRIPIN_API_ORIGIN 등)
   copy/                문구(웹과 같음)·준비 중 목록·상태 프리셋
   data/                API 클라이언트·모델·캐시·폴링·세션·쓰기 동작(actions)·오프라인
-  platform/            햅틱·바깥 앱 열기(launcher)·공유와 복사(share)
+  platform/            햅틱·바깥 앱 열기(launcher)·공유와 복사(share)·카카오톡 공유(kakao)·다시 만날 시각 기기 알림(meet_alarm)
   ui/                  토큰·테마·공용 위젯·시트·라우트 전환·그래픽(티켓·도장·도시 그림)·지도·릴스 카드
   features/
     entry/             S1 시작·O1 온보딩
@@ -42,9 +42,11 @@ lib/
     viewer/            V1 몰입 보기(저장·notPlace·readonly 맥락, 릴스 영상 자동 재생, 재생 원·플레이어 시트)
     trips/ trip_new/   T3 여행 목록 / F1 새 여행 4단계
     route/             공유 동선 보기(/routes/:slug — tripin://r/<slug>)·내 여행에 가져오기·신고
+    save_share/        공유 시트로 저장(/save?url= — tripin://save, iOS 공유 확장·안드로이드 공유 받기가 연다)
     trip/              T4 여행 상세 틀·R4~R6 / tabs(T4a·T4b·T4c)·V1 여행 맥락·R2·R3·R7~R9
                        facts/(항공편·숙소 시트, 예약 확인 글 붙여넣기) · tabs/suggest_rail(내 저장에서 고른 곳)
-                       more/(여행 정보 수정 · 내 여행 취향 · 함께 가는 사람 조건 · 경비 정산 · 묵을 동네 찾기 · 따로 다니는 시간 · 동선 공유 · 다녀온 곳 체크)
+                       more/(여행 정보 수정 · 내 여행 취향 · 함께 가는 사람 조건 · 경비 정산 · 묵을 동네 찾기 · 따로 다니는 시간 · 동선 공유 · 다녀온 곳 체크 · 여행 기록 영상 · 카카오톡 보내기 줄)
+                       today/(여행 중 모드 — 일정 탭 '오늘' 카드)
     join/ link/ connect/ done/ status/   F2 초대장·F3 릴스 옮기기·F4 인스타 연결·D1~D4 완료·X 상태 화면
   dev/                 그래픽 갤러리(디버그 빌드만, /dev/gallery)
 test/
@@ -80,6 +82,9 @@ $f = "C:\Users\PC-1\.puro\envs\stable\flutter\bin\flutter.bat"; Set-Location D:\
 - 항공편·숙소(2026-12-20): 여행 메뉴·여행 정보·일정 머리 줄에서 '항공편·숙소' 시트를 엽니다. 예약 확인 글은 클립보드에서 읽어 서버(`POST /api/trips/:id/bookings/parse`)가 찾은 값을 고르게 합니다. 날짜·시각 바퀴(iOS 기본 바퀴)와 클립보드 '붙여넣기 허용' 물음, 실제 서버의 읽기 결과는 실기기에서만 확인할 수 있습니다.
 - 여행을 더 채우는 시트(2026-12-20): 여행 정보 시트에서 여행 정보 수정(방장)·내 여행 취향·함께 가는 사람 조건·묵을 동네 찾기를, 여행 메뉴에서 경비 정산을 엽니다. 일정 탭은 여행 날짜의 일본 공휴일·혼잡 시기(한국 연휴는 가는 날·오는 날)를 한 줄로 보여 줍니다. 모두 서버에 이미 있던 API(`PATCH /api/trips/:id`, `/prefs/me`, `/conditions`, `/expenses`, `/settlement`, `/budget`, `/stay-areas`, `/api/calendar`)를 씁니다.
 - 함께 다니는 여행(2026-12-20): 따로 다니는 시간(묶음별 일정·다시 만날 곳), 동선 공유(링크·공개는 멤버 동의)와 공유 동선 가져오기, 일정 탭의 '다른 여행자의 동선', 방장 결정(꼭 넣기·일정에서 빼기), 다녀온 곳 체크, 일정에 맞춰 준비물 채우기. 공유 동선 신고·숨기기가 있다(앱스토어 UGC 규칙). 본문 없는 204 응답은 성공으로 읽는다.
+- 여행 중·여행 뒤(2026-12-20): 여행 날짜 안이면 일정 탭 맨 위 '오늘' 카드가 다음 정류장·길찾기·[다녀왔어요]·다시 만날 시각 알림(15분 전, 이 기기의 로컬 알림 — flutter_local_notifications)을 보여 줍니다. 여행 메뉴(그리고 여행이 끝난 뒤 일정 탭)의 '여행 기록 영상'은 서버(`POST /api/trips/:id/recap`)가 다녀온 곳의 릴스 영상을 3초씩 이어 붙인 세로 mp4를 만들고, 앱은 그것을 재생하고 공유 시트로 내보냅니다(소리 없음). 알림 권한 물음·실제 알림·영상 저장은 실기기에서만 확인할 수 있습니다.
+- 공유 시트로 저장(2026-12-20): `ios/ShareExtension`(번들 `kr.tripin.app.share`)이 인스타 → 공유 → 트리핀에서 받은 주소를 `tripin://save?url=`로 넘기고, 앱의 `/save` 화면이 `POST /api/saves`로 저장합니다(DM 없이). 안드로이드는 `MainActivity`가 글 공유(ACTION_SEND)를 같은 딥링크로 바꿉니다. 확장은 App Group 없이 응답자 사슬로 앱을 엽니다. TestFlight 워크플로가 확장에도 팀을 붙입니다.
+- 카카오톡 공유(2026-12-20): `--dart-define=TRIPIN_KAKAO_KEY`(CI 변수 `KAKAO_NATIVE_APP_KEY`)가 있는 빌드만 함께하는 사람 시트·동선 공유 시트에 '카카오톡으로 보내기'가 생깁니다. 없으면 예전처럼 '준비 중' 줄입니다. 카카오 디벨로퍼스에 앱(iOS 번들 `kr.tripin.app`)과 공유 링크 도메인(서버 주소)을 등록해야 합니다.
 - 로그인(2026-12-10): Apple·Google 앱 SDK 토큰을 `POST /api/auth/:provider/native`로 보냅니다(`lib/platform/native_auth.dart`). Google iOS 클라이언트 ID는 `Info.plist` `GIDClientID`·URL 스킴과 `Env.googleIosClientId`가 같아야 하고, Apple은 `Runner.entitlements`(Sign in with Apple)가 필요합니다. 서버에 설정이 없는 공급자는 503 문구를 토스트로 보여 줍니다. 실제 SDK 로그인은 실기기에서만 확인할 수 있습니다.
 - 시험 빌드 진단: TestFlight(`TRIPIN_FLAVOR=beta`) 빌드는 설정 > 개발 > **진단**이 보입니다. 폴링 회차(키마다 마지막 회차·건너뛴 이유·받은 건수·마지막 오류)와 키보드·포커스·라우트 기록을 보여 주고 [복사]로 붙여 보냅니다. `--dart-define=TRIPIN_DIAG=true|false`로 켜고 끕니다(스토어 빌드는 끔).
 

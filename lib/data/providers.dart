@@ -108,6 +108,9 @@ final shareProvider =
 final sharedRouteProvider =
     FutureProvider.autoDispose.family<SharedRouteResult, String>((ref, slug) => ref.watch(apiProvider).getSharedRoute(slug));
 
+/// 여행 기록 영상 상태(만드는 중이면 시트가 잠시 뒤 다시 받는다).
+final recapProvider = FutureProvider.autoDispose.family<RecapInfo, int>((ref, tripId) => ref.watch(apiProvider).getRecap(tripId));
+
 /// 같은 도시의 공개 동선 추천. 못 받으면 빈 목록(줄이 조용히 숨는다).
 final routeSuggestionsProvider = FutureProvider.autoDispose.family<RouteSuggestions, int>((ref, tripId) async {
   try {
