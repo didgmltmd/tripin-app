@@ -98,7 +98,7 @@ class _GallerySheetsState extends State<GallerySheets> {
             entries: const [
               MenuHeader('도쿄 먹방 3박 4일'),
               MenuAction(TI.info, '여행 정보', _noop),
-              MenuSoon(SoonId.expense),
+              MenuSoon(SoonId.splitTime),
               MenuAction(TI.trash, '여행에서 빼기', _noop, danger: true),
             ],
             onPicked: (_) {},

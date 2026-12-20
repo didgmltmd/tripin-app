@@ -146,12 +146,13 @@ class TripinActions {
   }
 
   /// 여러 장소를 담는다(R2·F1 addSaveId). 그 여행 상세 캐시가 있으면 다시 받은 뒤 실제로 담긴 수를 돌려준다.
-  Future<int> addPlacesToTrip(int tripId, List<int> saveIds) async {
+  /// 추천 줄에서 담을 때는 recIds(저장 id → 추천 번호)와 surface 'suggest'를 넘긴다.
+  Future<int> addPlacesToTrip(int tripId, List<int> saveIds, {Map<int, String>? recIds, String? surface}) async {
     final key = ResKey.trip(tripId);
     final done = cache.beginWrite([ResKey.saves, ResKey.trips, key]);
     var added = 0;
     try {
-      added = await api.addPlaces(tripId, saveIds);
+      added = await api.addPlaces(tripId, saveIds, recIds: recIds, surface: surface);
       _addTripIds(saveIds, tripId);
       _bumpPlaceCount(tripId, added);
     } finally {
@@ -380,6 +381,160 @@ class TripinActions {
     } finally {
       done();
     }
+  }
+
+  // ---------- 항공편·숙소 ----------
+  // 응답 뒤 trip(id)의 flights·stays를 제자리에서 바꾸고 일정을 무효화한다(도착·출발·숙소에 맞춰 서버가 다시 짬).
+  // 숙소는 대표 숙소 이름(trip.lodging)·좌표를 서버가 정하므로 상세도 다시 받는다.
+
+  /// 내 항공편 저장(같은 방향이면 덮어씀).
+  Future<MemberFlight> saveMyFlight(int tripId, FlightDir dir, FlightInput input) async {
+    final key = ResKey.trip(tripId);
+    final done = cache.beginWrite([key]);
+    final MemberFlight saved;
+    try {
+      saved = await api.putMyFlight(tripId, dir, input);
+      await cache.hold(key);
+      _patchTrip(
+        tripId,
+        (d) => d.copyWith(
+          flights: [
+            for (final f in d.flights)
+              if (!(f.userId == saved.userId && f.direction == saved.direction)) f,
+            saved,
+          ],
+        ),
+      );
+    } finally {
+      done();
+    }
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+    return saved;
+  }
+
+  /// 내 항공편 지우기.
+  Future<void> deleteMyFlight(int tripId, FlightDir dir) async {
+    final key = ResKey.trip(tripId);
+    final me = ref.read(sessionProvider).user?.id;
+    final done = cache.beginWrite([key]);
+    try {
+      await api.deleteMyFlight(tripId, dir);
+      await cache.hold(key);
+      _patchTrip(tripId, (d) => d.copyWith(flights: [for (final f in d.flights) if (!(f.userId == me && f.direction == dir.name)) f]));
+    } finally {
+      done();
+    }
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+  }
+
+  void _afterStayWrite(int tripId) {
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+    unawaited(cache.invalidate(ResKey.trip(tripId)));
+    unawaited(cache.invalidate(ResKey.trips));
+  }
+
+  /// 숙소 추가(stayId null) 또는 고치기. 409 stay_overlap·400은 그대로 던진다.
+  Future<TripStay> saveStay(int tripId, StayInput input, {int? stayId}) async {
+    final key = ResKey.trip(tripId);
+    final done = cache.beginWrite([key]);
+    final TripStay saved;
+    try {
+      saved = stayId == null ? await api.addStay(tripId, input) : await api.patchStay(tripId, stayId, input);
+      await cache.hold(key);
+      _patchTrip(
+        tripId,
+        (d) => d.copyWith(
+          stays: d.stays.any((s) => s.id == saved.id)
+              ? [for (final s in d.stays) if (s.id == saved.id) saved else s]
+              : [...d.stays, saved],
+        ),
+      );
+    } finally {
+      done();
+    }
+    _afterStayWrite(tripId);
+    return saved;
+  }
+
+  /// 숙소 지우기.
+  Future<void> deleteStay(int tripId, int stayId) async {
+    final key = ResKey.trip(tripId);
+    final done = cache.beginWrite([key]);
+    try {
+      await api.deleteStay(tripId, stayId);
+      await cache.hold(key);
+      _patchTrip(tripId, (d) => d.copyWith(stays: [for (final s in d.stays) if (s.id != stayId) s]));
+    } finally {
+      done();
+    }
+    _afterStayWrite(tripId);
+  }
+
+  // ---------- 여행 고치기 · 취향 · 조건 · 경비 ----------
+  // 이 자료들은 캐시 키가 아니라 화면이 열릴 때 받는 공급자다. 쓰기 뒤 그 공급자를 무효화해 열린 화면이 새 값을 받게 한다.
+
+  /// 여행 정보 고치기(방장). 상세·목록을 다시 받고 일정을 무효화한다(날짜·속도가 일정을 바꾼다).
+  Future<void> updateTrip(int tripId, Map<String, Object?> changes) async {
+    final key = ResKey.trip(tripId);
+    final done = cache.beginWrite([key, ResKey.trips]);
+    try {
+      await api.patchTrip(tripId, changes);
+    } finally {
+      done();
+    }
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+    unawaited(cache.invalidate(ResKey.trips));
+    try {
+      await cache.load<TripDetail>(key, force: true);
+    } on Object {
+      // 다시 받기 실패는 다음 폴링이 맞춘다(고치기는 이미 됨)
+    }
+  }
+
+  /// 이 여행의 내 취향 저장(내 취향에도 저장 — 다음 여행의 처음 값). 취향은 일정·추천에 쓰인다.
+  Future<void> saveTripPrefs(int tripId, Map<String, String?> answers) async {
+    await api.putTripPrefs(tripId, answers);
+    ref.invalidate(tripPrefsProvider(tripId));
+    ref.invalidate(suggestionsProvider(tripId));
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+  }
+
+  /// 내 동행 조건 저장(c null이면 지움 = 동의 철회). 서버가 조건에 맞춰 준비물을 더하므로 상세를 무효화한다.
+  Future<void> saveMyConditions(int tripId, MemberConditions? c, {bool consent = false}) async {
+    if (c == null) {
+      await api.deleteMyConditions(tripId);
+    } else {
+      await api.putMyConditions(tripId, c, consent: consent);
+    }
+    ref.invalidate(conditionsProvider(tripId));
+    unawaited(cache.invalidate(ResKey.trip(tripId)));
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+  }
+
+  void _expensesChanged(int tripId) {
+    ref.invalidate(expensesProvider(tripId));
+    ref.invalidate(settlementProvider(tripId));
+    ref.invalidate(budgetProvider(tripId));
+  }
+
+  /// 지출 넣기(지금 멤버 모두 똑같이 나눔).
+  Future<void> addExpense(int tripId, ExpenseInput input) async {
+    await api.addExpense(tripId, input);
+    _expensesChanged(tripId);
+  }
+
+  /// 지출 지우기.
+  Future<void> deleteExpense(int tripId, int expenseId) async {
+    await api.deleteExpense(tripId, expenseId);
+    _expensesChanged(tripId);
+  }
+
+  /// '보냈어요' 기록.
+  Future<void> markPaid(int tripId, Transfer t) async {
+    final from = t.fromUserId, to = t.toUserId;
+    if (from == null || to == null) return;
+    await api.addPayment(tripId, fromUserId: from, toUserId: to, amount: t.amount);
+    _expensesChanged(tripId);
   }
 
   // ---------- 만들기·참여·옮기기·가입 ----------

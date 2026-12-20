@@ -58,6 +58,16 @@ class _Fail {
       (method == null || method == m) && (path == null || (path is String ? p == path : path!.allMatches(p).isNotEmpty));
 }
 
+/// 가짜 서버의 공항 표(운영 GET /airports와 같은 꼴)
+const List<Map<String, Object?>> kFakeAirports = [
+  {'code': 'ICN', 'nameKo': '인천', 'city': '서울', 'tz': 'Asia/Seoul'},
+  {'code': 'GMP', 'nameKo': '김포', 'city': '서울', 'tz': 'Asia/Seoul'},
+  {'code': 'KIX', 'nameKo': '간사이', 'city': '오사카', 'tz': 'Asia/Tokyo'},
+  {'code': 'NRT', 'nameKo': '나리타', 'city': '도쿄', 'tz': 'Asia/Tokyo'},
+  {'code': 'HND', 'nameKo': '하네다', 'city': '도쿄', 'tz': 'Asia/Tokyo'},
+  {'code': 'FUK', 'nameKo': '후쿠오카', 'city': '후쿠오카', 'tz': 'Asia/Tokyo'},
+];
+
 class FakeApi extends ApiClient {
   FakeApi._({required J session, required List<J> saves, required List<J> trips, required Map<int, J> details, required Map<int, J> plans})
       : _session = session,
@@ -130,6 +140,152 @@ class FakeApi extends ApiClient {
 
   /// 시험이 서버 쪽 값을 바꾼다(폴링·다른 사람의 쓰기 흉내).
   J serverTrip(int id) => _details[id]!;
+
+  /// 서버 쪽 일정(시험이 하루 창 등을 바꿔 넣는다).
+  J serverPlan(int id) => _plans[id]!;
+
+  // ---------- 예약 확인 글 읽기(POST·GET /trips/:id/bookings/parse) ----------
+  int _bookingStep = 0;
+
+  /// 읽기가 끝났을 때 줄 결과(flights·stays). 칸은 서버처럼 `{value, source, span}`.
+  J bookingResult = {
+    'flights': [
+      {
+        'flightNo': {'value': 'OZ102', 'source': 'rule', 'span': null},
+        'depIata': {'value': 'ICN', 'source': 'rule', 'span': null},
+        'arrIata': {'value': 'NRT', 'source': 'rule', 'span': null},
+        'depLocal': {'value': '2027-01-15T09:00', 'source': 'rule', 'span': null},
+        'arrLocal': {'value': '2027-01-15T11:20', 'source': 'rule', 'span': null},
+        'refLast4': null,
+        'forMembers': <Object?>[],
+        'warnings': <Object?>[],
+      },
+      {
+        'flightNo': {'value': 'OZ101', 'source': 'ai', 'span': null},
+        'depIata': {'value': 'NRT', 'source': 'rule', 'span': null},
+        'arrIata': {'value': 'ICN', 'source': 'rule', 'span': null},
+        'depLocal': {'value': '2027-01-18T13:20', 'source': 'rule', 'span': null},
+        'arrLocal': {'value': '2027-01-18T16:00', 'source': 'rule', 'span': null},
+        'refLast4': null,
+        'forMembers': <Object?>[],
+        'warnings': ['year_guessed'],
+      },
+    ],
+    'stays': [
+      {
+        'name': {'value': '호텔 그레이서리 신주쿠', 'source': 'rule', 'span': null},
+        'address': null,
+        'checkIn': {'value': '2027-01-15', 'source': 'rule', 'span': null},
+        'checkOut': {'value': '2027-01-18', 'source': 'rule', 'span': null},
+        'refLast4': null,
+        'forMembers': <Object?>[],
+        'warnings': <Object?>[],
+      },
+    ],
+    'missing': <Object?>[],
+  };
+
+  /// true면 읽기가 실패로 끝난다(status failed).
+  bool bookingFails = false;
+
+  // ---------- 여행 고치기·취향·조건·경비·묵을 동네·달력 ----------
+
+  /// 이 여행에 적용되는 내 취향 답(문항 id → 값)
+  final Map<String, String?> tripPrefs = {'dayStart': 'normal', 'walk': null, 'food': 'focus', 'sightShop': null, 'budget': null, 'transport': null, 'rest': null, 'photo': null};
+
+  /// 내 동행 조건(null = 답 없음)
+  J? myConditions;
+
+  /// 다른 멤버들이 낸 조건 요약에 더할 사람 수(답한 사람)
+  int otherAnswered = 1;
+
+  /// 지출(서버 꼴). 정산은 이 목록과 보낸 기록으로 계산한다.
+  final List<J> expenses = [];
+  final List<J> payments = [];
+
+  /// GET /calendar 응답(기본은 비어 있음 — 기존 일정 화면에 줄이 생기지 않게)
+  J calendar = {'holidays': <Object?>[], 'periods': <Object?>[]};
+
+  /// GET /trips/:id/stay-areas 응답
+  J stayAreas = {
+    'status': 'ok',
+    'algoVersion': 'stay-areas-1',
+    'cityKey': 'tokyo',
+    'booked': false,
+    'basis': {'located': 9, 'farAway': 1, 'analyzing': 0},
+    'areas': [
+      {
+        'key': 'tokyo-shibuya',
+        'name': '시부야',
+        'nameLocal': '渋谷',
+        'lat': 35.658,
+        'lng': 139.7016,
+        'avgMin': 18,
+        'within30': {'count': 7, 'total': 8},
+        'reason': '저장한 곳 8곳 중 7곳이 30분 안이에요 (멀리 있는 1곳은 빼고 셌어요)',
+        'links': [
+          {'provider': 'map', 'label': '시부야 숙소 지도에서 보기', 'url': 'https://www.google.com/maps/search/hotel+shibuya', 'sponsored': false},
+        ],
+      },
+      {
+        'key': 'tokyo-shinjuku',
+        'name': '신주쿠',
+        'nameLocal': '新宿',
+        'lat': 35.6909,
+        'lng': 139.7003,
+        'avgMin': 22,
+        'within30': {'count': 6, 'total': 8},
+        'reason': '저장한 곳 8곳 중 6곳이 30분 안이에요',
+        'links': [
+          {'provider': 'map', 'label': '신주쿠 숙소 지도에서 보기', 'url': 'https://www.google.com/maps/search/hotel+shinjuku', 'sponsored': false},
+        ],
+      },
+    ],
+    'split': null,
+    'cityLinks': <Object?>[],
+    'disclosure': null,
+  };
+
+  J _settlement(J d) {
+    final members = (d['members']! as List).cast<Map<String, Object?>>();
+    final name = {for (final m in members) m['id']: m['nickname']};
+    final net = <Object?, int>{for (final m in members) m['id']: 0};
+    for (final e in expenses) {
+      final krw = e['amountKrw']! as int;
+      net[e['payerId']] = (net[e['payerId']] ?? 0) + krw;
+      final each = krw ~/ members.length;
+      for (final m in members) {
+        net[m['id']] = net[m['id']]! - each;
+      }
+    }
+    for (final p in payments) {
+      net[p['fromUserId']] = (net[p['fromUserId']] ?? 0) + (p['amount']! as int);
+      net[p['toUserId']] = (net[p['toUserId']] ?? 0) - (p['amount']! as int);
+    }
+    final pay = [for (final e in net.entries) if (e.value < 0) [e.key, -e.value]];
+    final get = [for (final e in net.entries) if (e.value > 0) [e.key, e.value]];
+    final transfers = <Object?>[];
+    var i = 0, j = 0;
+    while (i < pay.length && j < get.length) {
+      final amt = (pay[i][1]! as int) < (get[j][1]! as int) ? pay[i][1]! as int : get[j][1]! as int;
+      if (amt > 0) {
+        transfers.add({'fromUserId': pay[i][0], 'fromName': name[pay[i][0]], 'toUserId': get[j][0], 'toName': name[get[j][0]], 'amount': amt});
+      }
+      pay[i][1] = (pay[i][1]! as int) - amt;
+      get[j][1] = (get[j][1]! as int) - amt;
+      if (pay[i][1] == 0) i++;
+      if (get[j][1] == 0) j++;
+    }
+    return {'currency': 'KRW', 'balances': <Object?>[], 'transfers': transfers, 'method': 'greedy', 'settled': transfers.isEmpty};
+  }
+
+  // ---------- 추천(GET /trips/:id/suggestions) ----------
+
+  /// true면 내 저장 가운데 그 여행에 안 담은 장소를 추천으로 준다(기본은 빈 목록).
+  bool suggestOn = false;
+
+  /// 추천 까닭 글자(차례로 돌려 씀)
+  List<String> suggestReasons = const ['취향에 맞는 맛집', '숙소에서 가까워요', '자주 저장한 종류예요'];
   List<J> get serverSaves => _saves;
   /// 서버 쪽 세션(읽기 전용 — 바꾸려면 signup·logout 요청으로).
   J get serverSession => _session;
@@ -292,6 +448,43 @@ class FakeApi extends ApiClient {
       return (200, out);
     }
 
+    // 취향 문항(운영 src/prefs.ts에서 앞 세 문항)
+    if (method == 'GET' && path == '/me/prefs') {
+      if (needUser() case final e?) return e;
+      return (200, {
+        'version': 1,
+        'answers': tripPrefs,
+        'answered': 2,
+        'total': 8,
+        'consentIg': false,
+        'updatedAt': null,
+        'questions': [
+          {'id': 'dayStart', 'where': ['newTrip', 'settings'], 'title': '하루를 몇 시쯤 시작할까요?', 'options': [
+            {'value': 'early', 'label': '일찍', 'hint': '8:30부터'},
+            {'value': 'normal', 'label': '보통', 'hint': '10:00부터'},
+            {'value': 'late', 'label': '느긋하게', 'hint': '11:30부터'},
+          ]},
+          {'id': 'walk', 'where': ['newTrip', 'settings'], 'title': '얼마나 걸어도 괜찮아요?', 'options': [
+            {'value': 'lots', 'label': '많이 걸어도 좋아요', 'hint': null},
+            {'value': 'some', 'label': '적당히', 'hint': null},
+            {'value': 'little', 'label': '되도록 조금', 'hint': null},
+          ]},
+          {'id': 'food', 'where': ['settings'], 'title': '여행에서 먹는 건 얼마나 중요해요?', 'options': [
+            {'value': 'focus', 'label': '먹으러 가는 여행', 'hint': null},
+            {'value': 'normal', 'label': '끼니는 제대로', 'hint': null},
+            {'value': 'light', 'label': '간단히 때워도 돼요', 'hint': null},
+          ]},
+        ],
+      });
+    }
+    // 공휴일·혼잡 시기(로그인 없이)
+    if (method == 'GET' && path.startsWith('/calendar?')) {
+      return (200, {'from': '', 'to': '', ...calendar, 'coverage': {'JP': {'until': '2027-12-31'}, 'KR': null}});
+    }
+
+    // 공항 표(로그인 없이)
+    if (method == 'GET' && path == '/airports') return (200, {'airports': kFakeAirports});
+
     // 여행
     if (method == 'GET' && path == '/trips') {
       if (needUser() case final e?) return e;
@@ -321,6 +514,8 @@ class FakeApi extends ApiClient {
         ],
         'places': <Object?>[],
         'checklist': <Object?>[],
+        'stays': <Object?>[],
+        'flights': <Object?>[],
         'inviteUrl': 'http://127.0.0.1:3200/join?t=INV$id',
       };
       _invites['INV$id'] = id;
@@ -335,7 +530,260 @@ class FakeApi extends ApiClient {
       if (method == 'GET' && seg.length == 3 && seg[2] == 'plan') {
         return (200, _plans[id] ?? {'days': <Object?>[], 'unplaced': <Object?>[], 'start': null, 'lodging': null});
       }
+      // 항공편(내 것만): PUT·DELETE /trips/:id/flights/me/:direction
+      if (seg.length == 5 && seg[2] == 'flights' && seg[3] == 'me') {
+        final dir = seg[4];
+        if (dir != 'arrive' && dir != 'depart') return (400, {'error': '방향이 올바르지 않아요', 'code': 'bad_direction'});
+        final flights = (d['flights'] ??= <Object?>[]) as List;
+        void drop() => flights.removeWhere((f) => (f as Map)['userId'] == me!['id'] && f['direction'] == dir);
+        if (method == 'DELETE') {
+          drop();
+          return (200, {'ok': true});
+        }
+        if (method == 'PUT') {
+          final b = body ?? const <String, Object?>{};
+          final need = dir == 'arrive' ? b['arrLocal'] : b['depLocal'];
+          if (need is! String || need.isEmpty) return (400, {'error': '시각을 넣어 주세요', 'code': 'missing_time'});
+          drop();
+          final flight = {
+            'userId': me!['id'],
+            'direction': dir,
+            'flightNo': body?['flightNo'],
+            'depAirport': body?['depAirport'],
+            'depLocal': body?['depLocal'],
+            'depTz': dir == 'arrive' ? 'Asia/Seoul' : 'Asia/Tokyo',
+            'arrAirport': body?['arrAirport'],
+            'arrLocal': body?['arrLocal'],
+            'arrTz': dir == 'arrive' ? 'Asia/Tokyo' : 'Asia/Seoul',
+            'outsideTrip': false,
+            'updatedAt': AppClock.nowMs(),
+          };
+          flights.add(flight);
+          return (200, {'flight': flight});
+        }
+      }
+      // 숙소: POST /trips/:id/stays · PATCH·DELETE /trips/:id/stays/:sid
+      if (seg.length >= 3 && seg[2] == 'stays') {
+        final stays = ((d['stays'] ??= <Object?>[]) as List).cast<Map<String, Object?>>();
+        void lodging() => (d['trip']! as Map)['lodging'] = stays.isEmpty ? null : stays.first['name'];
+        (int, Object?)? bad() {
+          final name = ((body?['name'] as String?) ?? '').trim();
+          if (name.isEmpty) return (400, {'error': '숙소 이름을 넣어 주세요', 'code': 'bad_name'});
+          if ((body?['checkInDate'] == null) != (body?['checkOutDate'] == null)) return (400, {'error': '날짜를 확인해 주세요', 'code': 'bad_dates'});
+          return null;
+        }
+
+        if (method == 'POST' && seg.length == 3) {
+          if (bad() case final e?) return e;
+          final stay = <String, Object?>{
+            'id': _nextId++,
+            'name': (body!['name']! as String).trim(),
+            'saveId': null,
+            'address': body['address'],
+            'lat': null,
+            'lng': null,
+            'located': false,
+            'geoStatus': 'pending',
+            'checkInDate': body['checkInDate'],
+            'checkOutDate': body['checkOutDate'],
+            'checkInTime': '15:00',
+            'checkOutTime': '10:00',
+            'everyone': true,
+            'memberIds': <Object?>[],
+            'source': 'manual',
+            'createdBy': me!['id'],
+            'outsideTrip': false,
+          };
+          stays.add(stay);
+          lodging();
+          return (200, {'stay': stay});
+        }
+        if (seg.length == 4) {
+          final sid = int.tryParse(seg[3]);
+          final i = stays.indexWhere((s) => s['id'] == sid);
+          if (i < 0) return (404, {'error': '숙소를 찾을 수 없어요', 'code': 'stay_not_found'});
+          if (method == 'DELETE') {
+            stays.removeAt(i);
+            lodging();
+            return (200, {'ok': true});
+          }
+          if (method == 'PATCH') {
+            if (bad() case final e?) return e;
+            stays[i] = {
+              ...stays[i],
+              'name': (body!['name']! as String).trim(),
+              'address': body['address'],
+              'checkInDate': body['checkInDate'],
+              'checkOutDate': body['checkOutDate'],
+            };
+            lodging();
+            return (200, {'stay': stays[i]});
+          }
+        }
+      }
+      // 예약 확인 글 읽기: POST → 202 running, GET을 부를 때마다 한 단계씩(masking → rules → ai → checking → done)
+      if (seg.length >= 4 && seg[2] == 'bookings' && seg[3] == 'parse') {
+        if (method == 'POST' && seg.length == 4) {
+          final text = ((body?['text'] as String?) ?? '').trim();
+          if (text.length < 20) return (400, {'error': '예약 확인 글을 붙여 넣어 주세요', 'code': 'too_short'});
+          _bookingStep = 0;
+          return (202, {'parseId': 'p_test', 'status': 'running', 'stage': 'masking'});
+        }
+        if (method == 'GET' && seg.length == 5) {
+          if (seg[4] != 'p_test') return (404, {'error': '읽은 결과를 찾을 수 없어요', 'code': 'not_found'});
+          _bookingStep++;
+          const stages = ['masking', 'rules', 'ai', 'checking'];
+          if (_bookingStep < stages.length) {
+            return (200, {'parseId': 'p_test', 'status': 'running', 'stage': stages[_bookingStep], if (stages[_bookingStep] == 'ai') 'aiRun': 1});
+          }
+          if (bookingFails) return (200, {'parseId': 'p_test', 'status': 'failed', 'stage': 'done'});
+          return (200, {'parseId': 'p_test', 'status': 'done', 'stage': 'done', 'ai': 'used', ...bookingResult});
+        }
+      }
       final places = (d['places']! as List).cast<Map<String, Object?>>();
+      final members = (d['members']! as List).cast<Map<String, Object?>>();
+      // 여행 고치기(방장만)
+      if (method == 'PATCH' && seg.length == 2) {
+        final trip = d['trip']! as Map<String, Object?>;
+        if (trip['isOwner'] != true) return (403, {'error': '방장만 고칠 수 있어요'});
+        for (final k in ['title', 'startDate', 'endDate', 'pace']) {
+          if (body?.containsKey(k) ?? false) trip[k] = body![k];
+        }
+        for (final t in _trips.where((x) => x['id'] == id)) {
+          for (final k in ['title', 'startDate', 'endDate', 'pace']) {
+            if (body?.containsKey(k) ?? false) t[k] = body![k];
+          }
+        }
+        return (200, {...trip}..remove('isOwner'));
+      }
+      // 이 여행의 내 취향
+      if (seg.length == 4 && seg[2] == 'prefs' && seg[3] == 'me') {
+        if (method == 'PUT') {
+          tripPrefs.addAll(((body?['answers'] as Map?) ?? const {}).cast<String, String?>());
+        }
+        return (200, {'answers': tripPrefs, 'source': 'trip', 'confirmedAt': AppClock.nowMs()});
+      }
+      // 동행 조건
+      if (seg.length == 3 && seg[2] == 'conditions' && method == 'GET') {
+        final mine = myConditions;
+        final answered = otherAnswered + (mine == null ? 0 : 1);
+        return (200, {
+          'mine': mine,
+          'summary': {
+            'members': members.length,
+            'answered': answered,
+            'diet': {'vegetarian': 0, 'vegan': 0, 'no_pork': (mine?['diet'] as List? ?? const []).contains('no_pork') ? 1 : 0, 'no_beef': 0, 'halal': 0, 'no_alcohol': 0},
+            'allergyPeople': 1 + ((mine?['allergies'] as List? ?? const []).isEmpty ? 0 : 1),
+            'walkLimitKm': mine?['walkLimitKm'] ?? 8,
+            'esimNo': 0,
+          },
+          'named': <Object?>[],
+        });
+      }
+      if (seg.length == 4 && seg[2] == 'conditions' && seg[3] == 'me') {
+        if (method == 'DELETE') {
+          myConditions = null;
+          return (200, {'ok': true});
+        }
+        if (method == 'PUT') {
+          final sensitive = ((body?['diet'] as List?) ?? const []).isNotEmpty || ((body?['allergies'] as List?) ?? const []).isNotEmpty;
+          if (sensitive && body?['consent'] != true) return (400, {'error': '민감한 정보라 동의가 필요해요', 'code': 'consent_required'});
+          myConditions = {
+            'diet': body?['diet'] ?? <Object?>[],
+            'allergies': body?['allergies'] ?? <Object?>[],
+            'walkLimitKm': body?['walkLimitKm'],
+            'esim': body?['esim'] ?? 'unknown',
+            'shareNames': body?['shareNames'] ?? false,
+            'updatedAt': AppClock.nowMs(),
+          };
+          return (200, {'ok': true});
+        }
+      }
+      // 경비
+      if (seg.length == 3 && seg[2] == 'expenses') {
+        if (method == 'GET') {
+          final total = expenses.fold<int>(0, (a, e) => a + (e['amountKrw']! as int));
+          return (200, {'expenses': expenses.reversed.toList(), 'totals': {'krw': total, 'byCategory': <String, Object?>{}, 'byCurrency': <String, Object?>{}}});
+        }
+        if (method == 'POST') {
+          final amount = body?['amount'];
+          if (amount is! num || amount <= 0) return (400, {'error': '금액을 확인해 주세요', 'code': 'bad_amount'});
+          final cur = (body?['currency'] as String?) ?? 'KRW';
+          final rate = cur == 'JPY' ? 9.1 : 1.0;
+          final payer = (body?['payerId'] as int?) ?? me!['id'];
+          final eid = _nextId++;
+          expenses.add({
+            'id': eid,
+            'payerId': payer,
+            'payerName': members.where((m) => m['id'] == payer).firstOrNull?['nickname'] ?? '',
+            'amount': amount,
+            'currency': cur,
+            'amountKrw': (amount * rate).round(),
+            'fxRate': rate,
+            'fxSource': cur == 'KRW' ? 'same' : 'koreaexim',
+            'fxAsOf': null,
+            'category': body?['category'] ?? 'etc',
+            'memo': body?['memo'],
+            'spentOn': '2027-01-15',
+            'shares': <Object?>[],
+            'createdBy': me!['id'],
+            'canEdit': true,
+          });
+          return (200, {'id': eid});
+        }
+      }
+      if (seg.length == 4 && seg[2] == 'expenses' && method == 'DELETE') {
+        final eid = int.tryParse(seg[3]);
+        final before = expenses.length;
+        expenses.removeWhere((e) => e['id'] == eid);
+        return expenses.length == before ? (404, {'error': '지출을 찾을 수 없어요'}) : (200, {'ok': true});
+      }
+      if (seg.length == 3 && seg[2] == 'settlement' && method == 'GET') return (200, _settlement(d));
+      if (seg.length == 4 && seg[2] == 'settlement' && seg[3] == 'payments' && method == 'POST') {
+        payments.add({'fromUserId': body?['fromUserId'], 'toUserId': body?['toUserId'], 'amount': body?['amount']});
+        return (200, {'id': _nextId++});
+      }
+      if (seg.length == 3 && seg[2] == 'budget' && method == 'GET') {
+        final total = expenses.fold<int>(0, (a, e) => a + (e['amountKrw']! as int));
+        return (200, {
+          'days': 4,
+          'members': members.length,
+          'perPerson': {
+            'items': [
+              {'kind': 'food', 'label': '식비', 'amount': 40000, 'currency': 'JPY', 'amountKrw': 364000, 'basis': '1일 1만엔 × 4일', 'inTotal': true},
+              {'kind': 'transit', 'label': '시내 교통', 'amount': 6000, 'currency': 'JPY', 'amountKrw': 54600, 'basis': '1일 1,500엔 × 4일', 'inTotal': true},
+              {'kind': 'departure_tax', 'label': '출국세', 'amount': 1000, 'currency': 'JPY', 'amountKrw': 9100, 'basis': '1인 1,000엔', 'inTotal': true},
+            ],
+            'unknown': ['stay', 'flight'],
+            'totalKrw': 427700,
+          },
+          'spent': {'totalKrw': total, 'perPersonKrw': members.isEmpty ? total : total ~/ members.length},
+          'fx': {'currency': 'JPY', 'rate': 9.1, 'asOf': '2026-12-08', 'source': 'koreaexim', 'stale': false},
+        });
+      }
+      if (seg.length == 3 && seg[2] == 'stay-areas' && method == 'GET') return (200, stayAreas);
+      // 추천: 내 저장 가운데 아직 안 담은 장소(suggestOn일 때만 — 기본은 빈 목록이라 기존 화면 시험에 줄이 생기지 않는다)
+      if (method == 'GET' && seg.length == 3 && seg[2] == 'suggestions') {
+        final inTrip = {for (final p in places) (p['save']! as Map)['id']};
+        final items = <Object?>[];
+        if (suggestOn) {
+          for (final s in _saves) {
+            if (inTrip.contains(s['id']) || ((s['place'] as Map?)?['status']) == 'not_place') continue;
+            items.add({
+              'recId': 'r_${'${s['id']}'.padLeft(12, '0')}',
+              'rank': items.length + 1,
+              'saveId': s['id'],
+              'cityMatch': 'same',
+              'score': 1.0 - items.length * 0.1,
+              'reason': suggestReasons[items.length % suggestReasons.length],
+              'contributions': <Object?>[],
+              'notes': <Object?>[],
+              'save': {...s}..remove('tripIds'),
+            });
+          }
+        }
+        return (200, {'algoVersion': 'sugg-1', 'generatedAt': AppClock.nowMs(), 'total': items.length, 'items': items});
+      }
       if (method == 'POST' && seg.length == 3 && seg[2] == 'places') {
         var added = 0;
         for (final sid in ((body?['saveIds'] as List?) ?? const []).cast<num>()) {

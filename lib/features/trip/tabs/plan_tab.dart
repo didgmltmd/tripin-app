@@ -31,6 +31,9 @@ import '../../../ui/widgets/skeleton.dart';
 import '../../../ui/widgets/status_view.dart';
 import '../../../util/format.dart';
 import '../../place/open_place_face.dart';
+import '../facts/facts_logic.dart';
+import '../facts/facts_sheets.dart' show showTripFacts;
+import '../more/more_logic.dart' show dayCalendarNote, planHasCalendar;
 import '../../viewer/viewer_context.dart' show ViewerItem;
 import '../trip_contexts.dart' show TripViewerContext, sortTripPlaceIds;
 import '../trip_sheets_w4.dart' show openTripMap;
@@ -59,6 +62,7 @@ class PlanTab extends ConsumerWidget {
     t.endDate,
     t.pace,
     t.lodging,
+    factsSig(d),
     [
       for (final p in sorted)
         [p.tripPlaceId, p.save.title, p.save.place.lat, p.save.place.lng, p.save.place.rawStatus, p.save.place.category.name],
@@ -79,6 +83,7 @@ String? planAlert(TripDetail detail, Plan plan, bool recalc) {
   final start = plan.start;
   if ((detail.trip.lodging ?? '').isNotEmpty && start != null && !start.exact) return '숙소 위치를 못 찾아 시내 중심에서 출발해요';
   if (start == null) return '출발점이 없어 투표가 많은 곳부터 이어 짰어요';
+  if (wantsFlightNudge(detail)) return kPlanFactsNudge;
   return null;
 }
 
@@ -333,16 +338,28 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
     final route = day == null ? null : dayRoute(plan, day);
     final saveOf = {for (final p in d.places) p.tripPlaceId: p.save};
     final heroScope = HeroScope.plan(ctx.tripId);
+    final range = d.trip.startDate == null ? null : (from: d.trip.startDate!, to: d.trip.endDate ?? d.trip.startDate!);
+    final cal = range == null ? const CalendarInfo() : (ref.watch(calendarProvider(range)).valueOrNull ?? const CalendarInfo());
 
     return SliverToBoxAdapter(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: T.s2),
-          PlanHead(alert: alert, paceText: '${pace.label} · 하루 ${pace.perDay}곳', onOpen: ctx.openTripInfo),
+          PlanHead(
+            alert: alert,
+            paceText: '${pace.label} · 하루 ${pace.perDay}곳',
+            // 항공편 권유 줄이면 바로 넣는 시트로, 그 밖에는 여행 정보(R4)로
+            openLabel: alert == kPlanFactsNudge ? '항공편·숙소 넣기' : '여행 정보 보기',
+            onOpen: alert == kPlanFactsNudge ? () => unawaited(showTripFacts(context, ctx.tripId)) : ctx.openTripInfo,
+          ),
           const SizedBox(height: T.s2),
           DayChips(days: days, sel: sel, recalc: _recalcOn, onSelect: _selectDay),
           const SizedBox(height: T.s3),
+          // 항공편·숙소에 맞춘 날이 하나라도 있으면 모든 날에 같은 높이의 한 줄(그날 일정을 짤 수 있는 시각)을 둔다
+          if (day != null && planHasWindows(plan)) DayWindowLine(day: day),
+          // 공휴일·혼잡 시기: 여행 중 한 날이라도 있으면 날마다 같은 높이의 줄(없는 날은 빈 줄)
+          if (day != null && planHasCalendar(plan, cal)) DayCalendarLine(text: dayCalendarNote(day.date, cal, edge: sel == 0 || sel == n - 1) ?? ''),
           if (day != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: T.gutter),

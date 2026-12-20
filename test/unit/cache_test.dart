@@ -48,6 +48,41 @@ void main() {
     expect(identical(got.checklist, d1.checklist), isTrue);
     expect(identical(got.members, d1.members), isTrue);
     expect(got.places[0].myVote, VoteValue.dislike);
+    // 숙소·항공편도 다시 받은 값에 남고(떨어뜨리지 않음), 같은 값이면 이전 목록 그대로
+    expect(got.stays.length, d1.stays.length);
+    expect(identical(got.stays, d1.stays), isTrue);
+    expect(identical(got.flights, d1.flights), isTrue);
+  });
+
+  test('TripDetail: 숙소·항공편만 바뀌어도 새 값으로 바뀐다(바뀐 줄만 새 객체)', () {
+    final cache = ResourceCache(fetch: (k, {cancel, auth = ApiAuth.retry}) async => null);
+    final k = ResKey.trip(1);
+    final d1 = tripFx();
+    cache.put(k, d1);
+    expect(d1.stays, isNotEmpty);
+    expect(d1.flights.length, 3);
+
+    // 숙소 이름만 바뀜
+    final renamed = TripStay.fromJson({...d1.stays.first.toJson(), 'name': '시부야 호텔'});
+    cache.put(k, tripFx().copyWith(stays: [renamed]));
+    var got = cache.peek<TripDetail>(k)!;
+    expect(identical(got, d1), isFalse);
+    expect(got.stays.single.name, '시부야 호텔');
+    expect(identical(got.flights, d1.flights), isTrue);
+    expect(identical(got.places, d1.places), isTrue);
+
+    // 내 오는 편이 지워지고 다른 사람 편은 그대로
+    final fx = tripFx();
+    cache.put(k, fx.copyWith(stays: [renamed], flights: [for (final f in fx.flights) if (!(f.userId == 1 && f.direction == 'depart')) f]));
+    got = cache.peek<TripDetail>(k)!;
+    expect([for (final f in got.flights) '${f.userId}:${f.direction}'], ['1:arrive', '2:arrive']);
+    expect(identical(got.flights[0], d1.flights[0]), isTrue, reason: '안 바뀐 편은 이전 객체');
+
+    // 모두 비면 빈 목록
+    cache.put(k, tripFx().copyWith(stays: const [], flights: const []));
+    got = cache.peek<TripDetail>(k)!;
+    expect(got.stays, isEmpty);
+    expect(got.flights, isEmpty);
   });
 
   test('applyServerData: toJson이 같으면 false(정수 3 와 3.0도 같음), 다르면 true', () {

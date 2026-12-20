@@ -22,6 +22,7 @@ import '../../../ui/widgets/icon_btn.dart';
 import '../../../ui/widgets/pressable.dart';
 import '../../../ui/widgets/skeleton.dart';
 import '../../../util/format.dart';
+import '../facts/facts_logic.dart' show dayWindowText;
 import 'places_parts.dart' show MapExpandChip;
 
 /// 일정을 처음 계산하는 동안 지도 자리 RouteLoader 이름(웹 plan-tab WAIT_LABEL)
@@ -33,11 +34,14 @@ const kPlanWaitLabel = '동선을 짜고 있어요';
 
 /// 한 줄 머리(높이 고정 44): 평소 pace 20 + '{속도} · 하루 {k}곳' 와 알림(info 20 + 문구)을 같은 자리에서 150ms 크로스페이드. 누르면 R4.
 class PlanHead extends StatelessWidget {
-  const PlanHead({super.key, required this.alert, required this.paceText, required this.onOpen});
+  const PlanHead({super.key, required this.alert, required this.paceText, required this.onOpen, this.openLabel = '여행 정보 보기'});
 
   final String? alert;
   final String paceText;
   final VoidCallback onOpen;
+
+  /// 누르면 하는 일(읽어 주는 말)
+  final String openLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +59,7 @@ class PlanHead extends StatelessWidget {
     return Pressable(
       onTap: onOpen,
       scale: 0.99,
-      semanticsLabel: '${alert ?? paceText}, 여행 정보 보기',
+      semanticsLabel: '${alert ?? paceText}, $openLabel',
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: Padding(
@@ -78,6 +82,92 @@ class PlanHead extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 하루 창 한 줄 28
+// ---------------------------------------------------------------------------
+
+/// 그날 일정을 짤 수 있는 시각 한 줄(높이 고정 28): 도착·출발일은 비행기, 숙소를 옮기는 날은 숙소, 보통 날은 시계 아이콘 16 +
+/// 서버가 쓴 한 줄('14:30 하네다 도착 뒤 16:30부터') 또는 '10:00부터 22:00까지'. 항공편·숙소를 넣은 여행에서만 보인다(planHasWindows).
+class DayWindowLine extends StatelessWidget {
+  const DayWindowLine({super.key, required this.day});
+  final PlanDay day;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TripinColors.of(context);
+    final t = TripinText.of(context);
+    final tags = day.window?.tags ?? const <String>[];
+    final special = (day.window?.reason ?? '').isNotEmpty;
+    final icon = tags.contains('arrive') || tags.contains('depart') ? TX.plane : (tags.contains('move') ? TI.catStay : TI.hours);
+    final text = dayWindowText(day);
+    return Semantics(
+      container: true,
+      label: text,
+      child: SizedBox(
+        height: 28,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: T.gutter),
+          child: ExcludeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(padding: const EdgeInsets.only(top: 1), child: TripinIcon(icon, size: 16, color: special ? c.accentText : c.text3)),
+                const SizedBox(width: T.s2),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: TripinText.tabular(t.caption.copyWith(color: special ? c.text1 : c.text2)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 공휴일·혼잡 한 줄 28
+// ---------------------------------------------------------------------------
+
+/// 그날 알아 둘 공휴일·혼잡 시기 한 줄(높이 고정 28, 달력 아이콘 16 warning + caption). 글자가 없는 날은 같은 높이의 빈 줄.
+class DayCalendarLine extends StatelessWidget {
+  const DayCalendarLine({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TripinColors.of(context);
+    final t = TripinText.of(context);
+    return SizedBox(
+      height: 28,
+      child: text.isEmpty
+          ? null
+          : Semantics(
+              container: true,
+              label: text,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: T.gutter),
+                child: ExcludeSemantics(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(padding: const EdgeInsets.only(top: 1), child: TripinIcon(TI.calendar, size: 16, color: c.warning)),
+                      const SizedBox(width: T.s2),
+                      Expanded(child: Text(text, style: t.caption.copyWith(color: c.text1), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }

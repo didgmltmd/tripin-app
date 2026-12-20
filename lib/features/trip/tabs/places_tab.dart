@@ -28,6 +28,7 @@ import '../trip_tab_ctx.dart';
 import '../trip_viewer.dart';
 import 'common_parts.dart';
 import 'places_parts.dart';
+import 'suggest_rail.dart';
 
 class PlacesTab extends ConsumerWidget {
   const PlacesTab({super.key, required this.ctx});
@@ -170,10 +171,17 @@ class _PlacesSliverState extends ConsumerState<_PlacesSliver> {
     if (places.isEmpty && rows.isEmpty) {
       final saves = ref.watch(savesProvider).data;
       return SliverToBoxAdapter(
-        child: TripPlacesEmpty(
-          saves: saves == null ? null : placeCount(saves),
-          onPick: (r) => ctx.openPickSaves(from: r),
-          onHowto: (r) => unawaited(showHowtoSheet(context, from: r)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TripPlacesEmpty(
+              saves: saves == null ? null : placeCount(saves),
+              onPick: (r) => ctx.openPickSaves(from: r),
+              onHowto: (r) => unawaited(showHowtoSheet(context, from: r)),
+            ),
+            // 아직 아무것도 안 담은 여행: 내 저장에서 어울리는 곳을 바로 담을 수 있게
+            TripSuggestRail(tripId: ctx.tripId),
+          ],
         ),
       );
     }
@@ -234,6 +242,8 @@ class _PlacesSliverState extends ConsumerState<_PlacesSliver> {
             ),
           ),
         ),
+        // 내 저장에서 이 여행에 어울리는 곳(없으면 자리도 없음)
+        SliverToBoxAdapter(child: TripSuggestRail(tripId: ctx.tripId)),
       ],
     );
   }

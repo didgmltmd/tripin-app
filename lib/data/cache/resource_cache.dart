@@ -327,12 +327,25 @@ TripDetail _shareDetail(TripDetail prev, TripDetail next) {
   final members = _shareList<Member>(prev.members, next.members, (m) => m.id);
   final places = _shareList<TripPlace>(prev.places, next.places, (p) => p.tripPlaceId);
   final checklist = _shareList<ChecklistItem>(prev.checklist, next.checklist, (c) => c.id);
+  final stays = _shareList<TripStay>(prev.stays, next.stays, (s) => s.id);
+  // 항공편은 id가 없다 — (사람, 방향)이 열쇠다. 해시가 겹쳐도 값이 같을 때만 옛 것을 쓰므로 틀린 값이 남지 않는다.
+  final flights = _shareList<MemberFlight>(prev.flights, next.flights, (f) => Object.hash(f.userId, f.direction));
   if (identical(trip, prev.trip) &&
       identical(members, prev.members) &&
       identical(places, prev.places) &&
       identical(checklist, prev.checklist) &&
+      identical(stays, prev.stays) &&
+      identical(flights, prev.flights) &&
       prev.inviteUrl == next.inviteUrl) {
     return prev;
   }
-  return TripDetail(trip: trip, members: members, places: places, checklist: checklist, inviteUrl: next.inviteUrl);
+  return TripDetail(
+    trip: trip,
+    members: members,
+    places: places,
+    checklist: checklist,
+    stays: stays,
+    flights: flights,
+    inviteUrl: next.inviteUrl,
+  );
 }

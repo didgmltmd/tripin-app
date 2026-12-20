@@ -1,6 +1,7 @@
 // 공유·복사(명세 §1.5·§2.3 `platform/share.dart`).
 // - shareText: iOS 공유 시트(share_plus). 못 쓰면 null → 부른 쪽이 복사로 대신한다(R5 초대: '초대 링크를 복사했어요').
 // - copyText: 클립보드. 막히면 false(F4는 코드 칸을 고를 수 있게 바꾼다).
+// - pasteText: 클립보드 읽기(예약 확인 글 붙여넣기). 비었거나 막히면 null.
 // I 통합: R5(W3)·F4(W1)가 share_plus·Clipboard를 직접 부르던 것을 여기로 모았다.
 
 import 'package:flutter/foundation.dart';
@@ -38,3 +39,21 @@ Future<bool> copyText(String text) async {
     return false;
   }
 }
+
+/// 클립보드의 글자를 읽는다(예약 확인 글 붙여넣기). 비었거나 막히면 null.
+/// iOS는 앱이 클립보드를 읽을 때 '붙여넣기 허용'을 한 번 묻는다 — 사용자가 [붙여넣기]를 누른 때에만 부른다.
+Future<String?> pasteText() async {
+  final fake = debugPasteText;
+  if (fake != null) return fake();
+  try {
+    final d = await Clipboard.getData(Clipboard.kTextPlain);
+    final t = d?.text;
+    return t == null || t.trim().isEmpty ? null : t;
+  } on Object {
+    return null;
+  }
+}
+
+/// 시험용으로 바꿀 수 있는 클립보드 읽기
+@visibleForTesting
+Future<String?> Function()? debugPasteText;

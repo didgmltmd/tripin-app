@@ -101,11 +101,24 @@ extension TripinEndpoints on ApiClient {
       call('/trips/$id/plan', cancel: cancel, auth: auth, parse: (j) => Plan.fromJson(asMap(j)));
 
   /// 17. 이미 담긴 저장·남의 저장은 세지 않는다(added).
-  Future<int> addPlaces(int tripId, List<int> saveIds) => call(
+  /// 추천 줄에서 담으면 recIds(저장 id → 추천 번호)와 surface 'suggest'를 함께 보낸다(서버가 추천 품질을 잰다). 없으면 그 키를 보내지 않는다.
+  Future<int> addPlaces(int tripId, List<int> saveIds, {Map<int, String>? recIds, String? surface}) => call(
         '/trips/$tripId/places',
         method: 'POST',
-        body: {'saveIds': saveIds},
+        body: {
+          'saveIds': saveIds,
+          if (recIds != null && recIds.isNotEmpty) 'recIds': {for (final e in recIds.entries) '${e.key}': e.value},
+          'surface': ?surface,
+        },
         parse: (j) => asInt(asMap(j)['added']),
+      );
+
+  /// 34. 내 저장에서 이 여행에 어울리는 곳(이미 담은 곳 제외, 같은 도시 → 도시 모름 → 다른 도시, 묶음 안은 추천 순).
+  /// 서버 기본 20곳까지 온다.
+  Future<List<Suggestion>> getSuggestions(int tripId, {CancelToken? cancel}) => call(
+        '/trips/$tripId/suggestions',
+        cancel: cancel,
+        parse: (j) => asModelList(asMap(j)['items'], Suggestion.fromJson),
       );
 
   /// 18.
@@ -142,6 +155,140 @@ extension TripinEndpoints on ApiClient {
 
   /// 22.
   Future<void> deleteChecklist(int item) => call('/checklist/$item', method: 'DELETE', parse: (_) {});
+
+  // ---------- 항공편·숙소(여행의 정해진 사실) ----------
+
+  /// 26. 공항 표(코드·한국어 이름·도시·시간대). 로그인 없이 받는다.
+  Future<List<Airport>> getAirports({CancelToken? cancel}) => call(
+        '/airports',
+        cancel: cancel,
+        auth: ApiAuth.none,
+        parse: (j) => asModelList(asMap(j)['airports'], Airport.fromJson),
+      );
+
+  /// 27. 내 항공편 저장(같은 방향이면 덮어씀). 400 code: missing_time·bad_flight_no·bad_airport·bad_time.
+  Future<MemberFlight> putMyFlight(int tripId, FlightDir dir, FlightInput input) => call(
+        '/trips/$tripId/flights/me/${dir.name}',
+        method: 'PUT',
+        body: input.toJson(),
+        parse: (j) => MemberFlight.fromJson(reqMap(asMap(j), 'flight')),
+      );
+
+  /// 28. 내 항공편 지우기(없어도 성공).
+  Future<void> deleteMyFlight(int tripId, FlightDir dir) =>
+      call('/trips/$tripId/flights/me/${dir.name}', method: 'DELETE', parse: (_) {});
+
+  /// 29. 숙소 추가. 409 code stay_overlap(같은 밤이 겹침).
+  Future<TripStay> addStay(int tripId, StayInput input) => call(
+        '/trips/$tripId/stays',
+        method: 'POST',
+        body: input.toJson(),
+        parse: (j) => TripStay.fromJson(reqMap(asMap(j), 'stay')),
+      );
+
+  /// 30. 숙소 고치기(만든 사람·방장).
+  Future<TripStay> patchStay(int tripId, int stayId, StayInput input) => call(
+        '/trips/$tripId/stays/$stayId',
+        method: 'PATCH',
+        body: input.toJson(),
+        parse: (j) => TripStay.fromJson(reqMap(asMap(j), 'stay')),
+      );
+
+  /// 31. 숙소 지우기(만든 사람·방장).
+  Future<void> deleteStay(int tripId, int stayId) =>
+      call('/trips/$tripId/stays/$stayId', method: 'DELETE', parse: (_) {});
+
+  /// 32. 예약 확인 글 읽기 시작(저장하지 않음). 202 {parseId, status: running}. 409 busy면 진행 중인 parseId가 오류 data에 있다.
+  Future<BookingParse> startBookingParse(int tripId, String text) => call(
+        '/trips/$tripId/bookings/parse',
+        method: 'POST',
+        body: {'text': text},
+        parse: (j) => BookingParse.fromJson(asMap(j)),
+      );
+
+  /// 33. 읽기 진행·결과(1초 간격으로 묻는다). 10분이 지나면 404.
+  Future<BookingParse> getBookingParse(int tripId, String parseId, {CancelToken? cancel}) => call(
+        '/trips/$tripId/bookings/parse/${_enc(parseId)}',
+        cancel: cancel,
+        parse: (j) => BookingParse.fromJson(asMap(j)),
+      );
+
+  // ---------- 여행 고치기 · 취향 · 조건 · 경비 · 묵을 동네 · 달력 ----------
+
+  /// 35. 여행 정보 고치기(방장만). 보낸 키만 바뀐다 — 날짜는 null을 보내면 지워진다.
+  Future<void> patchTrip(int tripId, Map<String, Object?> changes) =>
+      call('/trips/$tripId', method: 'PATCH', body: changes, parse: (_) {});
+
+  /// 36. 취향 문항(제목·선택지는 서버가 준다).
+  Future<List<PrefQuestion>> getPrefQuestions({CancelToken? cancel}) => call(
+        '/me/prefs',
+        cancel: cancel,
+        parse: (j) => asModelList(asMap(j)['questions'], PrefQuestion.fromJson),
+      );
+
+  /// 37. 이 여행에 적용되는 내 취향.
+  Future<TripPrefs> getTripPrefs(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/prefs/me', cancel: cancel, parse: (j) => TripPrefs.fromJson(asMap(j)));
+
+  /// 38. 이 여행의 내 취향 저장. saveToProfile이면 내 취향(다음 여행의 처음 값)에도 저장한다.
+  Future<TripPrefs> putTripPrefs(int tripId, Map<String, String?> answers, {bool saveToProfile = true}) => call(
+        '/trips/$tripId/prefs/me',
+        method: 'PUT',
+        body: {'answers': answers, 'saveToProfile': saveToProfile},
+        parse: (j) => TripPrefs.fromJson(asMap(j)),
+      );
+
+  /// 39. 동행 조건(내 것 + 답한 사람들의 숫자 요약).
+  Future<ConditionsView> getConditions(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/conditions', cancel: cancel, parse: (j) => ConditionsView.fromJson(asMap(j)));
+
+  /// 40. 내 조건 저장(덮어쓰기). 식이·알레르기가 있으면 consent true가 있어야 한다(400 consent_required).
+  Future<void> putMyConditions(int tripId, MemberConditions c, {required bool consent}) =>
+      call('/trips/$tripId/conditions/me', method: 'PUT', body: c.toBody(consent: consent), parse: (_) {});
+
+  /// 41. 내 조건 지우기(동의 철회).
+  Future<void> deleteMyConditions(int tripId) =>
+      call('/trips/$tripId/conditions/me', method: 'DELETE', parse: (_) {});
+
+  /// 42. 경비 목록과 합계.
+  Future<ExpenseList> getExpenses(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/expenses', cancel: cancel, parse: (j) => ExpenseList.fromJson(asMap(j)));
+
+  /// 43. 지출 넣기.
+  Future<int> addExpense(int tripId, ExpenseInput input) =>
+      call('/trips/$tripId/expenses', method: 'POST', body: input.toJson(), parse: (j) => reqInt(asMap(j), 'id'));
+
+  /// 44. 지출 지우기(낸 사람·만든 사람·방장).
+  Future<void> deleteExpense(int tripId, int expenseId) =>
+      call('/trips/$tripId/expenses/$expenseId', method: 'DELETE', parse: (_) {});
+
+  /// 45. 정산(누가 누구에게 얼마).
+  Future<Settlement> getSettlement(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/settlement', cancel: cancel, parse: (j) => Settlement.fromJson(asMap(j)));
+
+  /// 46. '보냈어요' 기록(보낸 사람·받는 사람·방장).
+  Future<void> addPayment(int tripId, {required int fromUserId, required int toUserId, required int amount}) => call(
+        '/trips/$tripId/settlement/payments',
+        method: 'POST',
+        body: {'fromUserId': fromUserId, 'toUserId': toUserId, 'amount': amount},
+        parse: (_) {},
+      );
+
+  /// 47. 1인 예산 어림과 지금까지 쓴 돈.
+  Future<Budget> getBudget(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/budget', cancel: cancel, parse: (j) => Budget.fromJson(asMap(j)));
+
+  /// 48. 묵을 동네 추천(담은 장소 기준)과 숙소 찾기 링크.
+  Future<StayAreas> getStayAreas(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/stay-areas', cancel: cancel, parse: (j) => StayAreas.fromJson(asMap(j)));
+
+  /// 49. 그 기간의 공휴일·혼잡 시기(일본·한국). 로그인 없이 받는다.
+  Future<CalendarInfo> getCalendar(String from, String to, {CancelToken? cancel}) => call(
+        '/calendar?from=${_enc(from)}&to=${_enc(to)}&countries=JP,KR',
+        cancel: cancel,
+        auth: ApiAuth.none,
+        parse: (j) => CalendarInfo.fromJson(asMap(j)),
+      );
 
   // ---------- 초대(/join) ----------
 

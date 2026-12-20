@@ -576,5 +576,67 @@
       "doneByName": null
     }
   ],
-  "inviteUrl": "http://127.0.0.1:3100/join?t=TEST_INVITE"
+  "inviteUrl": "http://127.0.0.1:3100/join?t=TEST_INVITE",
+  "stays": [
+    {
+      "id": 1,
+      "name": "시부야 스트림 엑셀 호텔 도큐",
+      "saveId": null,
+      "address": null,
+      "lat": 35.6571,
+      "lng": 139.7029,
+      "located": true,
+      "geoStatus": "found",
+      "checkInDate": null,
+      "checkOutDate": null,
+      "checkInTime": "15:00",
+      "checkOutTime": "10:00",
+      "everyone": true,
+      "memberIds": [],
+      "source": "legacy",
+      "createdBy": 1,
+      "outsideTrip": false
+    }
+  ],
+  "flights": [
+    {
+      "userId": 1,
+      "direction": "arrive",
+      "flightNo": "KE703",
+      "depAirport": "ICN",
+      "depLocal": "2027-01-15T10:10",
+      "depTz": "Asia/Seoul",
+      "arrAirport": "NRT",
+      "arrLocal": "2027-01-15T12:30",
+      "arrTz": "Asia/Tokyo",
+      "outsideTrip": false,
+      "updatedAt": 1799900000000
+    },
+    {
+      "userId": 1,
+      "direction": "depart",
+      "flightNo": "KE704",
+      "depAirport": "NRT",
+      "depLocal": "2027-01-18T17:10",
+      "depTz": "Asia/Tokyo",
+      "arrAirport": "ICN",
+      "arrLocal": "2027-01-18T19:55",
+      "arrTz": "Asia/Seoul",
+      "outsideTrip": false,
+      "updatedAt": 1799900000000
+    },
+    {
+      "userId": 2,
+      "direction": "arrive",
+      "flightNo": null,
+      "depAirport": null,
+      "depLocal": null,
+      "depTz": "Asia/Seoul",
+      "arrAirport": "HND",
+      "arrLocal": "2027-01-15T16:05",
+      "arrTz": "Asia/Tokyo",
+      "outsideTrip": false,
+      "updatedAt": 1799900000000
+    }
+  ]
 }
