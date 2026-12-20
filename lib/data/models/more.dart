@@ -387,3 +387,290 @@ class CalendarInfo {
   final List<Holiday> holidays;
   final List<CrowdPeriod> periods;
 }
+
+// ---------------------------------------------------------------------------
+// 따로 다니는 시간(GET·POST /trips/:id/splits · PATCH·DELETE …/splits/:sid)
+// ---------------------------------------------------------------------------
+
+class SplitMeet {
+  const SplitMeet({this.name = '', this.lat = 0, this.lng = 0, this.tripPlaceId});
+
+  factory SplitMeet.fromJson(Json j) => SplitMeet(
+        name: asString(j['name']),
+        lat: asDouble(j['lat']),
+        lng: asDouble(j['lng']),
+        tripPlaceId: asIntOrNull(j['tripPlaceId']),
+      );
+
+  final String name;
+  final double lat;
+  final double lng;
+
+  /// 여행 장소에서 고른 만날 곳이면 그 tripPlaceId
+  final int? tripPlaceId;
+
+  /// 보낼 때: 여행 장소면 그 번호만, 아니면 이름·좌표
+  Json toBody() => tripPlaceId != null ? {'tripPlaceId': tripPlaceId} : {'name': name, 'lat': lat, 'lng': lng};
+}
+
+class SplitGroup {
+  const SplitGroup({required this.no, this.members = const []});
+
+  factory SplitGroup.fromJson(Json j) => SplitGroup(
+        no: asInt(j['no']),
+        members: [for (final m in asModelList(j['members'], (x) => (id: asInt(x['id']), nickname: asString(x['nickname'])))) m],
+      );
+
+  final int no;
+  final List<({int id, String nickname})> members;
+}
+
+class TripSplit {
+  const TripSplit({required this.id, this.date = '', this.start = '', this.end = '', this.meet = const SplitMeet(), this.groups = const [], this.stale = false, this.staleReason});
+
+  factory TripSplit.fromJson(Json j) => TripSplit(
+        id: reqInt(j, 'id'),
+        date: asString(j['date']),
+        start: asString(j['start']),
+        end: asString(j['end']),
+        meet: SplitMeet.fromJson(asMap(j['meet'])),
+        groups: asModelList(j['groups'], SplitGroup.fromJson),
+        stale: asBool(j['stale']),
+        staleReason: asStringOrNull(j['staleReason']),
+      );
+
+  final int id;
+
+  /// 'YYYY-MM-DD'
+  final String date;
+
+  /// 'HH:mm'
+  final String start;
+  final String end;
+  final SplitMeet meet;
+  final List<SplitGroup> groups;
+
+  /// 날짜·멤버·항공편이 바뀌어 일정에 쓰지 못하는 블록
+  final bool stale;
+  final String? staleReason;
+}
+
+class SplitSuggestion {
+  const SplitSuggestion({this.kind = '', this.date = '', this.start = '', this.end = '', this.groups = const [], this.meet = const SplitMeet(), this.reasonText = ''});
+
+  factory SplitSuggestion.fromJson(Json j) => SplitSuggestion(
+        kind: asString(j['kind']),
+        date: asString(j['date']),
+        start: asString(j['start']),
+        end: asString(j['end']),
+        groups: [
+          for (final g in (j['groups'] is List ? j['groups']! as List : const []))
+            if (g is List) [for (final x in g) if (x is num) x.toInt()],
+        ],
+        meet: SplitMeet.fromJson(asMap(j['meet'])),
+        reasonText: asString(j['reasonText']),
+      );
+
+  /// 'early_arrival'|'late_departure'
+  final String kind;
+  final String date;
+  final String start;
+  final String end;
+
+  /// 묶음별 멤버 id
+  final List<List<int>> groups;
+  final SplitMeet meet;
+  final String reasonText;
+}
+
+class SplitsView {
+  const SplitsView({this.splits = const [], this.suggestions = const []});
+
+  factory SplitsView.fromJson(Json j) => SplitsView(
+        splits: asModelList(j['splits'], TripSplit.fromJson),
+        suggestions: asModelList(j['suggestions'], SplitSuggestion.fromJson),
+      );
+
+  final List<TripSplit> splits;
+  final List<SplitSuggestion> suggestions;
+}
+
+/// POST /trips/:id/splits 본문
+class SplitInput {
+  const SplitInput({required this.date, required this.start, required this.end, required this.meet, required this.groups, this.source = 'user'});
+
+  final String date;
+  final String start;
+  final String end;
+  final SplitMeet meet;
+  final List<List<int>> groups;
+
+  /// 'user'|'suggested'
+  final String source;
+
+  Json toJson() => {'date': date, 'start': start, 'end': end, 'meet': meet.toBody(), 'groups': groups, 'source': source};
+}
+
+// ---------------------------------------------------------------------------
+// 동선 공유(GET·POST /trips/:id/share · PUT …/share/consent · /routes/:slug · /trips/:id/route-suggestions)
+// ---------------------------------------------------------------------------
+
+class RouteShare {
+  const RouteShare({required this.slug, this.url = '', this.visibility = 'link', this.wantsPublic = false, this.pending = 0, this.agreed = 0, this.declined = 0, this.myConsent, this.cloneCount});
+
+  factory RouteShare.fromJson(Json j) {
+    final c = asMap(j['consents']);
+    return RouteShare(
+      slug: asString(j['slug']),
+      url: asString(j['url']),
+      visibility: asString(j['visibility'], 'link'),
+      wantsPublic: asBool(j['wantsPublic']),
+      pending: asInt(c['pending']),
+      agreed: asInt(c['agreed']),
+      declined: asInt(c['declined']),
+      myConsent: asStringOrNull(j['myConsent']),
+      cloneCount: asIntOrNull(j['cloneCount']),
+    );
+  }
+
+  final String slug;
+  final String url;
+
+  /// 'link'(링크를 받은 사람만) | 'public'(찾아보기·추천에도)
+  final String visibility;
+
+  /// 방장이 공개를 바랐는지(멤버가 모두 동의하면 public이 된다)
+  final bool wantsPublic;
+  final int pending;
+  final int agreed;
+  final int declined;
+
+  /// 내 동의('pending'|'agree'|'decline', 방장·해당 없음은 null)
+  final String? myConsent;
+
+  /// 가져간 사람 수(5명 미만이면 null)
+  final int? cloneCount;
+
+  bool get isPublic => visibility == 'public';
+}
+
+class SharedStop {
+  const SharedStop({this.name = '', this.nameLocal, this.category = 'other', this.area, this.stayMin = 0, this.travelMin, this.mode, this.reelUrl});
+
+  factory SharedStop.fromJson(Json j) => SharedStop(
+        name: asString(j['name']),
+        nameLocal: asStringOrNull(j['nameLocal']),
+        category: asString(j['category'], 'other'),
+        area: asStringOrNull(j['area']),
+        stayMin: asInt(j['stayMin']),
+        travelMin: asIntOrNull(j['travelMin']),
+        mode: asStringOrNull(j['mode']),
+        reelUrl: asStringOrNull(j['reelUrl']),
+      );
+
+  final String name;
+  final String? nameLocal;
+  final String category;
+  final String? area;
+  final int stayMin;
+  final int? travelMin;
+
+  /// 'walk'|'transit'
+  final String? mode;
+
+  /// 그 장소를 담은 릴스 주소(있으면)
+  final String? reelUrl;
+}
+
+class SharedDay {
+  const SharedDay({this.index = 0, this.area, this.totalKm = 0, this.stops = const []});
+
+  factory SharedDay.fromJson(Json j) => SharedDay(
+        index: asInt(j['index']),
+        area: asStringOrNull(j['area']),
+        totalKm: asDouble(j['totalKm']),
+        stops: asModelList(j['stops'], SharedStop.fromJson),
+      );
+
+  final int index;
+  final String? area;
+  final double totalKm;
+  final List<SharedStop> stops;
+}
+
+class SharedRoute {
+  const SharedRoute({required this.slug, this.title = '', this.city = '', this.dayCount = 0, this.stopCount = 0, this.visited = false, this.cloneCount, this.isMine = false, this.days = const []});
+
+  factory SharedRoute.fromJson(Json j) => SharedRoute(
+        slug: asString(j['slug']),
+        title: asString(j['title']),
+        city: asString(j['city']),
+        dayCount: asInt(j['dayCount']),
+        stopCount: asInt(j['stopCount']),
+        visited: asBool(j['visited']),
+        cloneCount: asIntOrNull(j['cloneCount']),
+        isMine: asBool(j['isMine']),
+        days: asModelList(j['days'], SharedDay.fromJson),
+      );
+
+  final String slug;
+  final String title;
+  final String city;
+  final int dayCount;
+  final int stopCount;
+
+  /// 공유한 사람들이 실제로 다녀왔다고 체크했는지
+  final bool visited;
+  final int? cloneCount;
+  final bool isMine;
+  final List<SharedDay> days;
+}
+
+/// GET /routes/:slug — 쓸 수 없는 링크면 route가 null이고 status가 'invalid'|'revoked'
+class SharedRouteResult {
+  const SharedRouteResult({required this.status, this.route});
+
+  factory SharedRouteResult.fromJson(Json j) {
+    final status = asString(j['status'], 'invalid');
+    final r = asMapOrNull(j['route']);
+    return SharedRouteResult(status: status, route: status == 'valid' && r != null ? SharedRoute.fromJson(r) : null);
+  }
+
+  final String status;
+  final SharedRoute? route;
+}
+
+class RouteSuggestion {
+  const RouteSuggestion({required this.slug, this.title = '', this.dayCount = 0, this.stopCount = 0, this.visited = false, this.reason = '', this.overlapCount = 0});
+
+  factory RouteSuggestion.fromJson(Json j) => RouteSuggestion(
+        slug: asString(j['slug']),
+        title: asString(j['title']),
+        dayCount: asInt(j['dayCount']),
+        stopCount: asInt(j['stopCount']),
+        visited: asBool(j['visited']),
+        reason: asString(j['reason']),
+        overlapCount: asInt(j['overlapCount']),
+      );
+
+  final String slug;
+  final String title;
+  final int dayCount;
+  final int stopCount;
+  final bool visited;
+  final String reason;
+
+  /// 내 여행 장소와 겹치는 곳 수
+  final int overlapCount;
+}
+
+class RouteSuggestions {
+  const RouteSuggestions({this.recId, this.routes = const []});
+
+  factory RouteSuggestions.fromJson(Json j) =>
+      RouteSuggestions(recId: asIntOrNull(j['recId']), routes: asModelList(j['routes'], RouteSuggestion.fromJson));
+
+  /// 추천 기록 번호(가져올 때 함께 보냄)
+  final int? recId;
+  final List<RouteSuggestion> routes;
+}

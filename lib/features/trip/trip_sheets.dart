@@ -3,7 +3,7 @@
 // - R5 떠 있는 시트(fraction 0.75): 제목 '함께하는 사람 {n}명'(혼자 '아직 나 혼자예요') → MiniTicket → 멤버 행(Avatar 40 + 이름 + '나'·'방장')
 //   — 열 때 있던 멤버만 60ms 간격 톡(한 번) → 안내 caption → SoonRow(kakao-share). 바닥 [초대 링크 보내기] → iOS 공유 시트
 //   (sharePositionOrigin = 버튼 사각). 취소는 아무 표시 없음, 공유를 못 쓰면 복사 + 토스트 '초대 링크를 복사했어요' + light.
-// - R6 PillMenu: 머리 = 여행 이름 → '여행 정보'(R4) → 항공편·숙소 → 경비 정산 → 준비 중 줄(방장이면 여행 삭제, 아니면 여행 나가기, 모르면 그 줄 없음 + 따로 다니는 시간).
+// - R6 PillMenu: 머리 = 여행 이름 → '여행 정보'(R4) → 항공편·숙소 → 경비 정산 → 따로 다니는 시간 → 동선 공유 → 준비 중 줄(방장이면 여행 삭제, 아니면 여행 나가기, 모르면 없음).
 //   previewFrom을 주면(T3 티켓 꾹) 같은 줄을 PreviewMenu(티켓 미리보기)로. 방장 여부를 모르면 상세를 받은 뒤 연다(받기 실패 = 그 줄 없이).
 // 모든 시트는 열 때 햅틱 없음(§8.4).
 import 'dart:async';
@@ -39,6 +39,8 @@ import '../../util/format.dart';
 import 'facts/facts_sheets.dart' show showTripFacts;
 import 'more/money_sheet.dart' show kMoneyTitle, showMoneySheet;
 import 'more/more_sheets.dart';
+import 'more/share_sheet.dart' show kShareTitle, showShareSheet;
+import 'more/split_sheets.dart' show kSplitsTitle, showSplitsSheet;
 import 'trip_header.dart' show kTicketTextScaleMax;
 
 /// 여행 메뉴·여행 정보에서 항공편·숙소 시트를 여는 줄
@@ -374,6 +376,8 @@ List<MenuEntry> tripMenuEntries(BuildContext context, int tripId, {required Stri
       MenuAction(TI.info, '여행 정보', () => showTripInfo(context, tripId)),
       MenuAction(TX.plane, kFactsMenuLabel, () => showTripFacts(context, tripId)),
       MenuAction(TI.wallet, kMoneyTitle, () => showMoneySheet(context, tripId)),
+      MenuAction(TI.split, kSplitsTitle, () => showSplitsSheet(context, tripId)),
+      MenuAction(TI.share, kShareTitle, () => showShareSheet(context, tripId)),
       for (final id in tripMenuSoon(isOwner)) MenuSoon(id),
     ];
 

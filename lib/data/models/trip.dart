@@ -236,6 +236,12 @@ class TripPlace implements JsonModel {
     this.votes = const Votes(),
     this.myVote,
     required this.save,
+    this.ranked = false,
+    this.decision,
+    this.pick,
+    this.reasonText = '',
+    this.myVisit,
+    this.visitedCount = 0,
   });
 
   factory TripPlace.fromJson(Json j) => TripPlace(
@@ -245,6 +251,12 @@ class TripPlace implements JsonModel {
         votes: Votes.fromJson(asMap(j['votes'])),
         myVote: VoteValue.parse(j['myVote']),
         save: Save.fromJson(reqMap(j, 'save')),
+        ranked: j.containsKey('pick'),
+        decision: asStringOrNull(j['decision']),
+        pick: asStringOrNull(j['pick']),
+        reasonText: asString(j['reasonText']),
+        myVisit: asStringOrNull(j['myVisit']),
+        visitedCount: asInt(asMap(j['visits'])['visited']),
       );
 
   final int tripPlaceId;
@@ -254,13 +266,37 @@ class TripPlace implements JsonModel {
   final VoteValue? myVote;
   final Save save;
 
-  TripPlace copyWith({Votes? votes, Object? myVote = kKeep, Save? save}) => TripPlace(
+  /// 서버가 순위·방장 결정·방문 칸을 보냈는지(옛 응답·고정 자료에는 없음 — 없으면 toJson에서 그 키들을 뺀다)
+  final bool ranked;
+
+  /// 방장 결정: 'include'(꼭 넣기) | 'exclude'(일정에서 빼기) | null
+  final String? decision;
+
+  /// 고르는 단계: include·guaranteed·ranked·vetoed·exclude
+  final String? pick;
+
+  /// 이 단계로 분류된 까닭(서버 문구)
+  final String reasonText;
+
+  /// 내 방문 체크: 'visited' | 'skipped' | null
+  final String? myVisit;
+
+  /// 다녀왔어요로 체크한 멤버 수
+  final int visitedCount;
+
+  TripPlace copyWith({Votes? votes, Object? myVote = kKeep, Save? save, Object? decision = kKeep, Object? myVisit = kKeep}) => TripPlace(
         tripPlaceId: tripPlaceId,
         addedBy: addedBy,
         addedAt: addedAt,
         votes: votes ?? this.votes,
         myVote: identical(myVote, kKeep) ? this.myVote : myVote as VoteValue?,
         save: save ?? this.save,
+        ranked: ranked,
+        decision: identical(decision, kKeep) ? this.decision : decision as String?,
+        pick: pick,
+        reasonText: reasonText,
+        myVisit: identical(myVisit, kKeep) ? this.myVisit : myVisit as String?,
+        visitedCount: visitedCount,
       );
 
   @override
@@ -271,6 +307,13 @@ class TripPlace implements JsonModel {
         'votes': votes.toJson(),
         'myVote': myVote?.name,
         'save': save.toJson(),
+        if (ranked) ...{
+          'decision': decision,
+          'pick': pick,
+          'reasonText': reasonText,
+          'myVisit': myVisit,
+          'visits': {'visited': visitedCount},
+        },
       };
 }
 

@@ -262,6 +262,15 @@ void main() {
     });
   });
 
+  test('204(본문 없음)는 성공 · 그 밖의 2xx에 JSON이 없으면 서버 오류(동선 신고·숨기기)', () async {
+    final c = make((o, b) => AdapterReply(204, ''));
+    await c.api.reportRoute('abcd1234', 'spam');
+    await c.api.blockRouteAuthor('abcd1234');
+    expect(c.ad.bodies.first, {'reason': 'spam'});
+    final d = make((o, b) => AdapterReply(200, ''));
+    await expectLater(d.api.blockRouteAuthor('abcd1234'), throwsA(isA<ApiError>().having((e) => e.code, 'code', ApiCode.server)));
+  });
+
   test('claimLink: 400 {ok:false,status}는 던지지 않고 값', () async {
     final c = make((o, b) => AdapterReply(400, {'ok': false, 'status': 'used'}));
     final r = await c.api.claimLink('t');

@@ -23,9 +23,7 @@ enum SoonId {
   reservation('reservation'),
   tripLeave('trip-leave'),
   tripDelete('trip-delete'),
-  splitTime('split-time'),
   travelMode('travel-mode'),
-  autoChecklist('auto-checklist'),
   kakaoShare('kakao-share'),
   // 앱에서 더한 줄
   kakaoLink('kakao-link'),
@@ -42,9 +40,9 @@ enum SoonId {
 const Set<SoonId> kAppOnlySoon = {SoonId.kakaoLink, SoonId.accountDelete, SoonId.dataExport};
 
 /// 웹 SOON 표에 있었지만 앱에서 실제 기능이 된 줄(웹 글자). 'google-login' = 로그인 시트 [Google로 계속하기](2026-12-10).
-/// 'trip-edit'(여행 정보 시트의 여행 정보 수정)·'expense'(여행 메뉴의 경비 정산)는 2026-12-20에 실제 줄이 됐다.
+/// 'trip-edit'(여행 정보 시트의 여행 정보 수정)·'expense'(경비 정산)·'split-time'(따로 다니는 시간)·'auto-checklist'(준비물 채우기)는 2026-12-20에 실제 줄이 됐다.
 /// 앱 줄이던 'google-link'(설정 Google 계정 연결)도 같은 날 실제 줄(settings/social_link_row.dart)이 되어 목록에서 뺐다.
-const Set<String> kReleasedSoonWires = {'google-login', 'trip-edit', 'expense'};
+const Set<String> kReleasedSoonWires = {'google-login', 'trip-edit', 'expense', 'split-time', 'auto-checklist'};
 
 /// 줄 하나: 글자 + 회색 아이콘(아이콘 이름 또는 공급자 마크 'kakao'·'google').
 typedef SoonItem = ({String label, String icon});
@@ -64,11 +62,8 @@ const Map<SoonId, SoonItem> kSoon = {
   // 여행 ⋯ 메뉴(나가기 또는 삭제는 isOwner로 하나만)
   SoonId.tripLeave: (label: '여행 나가기', icon: 'logout'),
   SoonId.tripDelete: (label: '여행 삭제', icon: 'trash'),
-  SoonId.splitTime: (label: '따로 다니는 시간', icon: 'split'),
   // 일정 탭 맨 끝
   SoonId.travelMode: (label: '여행 중 모드', icon: 'route'),
-  // 준비물 탭 맨 끝
-  SoonId.autoChecklist: (label: '일정에 맞춰 준비물 채우기', icon: 'list-checks'),
   // 함께하는 사람 시트
   SoonId.kakaoShare: (label: '카카오톡으로 보내기', icon: 'message'),
   // 앱: 설정 '로그인 수단'(카카오로 아직 가입하지 않았을 때 — Apple·Google은 실제 연결 줄)
@@ -84,7 +79,6 @@ const kSoonTag = '준비 중';
 
 /// 여행 ⋯ 메뉴의 준비 중 줄(방장이면 삭제, 아니면 나가기). 방장 여부를 모르면(null) 그 줄을 빼 틀린 줄을 보이지 않는다.
 List<SoonId> tripMenuSoon(bool? isOwner) {
-  const rest = [SoonId.splitTime];
-  if (isOwner == null) return rest;
-  return [isOwner ? SoonId.tripDelete : SoonId.tripLeave, ...rest];
+  if (isOwner == null) return const [];
+  return [isOwner ? SoonId.tripDelete : SoonId.tripLeave];
 }

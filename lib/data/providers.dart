@@ -99,6 +99,24 @@ final calendarProvider = FutureProvider.autoDispose.family<CalendarInfo, ({Strin
   }
 });
 
+final splitsProvider =
+    FutureProvider.autoDispose.family<SplitsView, int>((ref, tripId) => ref.watch(apiProvider).getSplits(tripId));
+
+final shareProvider =
+    FutureProvider.autoDispose.family<RouteShare?, int>((ref, tripId) => ref.watch(apiProvider).getShare(tripId));
+
+final sharedRouteProvider =
+    FutureProvider.autoDispose.family<SharedRouteResult, String>((ref, slug) => ref.watch(apiProvider).getSharedRoute(slug));
+
+/// 같은 도시의 공개 동선 추천. 못 받으면 빈 목록(줄이 조용히 숨는다).
+final routeSuggestionsProvider = FutureProvider.autoDispose.family<RouteSuggestions, int>((ref, tripId) async {
+  try {
+    return await ref.watch(apiProvider).getRouteSuggestions(tripId);
+  } on Object {
+    return const RouteSuggestions();
+  }
+});
+
 // ---------- 자원(웹 React Query 키와 1:1) ----------
 
 /// 캐시 키 하나에 붙는다: 지금 값부터 그리고, 처음 구독될 때마다 뒤에서 한 번 받는다(웹 staleTime 0).

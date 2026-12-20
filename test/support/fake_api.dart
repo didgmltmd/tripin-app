@@ -279,6 +279,51 @@ class FakeApi extends ApiClient {
     return {'currency': 'KRW', 'balances': <Object?>[], 'transfers': transfers, 'method': 'greedy', 'settled': transfers.isEmpty};
   }
 
+  // ---------- 따로 다니는 시간 · 동선 공유 ----------
+
+  final List<J> splits = [];
+
+  /// GET /trips/:id/splits의 제안
+  List<J> splitSuggestions = [];
+
+  /// 이 여행의 공유(null = 없음)
+  J? share;
+
+  /// GET /routes/:slug 응답들(slug → 응답)
+  final Map<String, J> sharedRoutes = {
+    'abcd1234': {
+      'status': 'valid',
+      'route': {
+        'slug': 'abcd1234',
+        'routeId': 7,
+        'title': '도쿄 2일 동선 · 4곳',
+        'city': '도쿄',
+        'month': '2026-11',
+        'dayCount': 2,
+        'pace': 'normal',
+        'stopCount': 4,
+        'unplacedCount': 0,
+        'visibility': 'public',
+        'visited': true,
+        'cloneCount': 12,
+        'isMine': false,
+        'days': [
+          {'index': 0, 'area': '시부야', 'totalKm': 2.4, 'stops': [
+            {'placeId': 1, 'name': '츠타야 시부야', 'nameLocal': null, 'category': 'shopping', 'area': '시부야', 'lat': 35.66, 'lng': 139.7, 'stayMin': 80, 'travelMin': null, 'distanceKm': null, 'mode': null, 'reelUrl': null, 'embedUrl': null},
+            {'placeId': 2, 'name': '이치란 시부야', 'nameLocal': '一蘭 渋谷', 'category': 'restaurant', 'area': '시부야', 'lat': 35.661, 'lng': 139.701, 'stayMin': 75, 'travelMin': 8, 'distanceKm': 0.5, 'mode': 'walk', 'reelUrl': null, 'embedUrl': null},
+          ]},
+          {'index': 1, 'area': '아사쿠사', 'totalKm': 1.1, 'stops': [
+            {'placeId': 3, 'name': '센소지', 'nameLocal': '浅草寺', 'category': 'sight', 'area': '아사쿠사', 'lat': 35.71, 'lng': 139.79, 'stayMin': 90, 'travelMin': null, 'distanceKm': null, 'mode': null, 'reelUrl': null, 'embedUrl': null},
+            {'placeId': 4, 'name': '아사쿠사 멘치', 'nameLocal': null, 'category': 'restaurant', 'area': '아사쿠사', 'lat': 35.712, 'lng': 139.795, 'stayMin': 75, 'travelMin': 18, 'distanceKm': 4.2, 'mode': 'transit', 'reelUrl': null, 'embedUrl': null},
+          ]},
+        ],
+      },
+    },
+  };
+
+  /// GET /trips/:id/route-suggestions의 routes(기본은 비어 있음 — 기존 일정 화면에 줄이 생기지 않게)
+  List<J> routeSuggestions = [];
+
   // ---------- 추천(GET /trips/:id/suggestions) ----------
 
   /// true면 내 저장 가운데 그 여행에 안 담은 장소를 추천으로 준다(기본은 빈 목록).
@@ -482,6 +527,42 @@ class FakeApi extends ApiClient {
       return (200, {'from': '', 'to': '', ...calendar, 'coverage': {'JP': {'until': '2027-12-31'}, 'KR': null}});
     }
 
+    // 공유 동선
+    if (seg.isNotEmpty && seg[0] == 'routes' && seg.length >= 2) {
+      final slug = seg[1];
+      final r = sharedRoutes[slug];
+      if (method == 'GET' && seg.length == 2) return (200, r ?? {'status': 'invalid'});
+      if (needUser() case final e?) return e;
+      if (r == null && share?['slug'] != slug) return (404, {'error': '동선을 찾을 수 없어요'});
+      if (method == 'POST' && seg.length == 3 && seg[2] == 'clone') {
+        var tripId = body?['tripId'] as int?;
+        if (tripId == null) {
+          tripId = _nextId++;
+          _trips.insert(0, {'id': tripId, 'title': '도쿄 여행', 'city': '도쿄', 'startDate': null, 'endDate': null, 'pace': null, 'tastes': <Object?>[], 'budget': null, 'lodging': null, 'memberCount': 1, 'placeCount': 4});
+          _details[tripId] = {
+            'trip': {'id': tripId, 'title': '도쿄 여행', 'city': '도쿄', 'startDate': null, 'endDate': null, 'pace': null, 'tastes': <Object?>[], 'budget': null, 'lodging': null, 'isOwner': true},
+            'members': [{'id': me!['id'], 'nickname': me['nickname'], 'role': 'owner'}],
+            'places': <Object?>[],
+            'checklist': <Object?>[],
+            'stays': <Object?>[],
+            'flights': <Object?>[],
+            'inviteUrl': 'http://127.0.0.1:3200/join?t=INV$tripId',
+          };
+        }
+        return (200, {'tripId': tripId, 'added': 4, 'skipped': 0});
+      }
+      if (method == 'POST' && seg.length == 3 && seg[2] == 'report') return (204, null);
+      if (method == 'POST' && seg.length == 3 && seg[2] == 'block') return (204, null);
+      if (method == 'PATCH' && seg.length == 2) {
+        share?['visibility'] = 'link';
+        share?['wantsPublic'] = false;
+        return (200, {'visibility': 'link'});
+      }
+      if (method == 'DELETE' && seg.length == 2) {
+        share = null;
+        return (200, {'ok': true});
+      }
+    }
     // 공항 표(로그인 없이)
     if (method == 'GET' && path == '/airports') return (200, {'airports': kFakeAirports});
 
@@ -762,6 +843,91 @@ class FakeApi extends ApiClient {
         });
       }
       if (seg.length == 3 && seg[2] == 'stay-areas' && method == 'GET') return (200, stayAreas);
+      // 방장 결정
+      if (seg.length == 5 && seg[2] == 'places' && seg[4] == 'decision' && method == 'PUT') {
+        if ((d['trip']! as Map)['isOwner'] != true) return (403, {'error': '방장만 할 수 있어요'});
+        final tp = int.tryParse(seg[3]);
+        for (final p in places0(d)) {
+          if (p['tripPlaceId'] == tp) p['decision'] = body?['decision'];
+        }
+        return (200, {'ok': true, 'places': <Object?>[]});
+      }
+      // 방문 체크 묶음
+      if (seg.length == 3 && seg[2] == 'visits' && method == 'POST') {
+        final items = ((body?['items'] as List?) ?? const []).cast<Map<String, Object?>>();
+        for (final it in items) {
+          for (final p in places0(d)) {
+            if (p['tripPlaceId'] == it['tripPlaceId']) p['myVisit'] = it['status'];
+          }
+        }
+        return (200, {'updated': items.length, 'failed': <Object?>[]});
+      }
+      // 준비물 자동 채우기(두 번째부터는 0)
+      if (seg.length == 4 && seg[2] == 'checklist' && seg[3] == 'auto' && method == 'POST') {
+        final list = d['checklist']! as List;
+        final had = list.any((x) => (x as Map)['title'] == '비지트 재팬 웹 등록');
+        if (!had) {
+          list.add({'id': _nextId++, 'title': '비지트 재팬 웹 등록', 'scope': 'shared', 'assigneeId': null, 'assigneeName': null, 'done': false, 'doneByName': null});
+        }
+        return (200, {'added': had ? 0 : 1, 'exists': list.length, 'dismissed': 0});
+      }
+      // 따로 다니는 시간
+      if (seg.length == 3 && seg[2] == 'splits') {
+        if (method == 'GET') return (200, {'splits': splits, 'suggestions': splitSuggestions});
+        if (method == 'POST') {
+          final groups = ((body?['groups'] as List?) ?? const []).cast<List<Object?>>();
+          final meet = (body?['meet'] as Map?) ?? const {};
+          final tp = meet['tripPlaceId'];
+          final place = tp == null ? null : places0(d).where((p) => p['tripPlaceId'] == tp).firstOrNull;
+          final split = {
+            'id': _nextId++,
+            'date': body?['date'],
+            'start': body?['start'],
+            'end': body?['end'],
+            'meet': {'name': place == null ? (meet['name'] ?? '') : ((place['save']! as Map)['title']), 'lat': 35.66, 'lng': 139.7, 'tripPlaceId': tp},
+            'groups': [
+              for (var i = 0; i < groups.length; i++)
+                {'no': i + 1, 'members': [for (final id in groups[i]) {'id': id, 'nickname': members.where((m) => m['id'] == id).firstOrNull?['nickname'] ?? ''}], 'pins': <Object?>[]},
+            ],
+            'source': body?['source'] ?? 'user',
+            'createdBy': me!['nickname'],
+            'stale': false,
+            'staleReason': null,
+          };
+          splits.add(split);
+          return (201, {'split': split});
+        }
+      }
+      if (seg.length == 4 && seg[2] == 'splits' && method == 'DELETE') {
+        splits.removeWhere((x) => x['id'] == int.tryParse(seg[3]));
+        return (200, {'ok': true});
+      }
+      // 동선 공유
+      if (seg.length == 3 && seg[2] == 'share') {
+        if (method == 'GET') return (200, {'share': share});
+        if (method == 'POST') {
+          final trip = d['trip']! as Map;
+          if (trip['isOwner'] != true) return (403, {'error': '방장만 공유할 수 있어요'});
+          final wants = body?['visibility'] == 'public';
+          share = {
+            'slug': share?['slug'] ?? 'trip${id}slug',
+            'url': 'https://tripin.example/r/${share?['slug'] ?? 'trip${id}slug'}',
+            'visibility': 'link',
+            'wantsPublic': wants,
+            'consents': {'pending': wants ? members.length - 1 : 0, 'agreed': 0, 'declined': 0},
+            'myConsent': null,
+            'cloneCount': null,
+          };
+          return (200, share);
+        }
+      }
+      if (seg.length == 4 && seg[2] == 'share' && seg[3] == 'consent' && method == 'PUT') {
+        share?['myConsent'] = body?['agree'] == true ? 'agree' : 'decline';
+        return (200, {'visibility': share?['visibility'] ?? 'link'});
+      }
+      if (seg.length == 3 && seg[2] == 'route-suggestions' && method == 'GET') {
+        return (200, {'recId': routeSuggestions.isEmpty ? null : 31, 'algoVersion': 'route-1', 'routes': routeSuggestions, 'emptyReason': routeSuggestions.isEmpty ? 'not_enough_routes' : null});
+      }
       // 추천: 내 저장 가운데 아직 안 담은 장소(suggestOn일 때만 — 기본은 빈 목록이라 기존 화면 시험에 줄이 생기지 않는다)
       if (method == 'GET' && seg.length == 3 && seg[2] == 'suggestions') {
         final inTrip = {for (final p in places) (p['save']! as Map)['id']};
@@ -903,6 +1069,8 @@ class FakeApi extends ApiClient {
     }
     return _err(404, 'not found');
   }
+
+  List<Map<String, Object?>> places0(J d) => (d['places']! as List).cast<Map<String, Object?>>();
 
   void _bumpTrip(int id, int by) {
     for (final t in _trips.where((x) => x['id'] == id)) {

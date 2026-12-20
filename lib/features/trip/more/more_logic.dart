@@ -182,3 +182,114 @@ String stayAreasEmpty(StayAreas s) => switch (s.status) {
       'unsupported_city' => '이 도시는 아직 동네를 골라 드리지 못해요',
       _ => '추천할 동네가 없어요',
     };
+
+// ---------------------------------------------------------------------------
+// 따로 다니는 시간
+// ---------------------------------------------------------------------------
+
+/// '1월 15일 (금) 13:00–17:00'
+String splitTitle(String date, String start, String end) => '${fmtDate(date)} $start–$end';
+
+const _groupNames = ['A', 'B', 'C', 'D'];
+
+/// 묶음 글자: 'A 지우·민준 / B 서연'
+String splitGroupsText(List<SplitGroup> groups) => [
+      for (final g in groups)
+        '${_groupNames[(g.no - 1).clamp(0, 3)]} ${g.members.map((m) => m.nickname).join('·')}',
+    ].join(' / ');
+
+/// 일정에 못 쓰게 된 까닭(짧게)
+String splitStaleText(String? reason) => switch (reason) {
+      'out_of_dates' => '여행 날짜 밖',
+      'empty_group' => '빈 묶음',
+      'member_missing' => '나간 멤버',
+      'span_changed' => '시간이 바뀜',
+      _ => '다시 확인',
+    };
+
+/// 여행 날짜 목록('YYYY-MM-DD', 시작일 ~ 종료일, 최대 14일). 시작일이 없으면 빈 목록.
+List<String> tripDays(String? start, String? end) {
+  final a = _day(start);
+  if (a == null) return const [];
+  final b = _day(end) ?? a;
+  final out = <String>[];
+  for (var d = a; !d.isAfter(b) && out.length < 14; d = DateTime(d.year, d.month, d.day + 1)) {
+    out.add('${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}');
+  }
+  return out;
+}
+
+DateTime? _day(String? s) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(s ?? '');
+  return m == null ? null : DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+}
+
+/// 만날 곳으로 고를 수 있는 여행 장소(위치를 아는 곳, 담은 순)
+List<({int tripPlaceId, String name})> meetSpots(TripDetail? d) => [
+      for (final p in d?.places ?? const <TripPlace>[])
+        if (p.save.place.lat != null && p.save.place.lng != null) (tripPlaceId: p.tripPlaceId, name: p.save.title),
+    ];
+
+/// 일정 탭의 따로 다니는 구간 한 줄: '13:00–17:00 따로 다녀요 · 나는 A(지우·민준) · 17:00 츠타야에서 만나요'
+String daySplitText(PlanSplit s, {required int? me, required Map<int, String> names}) {
+  final mine = s.groups.where((g) => me != null && g.memberIds.contains(me)).firstOrNull;
+  final parts = ['${s.start}–${s.end} 따로 다녀요'];
+  if (mine != null) {
+    parts.add('나는 ${_groupNames[(mine.no - 1).clamp(0, 3)]}(${mine.memberIds.map((id) => names[id] ?? '').where((n) => n.isNotEmpty).join('·')})');
+  }
+  if (s.meetName.isNotEmpty) parts.add('${s.end} ${s.meetName}에서 만나요');
+  return parts.join(' · ');
+}
+
+// ---------------------------------------------------------------------------
+// 동선 공유
+// ---------------------------------------------------------------------------
+
+/// 공유 상태 한 줄
+String shareStatusText(RouteShare s) {
+  if (s.isPublic) return '공개 · 다른 여행자도 찾아보고 가져갈 수 있어요';
+  if (s.wantsPublic) {
+    final total = s.pending + s.agreed + s.declined;
+    if (s.declined > 0) return '링크를 받은 사람만 봐요 · 공개에 동의하지 않은 멤버가 있어요';
+    return '공개를 기다리는 중 · 멤버 동의 ${s.agreed}/$total';
+  }
+  return '링크를 받은 사람만 봐요';
+}
+
+/// 공유 글: '{여행 이름} 동선이에요\n{주소}'
+String shareRouteText(String title, String url) => '$title 동선이에요\n$url';
+
+/// 공유 동선 머리 보조: '도쿄 · 3일 · 11곳 · 다녀온 동선 · 12명이 가져갔어요'
+String sharedRouteMeta(SharedRoute r) => [
+      if (r.city.isNotEmpty) r.city,
+      '${r.dayCount}일',
+      '${r.stopCount}곳',
+      if (r.visited) '다녀온 동선',
+      if (r.cloneCount != null) '${r.cloneCount}명이 가져갔어요',
+    ].join(' · ');
+
+/// 공유 동선 하루 머리: '1일차 · 시부야 · 3.2km'
+String sharedDayTitle(SharedDay d) => ['${d.index + 1}일차', ?d.area, if (d.totalKm > 0) '${d.totalKm.toStringAsFixed(1)}km'].join(' · ');
+
+/// 정류장 보조: '카페 · 50분 머묾 · 걸어서 8분'
+String sharedStopMeta(SharedStop s, String Function(String) categoryLabel) => [
+      categoryLabel(s.category),
+      if (s.stayMin > 0) '${s.stayMin}분 머묾',
+      if (s.travelMin != null) '${s.mode == 'transit' ? '대중교통' : '걸어서'} ${s.travelMin}분',
+    ].join(' · ');
+
+/// 다른 여행자 동선 줄 보조: '취향이 비슷해요 · 겹치는 곳 3곳'
+String routeSuggestionMeta(RouteSuggestion r) => [
+      if (r.reason.isNotEmpty) r.reason,
+      if (r.overlapCount > 0) '겹치는 곳 ${r.overlapCount}곳',
+      if (r.visited) '다녀온 동선',
+    ].join(' · ');
+
+const kReportReasons = ['wrong', 'spam', 'inappropriate', 'other'];
+
+String reportReasonLabel(String r) => switch (r) {
+      'wrong' => '틀린 정보예요',
+      'spam' => '광고·스팸이에요',
+      'inappropriate' => '부적절해요',
+      _ => '그 밖의 이유',
+    };

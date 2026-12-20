@@ -537,6 +537,89 @@ class TripinActions {
     _expensesChanged(tripId);
   }
 
+  // ---------- 방장 결정 · 방문 체크 · 준비물 자동 채우기 ----------
+
+  /// 방장 결정. 응답 뒤 그 장소 칸을 바꾸고 일정을 무효화한다(꼭 넣기·빼기가 일정에 바로 반영).
+  Future<void> decidePlace(int tripId, int tp, String? decision) async {
+    final key = ResKey.trip(tripId);
+    final done = cache.beginWrite([key]);
+    try {
+      await api.decidePlace(tripId, tp, decision);
+      await cache.hold(key);
+      _patchTrip(tripId, (d) => d.copyWith(places: [for (final p in d.places) if (p.tripPlaceId == tp) p.copyWith(decision: decision) else p]));
+    } finally {
+      done();
+    }
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+    unawaited(cache.invalidate(key));
+  }
+
+  /// 방문 체크 저장(여러 곳). 상세를 다시 받는다(다녀온 사람 수가 바뀜).
+  Future<int> setVisits(int tripId, Map<int, String?> statuses) async {
+    final n = await api.setVisits(tripId, statuses);
+    _patchTrip(tripId, (d) => d.copyWith(places: [for (final p in d.places) if (statuses.containsKey(p.tripPlaceId)) p.copyWith(myVisit: statuses[p.tripPlaceId]) else p]));
+    unawaited(cache.invalidate(ResKey.trip(tripId)));
+    return n;
+  }
+
+  /// 준비물 자동 채우기. 새로 넣은 수를 돌려주고 상세를 다시 받는다.
+  Future<int> autoChecklist(int tripId) async {
+    final n = await api.autoChecklist(tripId);
+    try {
+      await cache.load<TripDetail>(ResKey.trip(tripId), force: true);
+    } on Object {
+      // 다음 폴링이 맞춘다
+    }
+    return n;
+  }
+
+  // ---------- 따로 다니는 시간 · 동선 공유 ----------
+
+  /// 따로 다니는 시간 만들기. 일정이 그 구간을 묶음별로 다시 짠다.
+  Future<void> addSplit(int tripId, SplitInput input) async {
+    await api.addSplit(tripId, input);
+    ref.invalidate(splitsProvider(tripId));
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+  }
+
+  Future<void> deleteSplit(int tripId, int splitId) async {
+    await api.deleteSplit(tripId, splitId);
+    ref.invalidate(splitsProvider(tripId));
+    unawaited(cache.invalidate(ResKey.plan(tripId)));
+  }
+
+  /// 지금 일정을 공유(또는 다시 찍기).
+  Future<RouteShare> shareRoute(int tripId, {bool public = false}) async {
+    final s = await api.shareRoute(tripId, public ? 'public' : 'link');
+    ref.invalidate(shareProvider(tripId));
+    return s;
+  }
+
+  Future<void> consentShare(int tripId, bool agree) async {
+    await api.consentShare(tripId, agree);
+    ref.invalidate(shareProvider(tripId));
+  }
+
+  Future<void> lowerShare(int tripId, String slug) async {
+    await api.lowerShare(slug);
+    ref.invalidate(shareProvider(tripId));
+  }
+
+  Future<void> revokeShare(int tripId, String slug) async {
+    await api.revokeShare(slug);
+    ref.invalidate(shareProvider(tripId));
+  }
+
+  /// 공유 동선을 내 여행에 가져오기. 그 여행 상세·일정·목록·저장을 다시 받는다.
+  Future<({int tripId, int added, int skipped})> cloneRoute(String slug, {int? tripId, int? recId}) async {
+    final r = await api.cloneRoute(slug, tripId: tripId, recId: recId);
+    unawaited(cache.invalidate(ResKey.trips));
+    unawaited(cache.invalidate(ResKey.saves));
+    unawaited(cache.invalidate(ResKey.trip(r.tripId)));
+    unawaited(cache.invalidate(ResKey.plan(r.tripId)));
+    return r;
+  }
+
   // ---------- 만들기·참여·옮기기·가입 ----------
 
   /// 새 여행(F1). 성공하면 trips 무효화.

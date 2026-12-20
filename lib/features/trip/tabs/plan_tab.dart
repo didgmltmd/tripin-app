@@ -29,11 +29,15 @@ import '../../../ui/widgets/disclosure.dart';
 import '../../../ui/widgets/rows.dart';
 import '../../../ui/widgets/skeleton.dart';
 import '../../../ui/widgets/status_view.dart';
+import '../../../util/clock.dart';
 import '../../../util/format.dart';
 import '../../place/open_place_face.dart';
 import '../facts/facts_logic.dart';
 import '../facts/facts_sheets.dart' show showTripFacts;
-import '../more/more_logic.dart' show dayCalendarNote, planHasCalendar;
+import '../more/more_logic.dart' show dayCalendarNote, daySplitText, planHasCalendar;
+import '../more/split_sheets.dart' show showSplitsSheet;
+import '../more/visit_sheet.dart';
+import 'route_suggest.dart';
 import '../../viewer/viewer_context.dart' show ViewerItem;
 import '../trip_contexts.dart' show TripViewerContext, sortTripPlaceIds;
 import '../trip_sheets_w4.dart' show openTripMap;
@@ -360,6 +364,15 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
           if (day != null && planHasWindows(plan)) DayWindowLine(day: day),
           // 공휴일·혼잡 시기: 여행 중 한 날이라도 있으면 날마다 같은 높이의 줄(없는 날은 빈 줄)
           if (day != null && planHasCalendar(plan, cal)) DayCalendarLine(text: dayCalendarNote(day.date, cal, edge: sel == 0 || sel == n - 1) ?? ''),
+          // 그날 따로 다니는 구간(누르면 따로 다니는 시간 시트)
+          if (day != null)
+            for (final sp in day.splits)
+              DaySplitLine(
+                key: ValueKey('day-split-${sp.splitId}'),
+                text: daySplitText(sp, me: ctx.me.id, names: {for (final m in d.members) m.id: m.nickname}),
+                late: sp.groups.any((g) => g.lateMin > 0),
+                onTap: () => unawaited(showSplitsSheet(context, ctx.tripId)),
+              ),
           if (day != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: T.gutter),
@@ -423,6 +436,23 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
                       onTap: () => _openOff(d, u.id),
                     ),
                 ],
+              ),
+            ),
+          ],
+          // 같은 도시를 다녀온 사람들의 공개 동선(없으면 자리도 없음)
+          TripRouteSuggestions(tripId: ctx.tripId, city: d.trip.city),
+          // 여행이 시작되면(날짜 없는 여행은 언제나) 다녀온 곳 체크
+          if (visitsOpen(d.trip, AppClock.now())) ...[
+            const SizedBox(height: T.s5),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: T.gutter),
+              child: TButton(
+                '다녀온 곳 체크하기',
+                size: TButtonSize.m,
+                tone: TButtonTone.secondary,
+                icon: TI.checkCircle,
+                full: true,
+                onPressed: () => unawaited(showVisitSheet(context, ctx.tripId)),
               ),
             ),
           ],

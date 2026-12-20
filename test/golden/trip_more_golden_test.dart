@@ -9,7 +9,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripin/features/trip/more/money_sheet.dart';
+import 'package:tripin/features/route/route_screen.dart';
 import 'package:tripin/features/trip/more/more_sheets.dart';
+import 'package:tripin/features/trip/more/share_sheet.dart';
+import 'package:tripin/features/trip/more/split_sheets.dart';
 
 import '../support/w3_harness.dart';
 
@@ -91,5 +94,51 @@ void main() {
     await _trip(tester, api, query: '?tab=plan');
     await settle(tester);
     await _shot(tester, 'more_plan_calendar_light');
+  });
+
+  testWidgets('따로 다니는 시간(제안 + 만든 시간)', (tester) async {
+    final api = _api()
+      ..splitSuggestions = [
+        {'kind': 'early_arrival', 'date': '2027-01-15', 'start': '12:30', 'end': '16:00', 'groups': [[1], [2, 3]], 'meet': {'name': '시부야역', 'lat': 35.658, 'lng': 139.7016, 'tripPlaceId': null}, 'reasonText': '지우님이 먼저 도착해요'},
+      ]
+      ..splits.add({
+        'id': 801, 'date': '2027-01-16', 'start': '13:00', 'end': '17:00',
+        'meet': {'name': '츠타야 시부야', 'lat': 35.66, 'lng': 139.7, 'tripPlaceId': 7},
+        'groups': [
+          {'no': 1, 'members': [{'id': 1, 'nickname': '지우'}, {'id': 3, 'nickname': '서연'}], 'pins': <Object?>[]},
+          {'no': 2, 'members': [{'id': 2, 'nickname': '민준'}], 'pins': <Object?>[]},
+        ],
+        'source': 'user', 'createdBy': '지우', 'stale': false, 'staleReason': null,
+      });
+    final app = await _trip(tester, api);
+    unawaited(showSplitsSheet(app.rootContext, 1));
+    await settle(tester);
+    await _shot(tester, 'more_splits_light');
+  });
+
+  testWidgets('따로 다니는 시간 만들기', (tester) async {
+    final app = await _trip(tester, _api());
+    unawaited(showAddSplit(app.rootContext, 1));
+    await settle(tester);
+    await _shot(tester, 'more_add_split_light');
+  });
+
+  testWidgets('동선 공유(공유한 뒤 · 방장)', (tester) async {
+    final api = _api()
+      ..share = {
+        'slug': 'trip1slug', 'url': 'https://tripin.example/r/trip1slug', 'visibility': 'link', 'wantsPublic': true,
+        'consents': {'pending': 1, 'agreed': 1, 'declined': 0}, 'myConsent': null, 'cloneCount': null,
+      };
+    final app = await _trip(tester, api);
+    unawaited(showShareSheet(app.rootContext, 1));
+    await settle(tester);
+    await _shot(tester, 'more_share_light');
+  });
+
+  testWidgets('공유 동선 화면', (tester) async {
+    final app = await pumpW3App(tester, api: _api(), location: '/trips');
+    await app.push(sharedRoutePath('abcd1234'));
+    await settle(tester);
+    await _shot(tester, 'more_route_light');
   });
 }

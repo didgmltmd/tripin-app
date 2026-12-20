@@ -290,6 +290,104 @@ extension TripinEndpoints on ApiClient {
         parse: (j) => CalendarInfo.fromJson(asMap(j)),
       );
 
+  // ---------- 방장 결정 · 방문 체크 · 준비물 자동 채우기 ----------
+
+  /// 63. 방장 결정('include'|'exclude'|null = 지움).
+  Future<void> decidePlace(int tripId, int tp, String? decision) =>
+      call('/trips/$tripId/places/$tp/decision', method: 'PUT', body: {'decision': decision}, parse: (_) {});
+
+  /// 64. 여러 장소 방문 체크 한 번에(status 'visited'|'skipped'|null). 돌려주는 값: 저장한 수.
+  Future<int> setVisits(int tripId, Map<int, String?> statuses) => call(
+        '/trips/$tripId/visits',
+        method: 'POST',
+        body: {
+          'items': [for (final e in statuses.entries) {'tripPlaceId': e.key, 'status': e.value}],
+        },
+        parse: (j) => asInt(asMap(j)['updated']),
+      );
+
+  /// 65. 목적지 규칙으로 준비물 채우기(더하기만). 돌려주는 값: 새로 넣은 수.
+  Future<int> autoChecklist(int tripId) =>
+      call('/trips/$tripId/checklist/auto', method: 'POST', parse: (j) => asInt(asMap(j)['added']));
+
+  // ---------- 따로 다니는 시간 ----------
+
+  /// 50. 저장한 블록과 도착·출발 시각에 따른 제안.
+  Future<SplitsView> getSplits(int tripId, {CancelToken? cancel}) =>
+      call('/trips/$tripId/splits', cancel: cancel, parse: (j) => SplitsView.fromJson(asMap(j)));
+
+  /// 51. 블록 만들기. 409 = 같은 날 겹치는 시간에 이미 있음.
+  Future<TripSplit> addSplit(int tripId, SplitInput input) => call(
+        '/trips/$tripId/splits',
+        method: 'POST',
+        body: input.toJson(),
+        parse: (j) => TripSplit.fromJson(reqMap(asMap(j), 'split')),
+      );
+
+  /// 52. 블록 지우기(만든 멤버·방장).
+  Future<void> deleteSplit(int tripId, int splitId) =>
+      call('/trips/$tripId/splits/$splitId', method: 'DELETE', parse: (_) {});
+
+  // ---------- 동선 공유 ----------
+
+  /// 53. 이 여행의 공유 상태(없으면 null).
+  Future<RouteShare?> getShare(int tripId, {CancelToken? cancel}) => call(
+        '/trips/$tripId/share',
+        cancel: cancel,
+        parse: (j) {
+          final s = asMapOrNull(asMap(j)['share']);
+          return s == null ? null : RouteShare.fromJson(s);
+        },
+      );
+
+  /// 54. 방장이 지금 일정을 공유하거나 다시 찍는다(visibility 'link'|'public' — public은 멤버가 모두 동의해야 열린다).
+  Future<RouteShare> shareRoute(int tripId, String visibility) =>
+      call('/trips/$tripId/share', method: 'POST', body: {'visibility': visibility}, parse: (j) => RouteShare.fromJson(asMap(j)));
+
+  /// 55. 공개 공유에 동의하거나 거절.
+  Future<void> consentShare(int tripId, bool agree) =>
+      call('/trips/$tripId/share/consent', method: 'PUT', body: {'agree': agree}, parse: (_) {});
+
+  /// 56. 공유 범위를 링크 받은 사람만으로 줄이기.
+  Future<void> lowerShare(String slug) =>
+      call('/routes/${_enc(slug)}', method: 'PATCH', body: {'visibility': 'link'}, parse: (_) {});
+
+  /// 57. 공유 끊기.
+  Future<void> revokeShare(String slug) => call('/routes/${_enc(slug)}', method: 'DELETE', parse: (_) {});
+
+  /// 58. 공유 동선 미리 보기(로그인 없이도).
+  Future<SharedRouteResult> getSharedRoute(String slug, {CancelToken? cancel}) => call(
+        '/routes/${_enc(slug)}',
+        cancel: cancel,
+        auth: ApiAuth.none,
+        parse: (j) => SharedRouteResult.fromJson(asMap(j)),
+      );
+
+  /// 59. 공유 동선을 내 여행에 가져오기(tripId 없으면 새 여행). 돌려주는 값: 그 여행 id와 더한 곳 수.
+  Future<({int tripId, int added, int skipped})> cloneRoute(String slug, {int? tripId, int? recId}) => call(
+        '/routes/${_enc(slug)}/clone',
+        method: 'POST',
+        body: {'tripId': ?tripId, 'recId': ?recId},
+        parse: (j) {
+          final m = asMap(j);
+          return (tripId: reqInt(m, 'tripId'), added: asInt(m['added']), skipped: asInt(m['skipped']));
+        },
+      );
+
+  /// 60. 공개 동선 신고(wrong·spam·inappropriate·other).
+  Future<void> reportRoute(String slug, String reason) =>
+      call('/routes/${_enc(slug)}/report', method: 'POST', body: {'reason': reason}, parse: (_) {});
+
+  /// 61. 이 공유자의 동선을 숨기기.
+  Future<void> blockRouteAuthor(String slug) => call('/routes/${_enc(slug)}/block', method: 'POST', parse: (_) {});
+
+  /// 62. 같은 도시의 공개 동선 추천(내 여행 장소와 겹치는 순).
+  Future<RouteSuggestions> getRouteSuggestions(int tripId, {CancelToken? cancel}) => call(
+        '/trips/$tripId/route-suggestions',
+        cancel: cancel,
+        parse: (j) => RouteSuggestions.fromJson(asMap(j)),
+      );
+
   // ---------- 초대(/join) ----------
 
   /// 23.

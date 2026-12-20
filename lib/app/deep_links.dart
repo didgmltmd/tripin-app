@@ -32,6 +32,7 @@ const kUnknownRoutePath = '/status/unknownRoute';
 /// - `tripin://app` · `tripin://places` → `/places?view=list`
 /// - `tripin://map` → `/places?view=map`
 /// - `tripin://connect` → `/connect`
+/// - `tripin://r/{slug}` → `/routes/{slug}`(공유 동선 — 로그인 없이 볼 수 있음)
 String deepLinkLocation(Uri uri) {
   if (uri.scheme != kDeepLinkScheme) return kUnknownRoutePath;
   final segs = [uri.host, ...uri.pathSegments].where((s) => s.isNotEmpty).toList();
@@ -55,6 +56,8 @@ String deepLinkLocation(Uri uri) {
       return '/places?view=map';
     case 'connect' when rest.isEmpty:
       return '/connect';
+    case 'r' when rest.length == 1 && RegExp(r'^[A-Za-z0-9_-]{4,64}$').hasMatch(rest.first):
+      return '/routes/${rest.first}';
   }
   return kUnknownRoutePath;
 }

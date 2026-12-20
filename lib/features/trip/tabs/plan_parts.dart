@@ -173,6 +173,45 @@ class DayCalendarLine extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
+// 따로 다니는 구간 한 줄
+// ---------------------------------------------------------------------------
+
+/// 그날 따로 다니는 구간(최소 높이 40, split 아이콘 16 + caption — 두 줄까지). 다시 만나는 시각에 늦는 묶음이 있으면 경고 색.
+class DaySplitLine extends StatelessWidget {
+  const DaySplitLine({super.key, required this.text, required this.late, required this.onTap});
+  final String text;
+  final bool late;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = TripinColors.of(context);
+    final t = TripinText.of(context);
+    return Pressable(
+      onTap: onTap,
+      scale: 0.99,
+      semanticsLabel: '$text${late ? ', 늦는 묶음이 있어요' : ''}, 따로 다니는 시간 보기',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: T.gutter, vertical: T.s1),
+          child: ExcludeSemantics(
+            child: Row(
+              children: [
+                TripinIcon(TI.split, size: 16, color: late ? c.warning : c.accentText),
+                const SizedBox(width: T.s2),
+                Expanded(child: Text(late ? '$text · 늦는 묶음이 있어요' : text, style: t.caption.copyWith(color: c.text1), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                TripinIcon(TI.chevronRight, size: 16, color: c.text3),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 일차 칩 52
 // ---------------------------------------------------------------------------
 

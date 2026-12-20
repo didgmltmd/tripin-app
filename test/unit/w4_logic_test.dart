@@ -10,6 +10,7 @@ import 'package:tripin/features/trip/tabs/plan_parts.dart';
 import 'package:tripin/features/trip/tabs/plan_tab.dart';
 import 'package:tripin/features/trip/trip_contexts.dart';
 import 'package:tripin/features/trip/trip_sheets_w4.dart';
+import 'package:tripin/ui/widgets/badge.dart';
 
 Map<String, Object?> _fx(String rel) => (jsonDecode(File('test/fixtures/$rel').readAsStringSync()) as Map).cast<String, Object?>();
 
@@ -37,6 +38,9 @@ void main() {
     expect(tripRowBadge(const Votes(must: 3), 3), isNotNull);
     expect(tripRowBadge(const Votes(like: 1, dislike: 1), 3), isNotNull);
     expect(tripRowBadge(const Votes(like: 2), 3), isNull);
+    // 방장 결정이 투표 배지보다 먼저
+    expect((tripRowBadge(const Votes(must: 3), 3, decision: 'exclude')! as TBadge).label, '방장이 뺌');
+    expect((tripRowBadge(const Votes(), 3, decision: 'include')! as TBadge).label, '방장이 꼭 넣음');
   });
 
   test('이동 줄·자유 시간·합계 글자(웹 travelText·freeTimeText)', () {
