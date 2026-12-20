@@ -1,4 +1,5 @@
 // 여행·멤버·여행 장소·투표·준비물(백엔드 tripDto·GET /trips/:id, 웹 lib/types.ts).
+import 'facts.dart';
 import 'json.dart';
 import 'save.dart';
 
@@ -16,6 +17,8 @@ class Trip implements JsonModel {
     this.memberCount,
     this.placeCount,
     this.isOwner,
+    this.country,
+    this.currency,
   });
 
   factory Trip.fromJson(Json j) => Trip(
@@ -31,6 +34,8 @@ class Trip implements JsonModel {
         memberCount: asIntOrNull(j['memberCount']),
         placeCount: asIntOrNull(j['placeCount']),
         isOwner: asBoolOrNull(j['isOwner']),
+        country: asStringOrNull(j['country']),
+        currency: asStringOrNull(j['currency']),
       );
 
   final int id;
@@ -56,6 +61,12 @@ class Trip implements JsonModel {
   /// GET /trips/:id에만
   final bool? isOwner;
 
+  /// 목적지 나라(ISO 두 글자 — 'JP'). 옛 응답·모르는 도시는 null(toJson에서 키를 뺀다)
+  final String? country;
+
+  /// 그 나라의 통화('JPY'). 모르면 null
+  final String? currency;
+
   Trip copyWith({Object? placeCount = kKeep}) => Trip(
         id: id,
         title: title,
@@ -69,6 +80,8 @@ class Trip implements JsonModel {
         memberCount: memberCount,
         placeCount: identical(placeCount, kKeep) ? this.placeCount : placeCount as int?,
         isOwner: isOwner,
+        country: country,
+        currency: currency,
       );
 
   @override
@@ -85,6 +98,8 @@ class Trip implements JsonModel {
         if (memberCount != null) 'memberCount': memberCount,
         if (placeCount != null) 'placeCount': placeCount,
         if (isOwner != null) 'isOwner': isOwner,
+        if (country != null) 'country': country,
+        if (currency != null) 'currency': currency,
       };
 }
 
@@ -221,6 +236,12 @@ class TripPlace implements JsonModel {
     this.votes = const Votes(),
     this.myVote,
     required this.save,
+    this.ranked = false,
+    this.decision,
+    this.pick,
+    this.reasonText = '',
+    this.myVisit,
+    this.visitedCount = 0,
   });
 
   factory TripPlace.fromJson(Json j) => TripPlace(
@@ -230,6 +251,12 @@ class TripPlace implements JsonModel {
         votes: Votes.fromJson(asMap(j['votes'])),
         myVote: VoteValue.parse(j['myVote']),
         save: Save.fromJson(reqMap(j, 'save')),
+        ranked: j.containsKey('pick'),
+        decision: asStringOrNull(j['decision']),
+        pick: asStringOrNull(j['pick']),
+        reasonText: asString(j['reasonText']),
+        myVisit: asStringOrNull(j['myVisit']),
+        visitedCount: asInt(asMap(j['visits'])['visited']),
       );
 
   final int tripPlaceId;
@@ -239,13 +266,37 @@ class TripPlace implements JsonModel {
   final VoteValue? myVote;
   final Save save;
 
-  TripPlace copyWith({Votes? votes, Object? myVote = kKeep, Save? save}) => TripPlace(
+  /// 서버가 순위·방장 결정·방문 칸을 보냈는지(옛 응답·고정 자료에는 없음 — 없으면 toJson에서 그 키들을 뺀다)
+  final bool ranked;
+
+  /// 방장 결정: 'include'(꼭 넣기) | 'exclude'(일정에서 빼기) | null
+  final String? decision;
+
+  /// 고르는 단계: include·guaranteed·ranked·vetoed·exclude
+  final String? pick;
+
+  /// 이 단계로 분류된 까닭(서버 문구)
+  final String reasonText;
+
+  /// 내 방문 체크: 'visited' | 'skipped' | null
+  final String? myVisit;
+
+  /// 다녀왔어요로 체크한 멤버 수
+  final int visitedCount;
+
+  TripPlace copyWith({Votes? votes, Object? myVote = kKeep, Save? save, Object? decision = kKeep, Object? myVisit = kKeep}) => TripPlace(
         tripPlaceId: tripPlaceId,
         addedBy: addedBy,
         addedAt: addedAt,
         votes: votes ?? this.votes,
         myVote: identical(myVote, kKeep) ? this.myVote : myVote as VoteValue?,
         save: save ?? this.save,
+        ranked: ranked,
+        decision: identical(decision, kKeep) ? this.decision : decision as String?,
+        pick: pick,
+        reasonText: reasonText,
+        myVisit: identical(myVisit, kKeep) ? this.myVisit : myVisit as String?,
+        visitedCount: visitedCount,
       );
 
   @override
@@ -256,6 +307,13 @@ class TripPlace implements JsonModel {
         'votes': votes.toJson(),
         'myVote': myVote?.name,
         'save': save.toJson(),
+        if (ranked) ...{
+          'decision': decision,
+          'pick': pick,
+          'reasonText': reasonText,
+          'myVisit': myVisit,
+          'visits': {'visited': visitedCount},
+        },
       };
 }
 
@@ -326,6 +384,8 @@ class TripDetail implements JsonModel {
     this.members = const [],
     this.places = const [],
     this.checklist = const [],
+    this.stays = const [],
+    this.flights = const [],
     this.inviteUrl = '',
   });
 
@@ -334,6 +394,8 @@ class TripDetail implements JsonModel {
         members: asModelList(j['members'], Member.fromJson),
         places: asModelList(j['places'], TripPlace.fromJson),
         checklist: asModelList(j['checklist'], ChecklistItem.fromJson),
+        stays: asModelList(j['stays'], TripStay.fromJson),
+        flights: asModelList(j['flights'], MemberFlight.fromJson),
         inviteUrl: asString(j['inviteUrl']),
       );
 
@@ -342,15 +404,30 @@ class TripDetail implements JsonModel {
   final List<TripPlace> places;
   final List<ChecklistItem> checklist;
 
+  /// 숙소(전원·지정 멤버, 날짜 있음·없음)
+  final List<TripStay> stays;
+
+  /// 멤버들의 항공편(사람마다 가는 편·오는 편 하나씩)
+  final List<MemberFlight> flights;
+
   /// 백엔드가 만든 웹 주소(https://…/join?t=…). 그대로 공유한다.
   final String inviteUrl;
 
-  TripDetail copyWith({List<TripPlace>? places, List<ChecklistItem>? checklist, List<Member>? members, Trip? trip}) =>
+  TripDetail copyWith({
+    List<TripPlace>? places,
+    List<ChecklistItem>? checklist,
+    List<Member>? members,
+    Trip? trip,
+    List<TripStay>? stays,
+    List<MemberFlight>? flights,
+  }) =>
       TripDetail(
         trip: trip ?? this.trip,
         members: members ?? this.members,
         places: places ?? this.places,
         checklist: checklist ?? this.checklist,
+        stays: stays ?? this.stays,
+        flights: flights ?? this.flights,
         inviteUrl: inviteUrl,
       );
 
@@ -360,6 +437,8 @@ class TripDetail implements JsonModel {
         'members': [for (final m in members) m.toJson()],
         'places': [for (final p in places) p.toJson()],
         'checklist': [for (final c in checklist) c.toJson()],
+        'stays': [for (final s in stays) s.toJson()],
+        'flights': [for (final f in flights) f.toJson()],
         'inviteUrl': inviteUrl,
       };
 }

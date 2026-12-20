@@ -194,7 +194,23 @@ Future<void> openOriginalReel(BuildContext c, Save save) async {
 List<MenuEntry> tripPlaceMenu(BuildContext c, WidgetRef ref, TripViewerBase ctx, ViewerItem item) {
   final tp = item.tp?.tripPlaceId;
   final save = item.save;
+  final detail = ref.read(cacheProvider).peek<TripDetail>(ResKey.trip(ctx.tripId));
+  final owner = detail?.trip.isOwner ?? false;
+  String? decision;
+  for (final p in detail?.places ?? const <TripPlace>[]) {
+    if (p.tripPlaceId == tp) decision = p.decision;
+  }
+  Future<void> decide(String? d, String done) async {
+    await runAction(c, () => ref.read(actionsProvider).decidePlace(ctx.tripId, tp!, d), success: done);
+  }
+
   return [
+    // 방장 결정: 투표와 상관없이 일정에 꼭 넣거나 뺀다(멤버의 거부권보다 먼저)
+    if (tp != null && owner && !item.removed) ...[
+      if (decision != 'include') MenuAction(TI.star, '방장 결정: 꼭 넣기', () => unawaited(decide('include', '일정에 꼭 넣을게요'))),
+      if (decision != 'exclude') MenuAction(TI.minus, '방장 결정: 일정에서 빼기', () => unawaited(decide('exclude', '일정에서 뺄게요'))),
+      if (decision != null) MenuAction(TI.close, '방장 결정 지우기', () => unawaited(decide(null, '방장 결정을 지웠어요'))),
+    ],
     if (tp != null && !item.removed) MenuAction(TI.trash, '여행에서 빼기', () => unawaited(removeFromTripFlow(c, ref, ctx.tripId, tp)), danger: true),
     if (ctx.canEdit(ref, item)) MenuAction(TI.edit, '이름 고치기', () => unawaited(promptPlaceName(c, save))),
     if (save.reelUrl != null) MenuAction(TI.externalIcon, '인스타에서 열기', () => unawaited(openInstagram(save.reelUrl!))),

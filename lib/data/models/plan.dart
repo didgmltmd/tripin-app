@@ -84,17 +84,78 @@ class PlanStop implements JsonModel {
       };
 }
 
+/// 그날 일정을 짤 수 있는 시각(항공편·숙소에 맞춘 하루 창). 앱은 시각·꼬리표·한 줄 설명만 쓴다.
+class PlanWindow implements JsonModel {
+  const PlanWindow({this.start = '', this.end = '', this.tags = const [], this.reason});
+
+  factory PlanWindow.fromJson(Json j) => PlanWindow(
+        start: asString(j['start']),
+        end: asString(j['end']),
+        tags: asStringList(j['tags']),
+        reason: asStringOrNull(j['reason']),
+      );
+
+  /// '16:30'
+  final String start;
+  final String end;
+
+  /// 'arrive'|'depart'|'move'|'partial'. 비어 있으면 보통 날.
+  final List<String> tags;
+
+  /// 서버가 쓴 한국어 한 줄(예: '14:30 하네다 도착 뒤 16:30부터'). 보통 날은 null.
+  final String? reason;
+
+  @override
+  Json toJson() => {'start': start, 'end': end, 'tags': tags, 'reason': reason};
+}
+
+/// 그날 따로 다니는 구간(일정 segments 중 kind split만 — 함께 다니는 구간은 stops가 말한다)
+class PlanSplit {
+  const PlanSplit({required this.splitId, this.start = '', this.end = '', this.meetName = '', this.groups = const []});
+
+  factory PlanSplit.fromJson(Json j) => PlanSplit(
+        splitId: asInt(j['splitId']),
+        start: asString(j['start']),
+        end: asString(j['end']),
+        meetName: asString(asMap(j['meet'])['name']),
+        groups: [
+          for (final g in (j['groups'] is List ? j['groups']! as List : const []))
+            if (g is Map)
+              (
+                no: asInt(g['no']),
+                memberIds: asIntListOrNull(g['memberIds']) ?? const <int>[],
+                arriveMeet: asString(g['arriveMeet']),
+                lateMin: asInt(g['lateMin']),
+                stopCount: g['stops'] is List ? (g['stops']! as List).length : 0,
+              ),
+        ],
+      );
+
+  final int splitId;
+  final String start;
+  final String end;
+  final String meetName;
+  final List<({int no, List<int> memberIds, String arriveMeet, int lateMin, int stopCount})> groups;
+}
+
 class PlanDay implements JsonModel {
-  const PlanDay({required this.index, this.date, this.stops = const [], this.totalKm = 0, this.center});
+  const PlanDay({required this.index, this.date, this.stops = const [], this.totalKm = 0, this.center, this.window, this.splits = const [], this.rawSegments});
 
   factory PlanDay.fromJson(Json j) {
     final c = asMapOrNull(j['center']);
+    final w = asMapOrNull(j['window']);
     return PlanDay(
       index: asInt(j['index']),
       date: asStringOrNull(j['date']),
       stops: asModelList(j['stops'], PlanStop.fromJson),
       totalKm: asDouble(j['totalKm']),
       center: c == null ? null : LatLngLite.fromJson(c),
+      window: w == null ? null : PlanWindow.fromJson(w),
+      splits: [
+        for (final x in (j['segments'] is List ? j['segments']! as List : const []))
+          if (x is Map && x['kind'] == 'split') PlanSplit.fromJson(asMap(x)),
+      ],
+      rawSegments: j['segments'] is List ? j['segments']! as List : null,
     );
   }
 
@@ -107,6 +168,15 @@ class PlanDay implements JsonModel {
   final double totalKm;
   final LatLngLite? center;
 
+  /// 하루 창(옛 응답·옛 디스크 캐시에는 없음 — 없으면 toJson에서 키를 뺀다)
+  final PlanWindow? window;
+
+  /// 그날 따로 다니는 구간(없으면 빈 목록)
+  final List<PlanSplit> splits;
+
+  /// 받은 segments 그대로(디스크 캐시 왕복용 — 없으면 toJson에서 키를 뺀다)
+  final List<Object?>? rawSegments;
+
   @override
   Json toJson() => {
         'index': index,
@@ -114,6 +184,8 @@ class PlanDay implements JsonModel {
         'stops': [for (final s in stops) s.toJson()],
         'totalKm': totalKm,
         'center': center?.toJson(),
+        if (window != null) 'window': window!.toJson(),
+        'segments': ?rawSegments,
       };
 }
 

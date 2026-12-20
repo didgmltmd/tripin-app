@@ -57,7 +57,8 @@ void main() {
     expect(find.bySemanticsLabel('담당: 나'), findsNWidgets(2));
     expect(find.bySemanticsLabel('담당: 서연'), findsNWidgets(2));
     expect(find.text('항목 추가'), findsNWidgets(2));
-    expect(find.byType(SoonRow), findsOneWidget);
+    expect(find.byType(SoonRow), findsNothing, reason: '준비 중 줄이던 준비물 채우기는 실제 버튼');
+    expect(find.text(kAutoChecklistLabel), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

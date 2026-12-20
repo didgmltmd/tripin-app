@@ -16,6 +16,7 @@ import '../data/providers.dart';
 import '../features/auth/require_login.dart';
 import '../platform/keyboard_diag.dart';
 import '../ui/graphics/flight_host.dart';
+import '../ui/reel/reel_video_store.dart';
 import '../ui/reel/session_image.dart';
 import '../ui/theme/theme.dart';
 import '../ui/theme/tripin_colors.dart';
@@ -81,6 +82,7 @@ class _TripinAppState extends ConsumerState<TripinApp> {
     ref.read(sessionProvider.notifier).onUserChanged = () {
       PaintingBinding.instance.imageCache.clear();
       SessionImage.clearFailures();
+      ReelVideoStore.clearFailures();
     };
     _offline.addListener(_onOffline);
     final container = ProviderScope.containerOf(context, listen: false);

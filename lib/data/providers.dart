@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../util/prefs.dart';
 import 'actions.dart';
 import 'api/api_client.dart';
+import 'api/endpoints.dart';
 import 'cache/disk_cache.dart';
 import 'cache/resource_cache.dart';
 import 'models/models.dart';
@@ -40,6 +41,84 @@ final signOutUiProvider = Provider<Future<void> Function()>((ref) => () async {}
 // ---------- 세션 ----------
 
 final sessionProvider = NotifierProvider<SessionController, SessionState>(SessionController.new);
+
+// ---------- 공항 표 ----------
+
+/// 공항 코드 → 공항(GET /airports). 앱이 켜져 있는 동안 한 번 받는다. 못 받으면 빈 표(코드 글자 그대로 보임) —
+/// 항공편·숙소 시트가 열릴 때 표가 비어 있으면 다시 받는다(ref.invalidate).
+final airportsProvider = FutureProvider<Map<String, Airport>>((ref) async {
+  try {
+    final list = await ref.watch(apiProvider).getAirports();
+    return {for (final a in list) a.code.toUpperCase(): a};
+  } on Object {
+    return const {};
+  }
+});
+
+// ---------- 추천(내 저장에서 이 여행에 어울리는 곳) ----------
+
+/// GET /trips/:id/suggestions. 그 여행에 담긴 장소가 바뀌면 다시 받는다(담은 곳은 서버가 뺀다). 못 받으면 빈 목록 — 추천 줄은 조용히 숨는다.
+final suggestionsProvider = FutureProvider.autoDispose.family<List<Suggestion>, int>((ref, tripId) async {
+  ref.watch(cachedProvider(ResKey.trip(tripId)).select((s) => (s.data as TripDetail?)?.places.map((p) => p.save.id).join(',')));
+  try {
+    return await ref.watch(apiProvider).getSuggestions(tripId);
+  } on Object {
+    return const [];
+  }
+});
+
+// ---------- 여행에 딸린 그 밖의 자료(화면이 열릴 때 받고, 쓰기 뒤 actions가 무효화한다) ----------
+
+/// 취향 문항(제목·선택지). 앱이 켜져 있는 동안 한 번.
+final prefQuestionsProvider = FutureProvider<List<PrefQuestion>>((ref) => ref.watch(apiProvider).getPrefQuestions());
+
+final tripPrefsProvider =
+    FutureProvider.autoDispose.family<TripPrefs, int>((ref, tripId) => ref.watch(apiProvider).getTripPrefs(tripId));
+
+final conditionsProvider =
+    FutureProvider.autoDispose.family<ConditionsView, int>((ref, tripId) => ref.watch(apiProvider).getConditions(tripId));
+
+final expensesProvider =
+    FutureProvider.autoDispose.family<ExpenseList, int>((ref, tripId) => ref.watch(apiProvider).getExpenses(tripId));
+
+final settlementProvider =
+    FutureProvider.autoDispose.family<Settlement, int>((ref, tripId) => ref.watch(apiProvider).getSettlement(tripId));
+
+final budgetProvider =
+    FutureProvider.autoDispose.family<Budget, int>((ref, tripId) => ref.watch(apiProvider).getBudget(tripId));
+
+final stayAreasProvider =
+    FutureProvider.autoDispose.family<StayAreas, int>((ref, tripId) => ref.watch(apiProvider).getStayAreas(tripId));
+
+/// 여행 날짜의 공휴일·혼잡 시기. 못 받으면 빈 값(안내 줄이 조용히 숨는다).
+final calendarProvider = FutureProvider.autoDispose.family<CalendarInfo, ({String from, String to})>((ref, range) async {
+  try {
+    return await ref.watch(apiProvider).getCalendar(range.from, range.to);
+  } on Object {
+    return const CalendarInfo();
+  }
+});
+
+final splitsProvider =
+    FutureProvider.autoDispose.family<SplitsView, int>((ref, tripId) => ref.watch(apiProvider).getSplits(tripId));
+
+final shareProvider =
+    FutureProvider.autoDispose.family<RouteShare?, int>((ref, tripId) => ref.watch(apiProvider).getShare(tripId));
+
+final sharedRouteProvider =
+    FutureProvider.autoDispose.family<SharedRouteResult, String>((ref, slug) => ref.watch(apiProvider).getSharedRoute(slug));
+
+/// 여행 기록 영상 상태(만드는 중이면 시트가 잠시 뒤 다시 받는다).
+final recapProvider = FutureProvider.autoDispose.family<RecapInfo, int>((ref, tripId) => ref.watch(apiProvider).getRecap(tripId));
+
+/// 같은 도시의 공개 동선 추천. 못 받으면 빈 목록(줄이 조용히 숨는다).
+final routeSuggestionsProvider = FutureProvider.autoDispose.family<RouteSuggestions, int>((ref, tripId) async {
+  try {
+    return await ref.watch(apiProvider).getRouteSuggestions(tripId);
+  } on Object {
+    return const RouteSuggestions();
+  }
+});
 
 // ---------- 자원(웹 React Query 키와 1:1) ----------
 

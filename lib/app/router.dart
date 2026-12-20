@@ -12,6 +12,7 @@
 // | /status/:kind   | X      | 루트      | FlowPage |
 // | /done           | D1~D4  | 루트      | DonePage(extra DoneState — 없으면 /places) |
 // | /settings       | 설정   | 루트      | coveredCupertinoPage — 머리 줄 아바타가 연다(openSettings) |
+// | /routes/:slug   | 공유 동선 | 루트   | coveredCupertinoPage(rec) — 공유 링크 tripin://r/<slug> · 일정 탭 다른 여행자 동선 |
 // | /dev/gallery    | 갤러리 | 루트      | coveredCupertinoPage(디버그 빌드만) |
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -29,6 +30,8 @@ import '../features/join/join_screen.dart';
 import '../features/link/link_screen.dart';
 import '../features/places/howto_sheet.dart';
 import '../features/places/places_screen.dart';
+import '../features/route/route_screen.dart';
+import '../features/save_share/save_share_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/status/status_screen.dart';
 import '../features/trip/trip_screen.dart';
@@ -72,6 +75,8 @@ const List<String> kRoutePatterns = [
   '/status/:kind',
   '/done',
   kSettingsPath,
+  '/routes/:slug',
+  '/save',
 ];
 
 /// 라우터를 만든다(앱 시작 때 한 번, 시험마다 새로). initialLink = 차가운 시작 딥링크(S1이 받음).
@@ -202,6 +207,23 @@ GoRouter buildRouter({Uri? initialLink, String initialLocation = '/', List<Navig
         path: '/done',
         pageBuilder: (context, state) =>
             DonePage<void>(key: state.pageKey, name: state.matchedLocation, child: DoneScreen(state: state.extra! as DoneState)),
+      ),
+      GoRoute(
+        path: '/routes/:slug',
+        pageBuilder: (context, state) => coveredCupertinoPage<void>(
+          RouteScreen(slug: state.pathParameters['slug'] ?? '', recId: int.tryParse(state.uri.queryParameters['rec'] ?? '')),
+          key: state.pageKey,
+          name: state.matchedLocation,
+        ),
+      ),
+      GoRoute(
+        path: '/save',
+        pageBuilder: (context, state) => coveredCupertinoPage<void>(
+          // 같은 화면 위에 또 공유하면(글이 다르면) 새로 저장한다
+          SaveShareScreen(key: ValueKey(state.uri.queryParameters['url'] ?? ''), text: state.uri.queryParameters['url'] ?? ''),
+          key: state.pageKey,
+          name: state.matchedLocation,
+        ),
       ),
       GoRoute(
         path: kSettingsPath,

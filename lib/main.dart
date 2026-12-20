@@ -13,19 +13,23 @@ import 'app/app.dart';
 import 'config/user_agent.dart';
 import 'data/bootstrap.dart';
 import 'data/providers.dart';
+import 'platform/kakao.dart';
 import 'ui/map/paper_tile_provider.dart';
+import 'ui/reel/reel_video_store.dart';
 import 'ui/reel/session_image.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final data = await openDataLayer();
   SessionImage.configure(api: data.api, disk: data.disk);
+  ReelVideoStore.configure(api: data.api, disk: data.disk);
   try {
     final info = await PackageInfo.fromPlatform();
     PaperTileProvider.userAgent = tileUserAgent(version: info.version, build: info.buildNumber);
   } on Object {
     // 기본 User-Agent 그대로
   }
+  unawaited(initKakao()); // 카카오 앱 키가 든 빌드만(없으면 아무것도 안 함)
   PaperTileProvider.cacheDir = () async => Directory('${(await getApplicationCacheDirectory()).path}${Platform.pathSeparator}tiles');
   Uri? initialLink;
   try {

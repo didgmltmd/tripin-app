@@ -246,6 +246,8 @@ class ApiClient {
     final data = res.data;
     final record = data is Map ? data.cast<String, Object?>() : const <String, Object?>{};
     if (res.status >= 200 && res.status < 300) {
+      // 204(본문 없음 — 동선 신고·숨기기)는 본문을 읽지 않는 성공. 그 밖의 2xx인데 JSON이 아니면 서버 오류로 본다.
+      if (res.status == 204) return null;
       if (!res.parsed) throw ApiError(res.status, ApiCode.server, kServerText);
       return data;
     }

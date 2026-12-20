@@ -30,7 +30,7 @@ import '../support/golden.dart';
 import '../support/w4_support.dart';
 
 /// 준비 중 줄이 놓이는 화면
-enum _Surface { login, howto, settings, saveMenu, tripPlaceMenu, tripInfo, tripMenuOwner, tripMenuMember, members, planTab, checkTab }
+enum _Surface { login, howto, settings, saveMenu, tripPlaceMenu, tripMenuOwner, tripMenuMember, members }
 
 /// 이 준비 중 줄이 그려지는 화면(새 SoonId를 더하면 여기서 컴파일이 막힌다 — 자리를 정하고 이 시험에 넣는다)
 _Surface _surfaceOf(SoonId id) => switch (id) {
@@ -39,12 +39,9 @@ _Surface _surfaceOf(SoonId id) => switch (id) {
       SoonId.notifications || SoonId.kakaoLink || SoonId.accountDelete || SoonId.dataExport => _Surface.settings,
       SoonId.saveDelete => _Surface.saveMenu,
       SoonId.reservation => _Surface.tripPlaceMenu,
-      SoonId.tripEdit => _Surface.tripInfo,
-      SoonId.tripDelete || SoonId.expense || SoonId.splitTime => _Surface.tripMenuOwner,
+      SoonId.tripDelete => _Surface.tripMenuOwner,
       SoonId.tripLeave => _Surface.tripMenuMember,
       SoonId.kakaoShare => _Surface.members,
-      SoonId.travelMode => _Surface.planTab,
-      SoonId.autoChecklist => _Surface.checkTab,
     };
 
 /// 그 화면에서 준비 중 줄만 품은 소제목·안내 글(숨김이면 함께 사라져야 함)
@@ -89,10 +86,6 @@ Future<void> _openSurface(WidgetTester tester, _Surface s) async {
       unawaited(openTripViewer(app.branchContext(1), 1, orderTpIds: const [7, 9], initialIndex: 0));
       await settle(tester);
       await tester.tap(_inViewer(find.bySemanticsLabel('더보기')));
-    case _Surface.tripInfo:
-      final app = await pumpApp(tester);
-      await app.go('/trips/1');
-      unawaited(showTripInfo(app.rootContext, 1));
     case _Surface.tripMenuOwner:
       final app = await pumpApp(tester);
       await app.go('/trips/1');
@@ -107,10 +100,6 @@ Future<void> _openSurface(WidgetTester tester, _Surface s) async {
       final app = await pumpApp(tester);
       await app.go('/trips/1');
       unawaited(showMembersSheet(app.rootContext, 1));
-    case _Surface.planTab:
-      await openTripTab(tester, 'plan', size: _tall);
-    case _Surface.checkTab:
-      await openTripTab(tester, 'check', size: _tall);
   }
   await settle(tester);
 }

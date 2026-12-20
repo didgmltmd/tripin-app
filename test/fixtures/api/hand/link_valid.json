@@ -16,6 +16,7 @@
         "/api/saves/1/frames/0?t=TEST_LINK",
         "/api/saves/1/frames/1?t=TEST_LINK"
       ],
+      "videoUrl": null,
       "place": {
         "status": "found",
         "source": "ai",
@@ -57,6 +58,7 @@
         "/api/saves/2/frames/0?t=TEST_LINK",
         "/api/saves/2/frames/1?t=TEST_LINK"
       ],
+      "videoUrl": null,
       "place": {
         "status": "found",
         "source": "ai",

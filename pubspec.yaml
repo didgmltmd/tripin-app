@@ -24,6 +24,7 @@ dependencies:
   connectivity_plus: ^7.3.2        # 오프라인 띠 보조 신호(주 신호는 요청 실패)
   app_links: ^7.0.0                # tripin:// 딥링크(UIScene 지원)
   webview_flutter: ^4.14.1         # 인스타 임베드 플레이어 하나
+  video_player: ^2.11.1             # 서버가 받아 둔 릴스 영상(Save.videoUrl)을 몰입 보기에서 바로 재생
   webview_flutter_wkwebview: ^3.25.1  # WebKitWebViewControllerCreationParams를 직접 import(전이 의존이면 depend_on_referenced_packages info)
   path_drawing: ^1.0.1             # parseSvgPathData(웹 SVG path를 그대로 Path로)
   flutter_slidable: 4.0.3          # 준비물 행 왼쪽 밀기(G7)
@@ -33,6 +34,9 @@ dependencies:
   crypto: ^3.0.8                   # 디스크 캐시 파일 이름(sha1)
   sign_in_with_apple: ^8.1.0       # Apple 로그인(identityToken + nonce — platform/native_auth.dart)
   google_sign_in: ^7.2.0           # Google 로그인 idToken(7.x: GoogleSignIn.instance.initialize + authenticate)
+  flutter_local_notifications: ^22.3.3  # 따로 다니다 다시 만날 시각 15분 전 기기 알림(platform/meet_alarm.dart)
+  timezone: ^0.11.2                # 알림 시각(절대 시각 UTC로 건다)
+  kakao_flutter_sdk_share: ^2.1.0  # 카카오톡 공유(platform/kakao.dart — TRIPIN_KAKAO_KEY가 든 빌드만)
 
 dev_dependencies:
   flutter_test:

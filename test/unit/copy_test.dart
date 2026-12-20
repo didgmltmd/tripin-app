@@ -75,9 +75,11 @@ void main() {
     expect(kSoonTag, web['soonTag']);
     final tm = m(web['tripMenuSoon']);
     List<String> w(bool? o) => tripMenuSoon(o).map((s) => s.wire).toList();
-    expect(w(true), tm['owner']);
-    expect(w(false), tm['member']);
-    expect(w(null), tm['unknown']);
+    // 웹 표에서 앱이 실제 기능으로 바꾼 줄(경비 정산)은 뺀 순서와 같다
+    List<String> web0(Object? l) => [for (final x in (l! as List).cast<String>()) if (!kReleasedSoonWires.contains(x)) x];
+    expect(w(true), web0(tm['owner']));
+    expect(w(false), web0(tm['member']));
+    expect(w(null), web0(tm['unknown']));
     expect(kShowSoon, isTrue);
   });
 

@@ -1,7 +1,8 @@
 // T4b 일정 탭(명세 §7 T4b, W4 — 웹 screens/trip/plan-tab.tsx 순서·문구·상태 그대로, 앱에서 바뀐 것만 다름).
 // 틀(T4)의 CustomScrollView 안에 들어가는 Sliver를 돌려준다. 서명은 바꾸지 않는다: const PlanTab({super.key, required this.ctx})
 // 머리 줄 44(→ R4) → 8 → 일차 칩 52 → 12 → 그날 지도 260 → 12 → '이동 약 {km}km' 18 → 정류장 목록 → 16
-// → [이 날 경로를 지도 앱에서 열기] → 24 → '일정에 없는 곳 {n}' → 24 → 준비 중 '이동 수단 고르기'.
+// → [이 날 경로를 지도 앱에서 열기] → 24 → '일정에 없는 곳 {n}' → 24 → 다녀온 곳 체크 → (여행이 끝났으면) 여행 기록 영상.
+// - 여행 중(오늘 날짜의 일정이 있음): 머리 줄 위에 '오늘' 카드(today/today_card.dart)와 처음 고른 날 = 오늘.
 // - 데이터: planProvider(id) — 탭이 보일 때만 받는다. 다시 받는 조건(웹 그대로): 장소 서명이 바뀌면 즉시, 투표 합계만 바뀌면 3초 디바운스,
 //   안 보이는 동안 바뀌면 보일 때 한 번. 다시 계산 중 = 칩 줄 위 2pt 흐름 줄 + 머리 줄 '동선을 다시 짜는 중이에요'.
 // - 일차를 바꾸면(또는 이 탭이 첫 그림이면) SM12: 경로가 그려지며 번호 핀이 그 자리를 지날 때 떨어지고, 아래 정류장 줄이 40ms 간격으로 올라옴.
@@ -14,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/hero_tags.dart';
 import '../../../copy/copy.dart' show kPlanFailText;
-import '../../../copy/soon.dart';
 import '../../../data/models/models.dart';
 import '../../../data/providers.dart';
 import '../../../ui/graphics/scenes/empty_scene.dart';
@@ -29,8 +29,18 @@ import '../../../ui/widgets/disclosure.dart';
 import '../../../ui/widgets/rows.dart';
 import '../../../ui/widgets/skeleton.dart';
 import '../../../ui/widgets/status_view.dart';
+import '../../../util/clock.dart';
 import '../../../util/format.dart';
 import '../../place/open_place_face.dart';
+import '../facts/facts_logic.dart';
+import '../facts/facts_sheets.dart' show showTripFacts;
+import '../more/more_logic.dart' show dayCalendarNote, daySplitText, planHasCalendar;
+import '../more/split_sheets.dart' show showSplitsSheet;
+import '../more/recap_sheet.dart' show showRecapSheet;
+import '../more/visit_sheet.dart';
+import '../today/today_card.dart';
+import '../today/today_logic.dart' show todayIndex, tripEnded;
+import 'route_suggest.dart';
 import '../../viewer/viewer_context.dart' show ViewerItem;
 import '../trip_contexts.dart' show TripViewerContext, sortTripPlaceIds;
 import '../trip_sheets_w4.dart' show openTripMap;
@@ -59,6 +69,7 @@ class PlanTab extends ConsumerWidget {
     t.endDate,
     t.pace,
     t.lodging,
+    factsSig(d),
     [
       for (final p in sorted)
         [p.tripPlaceId, p.save.title, p.save.place.lat, p.save.place.lng, p.save.place.rawStatus, p.save.place.category.name],
@@ -79,6 +90,7 @@ String? planAlert(TripDetail detail, Plan plan, bool recalc) {
   final start = plan.start;
   if ((detail.trip.lodging ?? '').isNotEmpty && start != null && !start.exact) return '숙소 위치를 못 찾아 시내 중심에서 출발해요';
   if (start == null) return '출발점이 없어 투표가 많은 곳부터 이어 짰어요';
+  if (wantsFlightNudge(detail)) return kPlanFactsNudge;
   return null;
 }
 
@@ -322,7 +334,9 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
     final t = TripinText.of(context);
     final days = plan.days;
     final n = days.length;
-    final init = ctx.initialDay ?? 0;
+    final now = AppClock.now();
+    final today = todayIndex(plan, now);
+    final init = ctx.initialDay ?? today ?? 0;
     final sel = n == 0 ? 0 : (_sel ?? init).clamp(0, n - 1);
     final day = n == 0 ? null : days[sel];
     final pace = paceInfo(d.trip.pace);
@@ -333,16 +347,47 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
     final route = day == null ? null : dayRoute(plan, day);
     final saveOf = {for (final p in d.places) p.tripPlaceId: p.save};
     final heroScope = HeroScope.plan(ctx.tripId);
+    final range = d.trip.startDate == null ? null : (from: d.trip.startDate!, to: d.trip.endDate ?? d.trip.startDate!);
+    final cal = range == null ? const CalendarInfo() : (ref.watch(calendarProvider(range)).valueOrNull ?? const CalendarInfo());
 
     return SliverToBoxAdapter(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: T.s2),
-          PlanHead(alert: alert, paceText: '${pace.label} · 하루 ${pace.perDay}곳', onOpen: ctx.openTripInfo),
+          // 여행 중: 오늘의 다음 정류장·길찾기·다녀왔어요·다시 만날 시각 알림
+          if (today != null)
+            TodayCard(
+              key: ValueKey('today-$today'),
+              tripId: ctx.tripId,
+              day: days[today],
+              dayIndex: today,
+              lastDay: today == n - 1,
+              onOpenStop: (i) => _openStop(today, i),
+            ),
+          PlanHead(
+            alert: alert,
+            paceText: '${pace.label} · 하루 ${pace.perDay}곳',
+            // 항공편 권유 줄이면 바로 넣는 시트로, 그 밖에는 여행 정보(R4)로
+            openLabel: alert == kPlanFactsNudge ? '항공편·숙소 넣기' : '여행 정보 보기',
+            onOpen: alert == kPlanFactsNudge ? () => unawaited(showTripFacts(context, ctx.tripId)) : ctx.openTripInfo,
+          ),
           const SizedBox(height: T.s2),
           DayChips(days: days, sel: sel, recalc: _recalcOn, onSelect: _selectDay),
           const SizedBox(height: T.s3),
+          // 항공편·숙소에 맞춘 날이 하나라도 있으면 모든 날에 같은 높이의 한 줄(그날 일정을 짤 수 있는 시각)을 둔다
+          if (day != null && planHasWindows(plan)) DayWindowLine(day: day),
+          // 공휴일·혼잡 시기: 여행 중 한 날이라도 있으면 날마다 같은 높이의 줄(없는 날은 빈 줄)
+          if (day != null && planHasCalendar(plan, cal)) DayCalendarLine(text: dayCalendarNote(day.date, cal, edge: sel == 0 || sel == n - 1) ?? ''),
+          // 그날 따로 다니는 구간(누르면 따로 다니는 시간 시트)
+          if (day != null)
+            for (final sp in day.splits)
+              DaySplitLine(
+                key: ValueKey('day-split-${sp.splitId}'),
+                text: daySplitText(sp, me: ctx.me.id, names: {for (final m in d.members) m.id: m.nickname}),
+                late: sp.groups.any((g) => g.lateMin > 0),
+                onTap: () => unawaited(showSplitsSheet(context, ctx.tripId)),
+              ),
           if (day != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: T.gutter),
@@ -409,8 +454,39 @@ class _PlanSliverState extends ConsumerState<_PlanSliver> {
               ),
             ),
           ],
+          // 같은 도시를 다녀온 사람들의 공개 동선(없으면 자리도 없음)
+          TripRouteSuggestions(tripId: ctx.tripId, city: d.trip.city),
+          // 여행이 시작되면(날짜 없는 여행은 언제나) 다녀온 곳 체크
+          if (visitsOpen(d.trip, now)) ...[
+            const SizedBox(height: T.s5),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: T.gutter),
+              child: TButton(
+                '다녀온 곳 체크하기',
+                size: TButtonSize.m,
+                tone: TButtonTone.secondary,
+                icon: TI.checkCircle,
+                full: true,
+                onPressed: () => unawaited(showVisitSheet(context, ctx.tripId)),
+              ),
+            ),
+          ],
+          // 여행이 끝나면 기록 영상
+          if (tripEnded(d.trip, now)) ...[
+            const SizedBox(height: T.s3),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: T.gutter),
+              child: TButton(
+                '여행 기록 영상 만들기',
+                size: TButtonSize.m,
+                tone: TButtonTone.secondary,
+                icon: TI.reel,
+                full: true,
+                onPressed: () => unawaited(showRecapSheet(context, ctx.tripId)),
+              ),
+            ),
+          ],
           const SizedBox(height: T.s6),
-          const SoonRow(SoonId.travelMode),
         ],
       ),
     );

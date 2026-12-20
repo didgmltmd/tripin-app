@@ -1,4 +1,4 @@
-// 아이콘(명세 §6.2-1, 웹 ui/icons.tsx). icon_data.g.dart의 path를 처음 쓸 때 parseSvgPathData로 한 번 바꿔 캐시한다.
+// 아이콘(명세 §6.2-1, 웹 ui/icons.tsx). icon_data.g.dart(없으면 앱 전용 icon_extra.dart)의 path를 처음 쓸 때 parseSvgPathData로 한 번 바꿔 캐시한다.
 // 24 격자를 size로 늘리고 선 굵기 = stroke × size / 24, 둥근 끝·둥근 이음. fill 조각은 채움. filled면 전체를 채움(재생 삼각형).
 // 장식 — 접근 이름은 감싼 버튼이 준다(TIconButton의 label).
 import 'package:flutter/widgets.dart';
@@ -7,14 +7,16 @@ import 'package:path_drawing/path_drawing.dart';
 import '../../data/models/save.dart' show PlaceCategory;
 import '../theme/tripin_colors.dart' show kBlack;
 import 'icon_data.g.dart';
+import 'icon_extra.dart';
 
 export 'icon_data.g.dart' show TI, kIconData;
+export 'icon_extra.dart' show TX;
 
 final Map<String, List<(Path, bool)>> _cache = {};
 
 /// 이름 → 24 격자 Path 조각(캐시). 모르는 이름은 빈 목록.
 List<(Path, bool)> iconPaths(String name) =>
-    _cache.putIfAbsent(name, () => [for (final p in kIconData[name] ?? const <IconPiece>[]) (parseSvgPathData(p.d), p.fill)]);
+    _cache.putIfAbsent(name, () => [for (final p in kIconData[name] ?? kExtraIconData[name] ?? const <IconPiece>[]) (parseSvgPathData(p.d), p.fill)]);
 
 /// 장소 종류 → 아이콘 이름(웹 categoryIcon). 모르는 종류는 cat-other.
 String categoryIcon(PlaceCategory c) => kCategoryIcon[c.name] ?? TI.catOther;

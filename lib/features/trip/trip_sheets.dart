@@ -1,9 +1,9 @@
 // R4 여행 정보 · R5 함께하는 사람 · R6 여행 메뉴(명세 §7 R4·R5·R6, 웹 screens/trip/sheets/{trip-info,members,trip-menu}.tsx).
-// - R4 showAppSheet(title '여행 정보', fixed 560): InfoRow 6줄(라벨 caption + 값 body2, 없으면 '정하지 않았어요') + SoonRow(trip-edit).
+// - R4 showAppSheet(title '여행 정보', fixed 560): InfoRow 6줄(라벨 caption + 값 body2, 없으면 '정하지 않았어요') + 이 여행을 채우는 줄(여행 정보 수정(방장) · 항공편·숙소 · 내 여행 취향 · 함께 가는 사람 조건 · 묵을 동네 찾기).
 // - R5 떠 있는 시트(fraction 0.75): 제목 '함께하는 사람 {n}명'(혼자 '아직 나 혼자예요') → MiniTicket → 멤버 행(Avatar 40 + 이름 + '나'·'방장')
 //   — 열 때 있던 멤버만 60ms 간격 톡(한 번) → 안내 caption → SoonRow(kakao-share). 바닥 [초대 링크 보내기] → iOS 공유 시트
 //   (sharePositionOrigin = 버튼 사각). 취소는 아무 표시 없음, 공유를 못 쓰면 복사 + 토스트 '초대 링크를 복사했어요' + light.
-// - R6 PillMenu: 머리 = 여행 이름 → '여행 정보'(R4) → 준비 중 줄(방장이면 여행 삭제, 아니면 여행 나가기, 모르면 그 줄 없음 + 경비 정산 · 따로 다니는 시간).
+// - R6 PillMenu: 머리 = 여행 이름 → '여행 정보'(R4) → 항공편·숙소 → 경비 정산 → 따로 다니는 시간 → 동선 공유 → 준비 중 줄(방장이면 여행 삭제, 아니면 여행 나가기, 모르면 없음).
 //   previewFrom을 주면(T3 티켓 꾹) 같은 줄을 PreviewMenu(티켓 미리보기)로. 방장 여부를 모르면 상세를 받은 뒤 연다(받기 실패 = 그 줄 없이).
 // 모든 시트는 열 때 햅틱 없음(§8.4).
 import 'dart:async';
@@ -36,7 +36,17 @@ import '../../ui/widgets/rows.dart';
 import '../../ui/widgets/toast.dart';
 import '../../util/clock.dart';
 import '../../util/format.dart';
+import 'facts/facts_sheets.dart' show showTripFacts;
+import 'more/kakao_row.dart';
+import 'more/money_sheet.dart' show kMoneyTitle, showMoneySheet;
+import 'more/recap_sheet.dart' show kRecapTitle, showRecapSheet;
+import 'more/more_sheets.dart';
+import 'more/share_sheet.dart' show kShareTitle, showShareSheet;
+import 'more/split_sheets.dart' show kSplitsTitle, showSplitsSheet;
 import 'trip_header.dart' show kTicketTextScaleMax;
+
+/// 여행 메뉴·여행 정보에서 항공편·숙소 시트를 여는 줄
+const kFactsMenuLabel = '항공편·숙소';
 
 // ---------------------------------------------------------------------------
 // 공통: 캐시에서 여행 찾기
@@ -139,8 +149,17 @@ class _TripInfoBody extends ConsumerWidget {
               ),
             ),
           ),
-        // 준비 중 줄과 그 위 여백(숨김 빌드에서는 함께 빠짐)
-        const RowGroup(padding: EdgeInsets.only(top: T.s2), children: [SoonRow(SoonId.tripEdit)]),
+        // 이 여행을 더 채우는 줄(각 시트가 이 시트 위에 뜬다). 여행 정보 수정은 방장만.
+        RowGroup(
+          padding: const EdgeInsets.only(top: T.s2),
+          children: [
+            if (detail?.trip.isOwner ?? false) MenuRow(TI.edit, kTripEditTitle, onTap: () => showTripEdit(context, tripId)),
+            MenuRow(TX.plane, kFactsMenuLabel, onTap: () => showTripFacts(context, tripId)),
+            MenuRow(TI.heart, kPrefsTitle, onTap: () => showPrefsSheet(context, tripId)),
+            MenuRow(TI.users, kConditionsTitle, onTap: () => showConditionsSheet(context, tripId)),
+            MenuRow(TI.area, kStayAreasTitle, onTap: () => showStayAreasSheet(context, tripId)),
+          ],
+        ),
       ],
     );
   }
@@ -280,7 +299,11 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> with SingleTickerP
             padding: const EdgeInsets.fromLTRB(T.gutter, T.s3, T.gutter, T.s2),
             child: Text('링크를 받은 친구는 투표와 준비물 체크를 같이 할 수 있어요.', style: t.caption.copyWith(color: c.text2)),
           ),
-          const SoonRow(SoonId.kakaoShare),
+          KakaoShareRow(
+            card: d == null || d.inviteUrl.isEmpty
+                ? null
+                : (title: '${d.trip.title} 같이 계획해요', description: '링크로 들어오면 장소에 투표하고 준비물을 같이 챙길 수 있어요.', url: d.inviteUrl, button: '여행에 참여하기'),
+          ),
         ],
       ),
       footer: CtaBar(
@@ -357,6 +380,11 @@ class _MemberRow extends StatelessWidget {
 List<MenuEntry> tripMenuEntries(BuildContext context, int tripId, {required String title, required bool? isOwner}) => [
       if (title.trim().isNotEmpty) MenuHeader(title),
       MenuAction(TI.info, '여행 정보', () => showTripInfo(context, tripId)),
+      MenuAction(TX.plane, kFactsMenuLabel, () => showTripFacts(context, tripId)),
+      MenuAction(TI.wallet, kMoneyTitle, () => showMoneySheet(context, tripId)),
+      MenuAction(TI.split, kSplitsTitle, () => showSplitsSheet(context, tripId)),
+      MenuAction(TI.share, kShareTitle, () => showShareSheet(context, tripId)),
+      MenuAction(TI.reel, kRecapTitle, () => showRecapSheet(context, tripId)),
       for (final id in tripMenuSoon(isOwner)) MenuSoon(id),
     ];
 

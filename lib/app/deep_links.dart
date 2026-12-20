@@ -32,6 +32,8 @@ const kUnknownRoutePath = '/status/unknownRoute';
 /// - `tripin://app` · `tripin://places` → `/places?view=list`
 /// - `tripin://map` → `/places?view=map`
 /// - `tripin://connect` → `/connect`
+/// - `tripin://r/{slug}` → `/routes/{slug}`(공유 동선 — 로그인 없이 볼 수 있음)
+/// - `tripin://save?url=…` → `/save?url=…`(공유 시트로 받은 릴스 저장 — iOS 공유 확장·안드로이드 공유 받기가 연다)
 String deepLinkLocation(Uri uri) {
   if (uri.scheme != kDeepLinkScheme) return kUnknownRoutePath;
   final segs = [uri.host, ...uri.pathSegments].where((s) => s.isNotEmpty).toList();
@@ -55,14 +57,18 @@ String deepLinkLocation(Uri uri) {
       return '/places?view=map';
     case 'connect' when rest.isEmpty:
       return '/connect';
+    case 'r' when rest.length == 1 && RegExp(r'^[A-Za-z0-9_-]{4,64}$').hasMatch(rest.first):
+      return '/routes/${rest.first}';
+    case 'save' when rest.isEmpty && (uri.queryParameters['url'] ?? '').trim().isNotEmpty:
+      return '/save?url=${Uri.encodeQueryComponent(uri.queryParameters['url']!.trim())}';
   }
   return kUnknownRoutePath;
 }
 
-/// 로그아웃 상태에서 로그인이 필요한 딥링크인지(`trips/{id}`·trips·app·places·map·connect). join·link는 흐름 화면 안에서 처리.
+/// 로그아웃 상태에서 로그인이 필요한 딥링크인지(`trips/{id}`·trips·app·places·map·connect·save). join·link는 흐름 화면 안에서 처리.
 bool deepLinkNeedsLogin(String location) {
   final path = Uri.parse(location).path;
-  return path == '/trips' || path.startsWith('/trips/') || path == '/places' || path == '/connect';
+  return path == '/trips' || path.startsWith('/trips/') || path == '/places' || path == '/connect' || path == '/save';
 }
 
 /// 로그인이 필요한 딥링크의 이유: `trips/{id}` → viewTrip, connect → connect, 그 밖 → view.

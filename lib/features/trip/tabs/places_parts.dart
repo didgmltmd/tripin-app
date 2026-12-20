@@ -132,8 +132,11 @@ String tripRowMeta(TripPlace p, bool? mine) {
       .join(' · ');
 }
 
-/// 뒤 자리 배지(의미 있을 때만): 멤버 2명 이상이 모두 '꼭' → '모두 꼭', 글쎄 ≥ 1이고 좋아요 + 꼭 ≥ 1 → '의견 갈림'(웹 rowBadge)
-Widget? tripRowBadge(Votes v, int members) {
+/// 뒤 자리 배지(의미 있을 때만): 방장 결정이 먼저('방장이 꼭 넣음'·'방장이 뺌') → 멤버 2명 이상이 모두 '꼭' → '모두 꼭',
+/// 글쎄 ≥ 1이고 좋아요 + 꼭 ≥ 1 → '의견 갈림'(웹 rowBadge)
+Widget? tripRowBadge(Votes v, int members, {String? decision}) {
+  if (decision == 'include') return const TBadge('방장이 꼭 넣음', tone: BadgeTone.ink);
+  if (decision == 'exclude') return const TBadge('방장이 뺌', tone: BadgeTone.neutral);
   if (members >= 2 && v.must >= members) return const TBadge('모두 꼭', tone: BadgeTone.accent);
   if (v.dislike >= 1 && v.like + v.must >= 1) return const TBadge('의견 갈림', tone: BadgeTone.warning);
   return null;
@@ -207,7 +210,7 @@ class _TripPlaceRowState extends ConsumerState<TripPlaceRow> {
     final p = widget.place;
     final mine = mineOrUnknown(ref.watch(mySaveProvider(p.save.id)));
     final meta = tripRowMeta(p, mine);
-    final badge = tripRowBadge(p.votes, widget.members);
+    final badge = tripRowBadge(p.votes, widget.members, decision: p.decision);
     final title = Text(
       p.save.title,
       style: t.body1.copyWith(fontWeight: FontWeight.w600, color: c.text1),

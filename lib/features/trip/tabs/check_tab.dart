@@ -11,7 +11,6 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../copy/soon.dart';
 import '../../../data/models/models.dart';
 import '../../../data/providers.dart';
 import '../../../platform/haptics.dart';
@@ -22,6 +21,9 @@ import '../../../ui/widgets/run_action.dart';
 import '../../../ui/widgets/skeleton.dart';
 import '../../../util/clock.dart';
 import '../../../util/todo.dart' show canAssign;
+import '../../../ui/widgets/toast.dart';
+import '../../../ui/widgets/buttons.dart';
+import '../../../ui/icons/tripin_icon.dart';
 import '../trip_sheets_w4.dart';
 import '../trip_tab_ctx.dart';
 import 'check_parts.dart';
@@ -48,8 +50,25 @@ class _CheckSliver extends ConsumerStatefulWidget {
   ConsumerState<_CheckSliver> createState() => _CheckSliverState();
 }
 
+/// 준비물 탭 맨 끝 버튼
+const kAutoChecklistLabel = '일정에 맞춰 준비물 채우기';
+
 class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingObserver {
   TripTabCtx get ctx => widget.ctx;
+
+  /// 준비물 자동 채우기를 기다리는 중
+  bool _autoFilling = false;
+
+  /// 목적지·날짜·동행 조건 규칙으로 준비물을 더 넣는다(더하기만 — 지운 자동 항목은 다시 넣지 않음)
+  Future<void> _autoFill() async {
+    if (_autoFilling) return;
+    setState(() => _autoFilling = true);
+    var added = 0;
+    final ok = await runAction(context, () async => added = await ref.read(actionsProvider).autoChecklist(ctx.tripId));
+    if (!mounted) return;
+    setState(() => _autoFilling = false);
+    if (ok) toast(added > 0 ? '준비물 $added개를 더 넣었어요' : '더 넣을 준비물이 없어요', tone: added > 0 ? ToastTone.success : ToastTone.info);
+  }
 
   DateTime _selfAt = DateTime.fromMillisecondsSinceEpoch(0);
   final Map<int, DateTime> _selfItem = {};
@@ -310,7 +329,18 @@ class _CheckSliverState extends ConsumerState<_CheckSliver> with WidgetsBindingO
             onEditingChanged: (on) => setState(() => _editing = on),
           ),
           const SizedBox(height: T.s4),
-          const SoonRow(SoonId.autoChecklist),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: T.gutter),
+            child: TButton(
+              kAutoChecklistLabel,
+              size: TButtonSize.m,
+              tone: TButtonTone.secondary,
+              icon: TI.listChecks,
+              full: true,
+              loading: _autoFilling,
+              onPressed: _autoFill,
+            ),
+          ),
           // 입력칸이 열려 있으면 본문 끝 여백 = 키보드 + 16
           if (_editing) SizedBox(height: kb + T.s4),
         ],
